@@ -2,33 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: #ffffff;
   color: #123b57;
+  overflow-x: clip;
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #d1fae5;
+  color: #087b59;
 }
 
 /* Hero content: gentle fade and short upward movement, once on load. */
 @keyframes amc-fade-up {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.amc-fade-up {
-  animation: amc-fade-up 0.7s ease-out both;
-}
-.amc-fade-up-delay {
-  animation: amc-fade-up 0.7s ease-out 0.15s both;
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* Section headings: one short fade-and-rise as they enter the viewport. */
+.amc-fade-up {
+  animation: amc-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.amc-fade-up-delay {
+  animation: amc-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+/* Section blocks: one short fade-and-rise as they enter the viewport. */
 .amc-reveal {
   opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+  transform: translateY(14px);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
 .amc-reveal.is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .amc-fade-up,
+  .amc-fade-up-delay,
+  .amc-reveal {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 @media print {
