@@ -1,4 +1,5 @@
 import Image from "next/image";
+import AmcLogo from "@/components/AmcLogo";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import MedicinePicker from "@/components/MedicinePicker";
@@ -43,9 +44,8 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
       <div className="print-area bg-white rounded-xl p-4 shadow max-w-3xl mx-auto">
         <div className="flex justify-between items-start border-b pb-3">
           <div className="text-center flex-1">
-            <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC" width={240} height={72} className="mx-auto" />
+            <AmcLogo animated={false} className="h-16 w-auto mx-auto" />
             <div className="font-extrabold text-xl text-amc-navy mt-2">ABSAR MEDICAL CLINIC (AMC)</div>
-            <div className="text-xs tracking-widest text-amc-dark font-bold">YOUR HEALTH, OUR PRIORITY</div>
             <div className="text-sm mt-1">Receipt / Bill #{bill.id} &middot; Visit #{v.id}</div>
             <div className="text-sm">{bill.createdAt.toLocaleString()}</div>
           </div>

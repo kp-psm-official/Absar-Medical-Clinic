@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import AmcLogo from "@/components/AmcLogo";
 import { prisma } from "@/lib/prisma";
 import { pkr, todayStr } from "@/lib/utils";
 
@@ -49,10 +49,9 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-4">
       <div className="bg-white rounded-xl p-4 shadow flex flex-wrap items-center gap-4">
-        <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC" width={220} height={66} />
+        <AmcLogo className="h-14 sm:h-16 w-auto" />
         <div>
-          <h1 className="text-2xl font-extrabold text-amc-navy">ABSAR MEDICAL CLINIC (AMC)</h1>
-          <p className="text-amc-dark font-semibold tracking-widest text-sm">YOUR HEALTH, OUR PRIORITY</p>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-amc-navy">ABSAR MEDICAL CLINIC (AMC)</h1>
           <p className="text-sm text-slate-600 mt-1">
             Reception &rarr; Doctor &rarr; Laboratory &rarr; Billing &rarr; Pharmacy. One patient, one visit, one receipt.
           </p>

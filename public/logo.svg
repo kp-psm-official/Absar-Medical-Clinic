@@ -1,27 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" role="img" aria-labelledby="title desc">
-<title id="title">Absar Medical Clinic</title><desc id="desc">AMC healthcare logo with medical cross and caring human symbol.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="220" viewBox="0 0 920 220" role="img" aria-labelledby="title desc">
+<title id="title">Absar Medical Clinic</title>
+<desc id="desc">Absar Medical Clinic animated logo with medical cross and caring human symbol.</desc>
 
 <defs>
-  <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+  <linearGradient id="amcSvgGreen" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#18B66A"/>
     <stop offset="1" stop-color="#087B59"/>
   </linearGradient>
-  <linearGradient id="navy" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0" stop-color="#123B57"/>
-    <stop offset="1" stop-color="#087B59"/>
-  </linearGradient>
+  <style>
+    @keyframes svgCross {
+      0%, 100% { transform: scale(1) translateY(0px); }
+      50% { transform: scale(1.04) translateY(-3px); }
+    }
+    @keyframes svgHead {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-4px) scale(1.08); }
+    }
+    @keyframes svgArms {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(2deg) scale(1.03); }
+    }
+    @keyframes svgWave {
+      0%, 100% { stroke-dashoffset: 0; transform: translateY(0px); }
+      50% { stroke-dashoffset: 24; transform: translateY(-2.5px); }
+    }
+    @keyframes svgText {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .s-cross { transform-box: fill-box; transform-origin: center; animation: svgCross 3.2s ease-in-out infinite; }
+    .s-head { transform-box: fill-box; transform-origin: center; animation: svgHead 2.6s ease-in-out infinite; }
+    .s-arms { transform-box: fill-box; transform-origin: 50% 85%; animation: svgArms 3s ease-in-out infinite; }
+    .s-wave { stroke-dasharray: 180 18; animation: svgWave 3.6s ease-in-out infinite; }
+    .s-text1 { animation: svgText 3.4s ease-in-out infinite; }
+    .s-text2 { animation: svgText 3.4s ease-in-out 0.35s infinite; }
+  </style>
 </defs>
 
-<g transform="translate(24 45) scale(1.02)">
-<g>
-  <path d="M100 14c-8 0-14 6-14 14v24H62c-8 0-14 6-14 14v30c0 8 6 14 14 14h24v24c0 8 6 14 14 14h30c8 0 14-6 14-14v-24h24c8 0 14-6 14-14V66c0-8-6-14-14-14h-24V28c0-8-6-14-14-14z" fill="url(#green)"/>
-  <circle cx="115" cy="68" r="10" fill="#fff"/>
-  <path d="M78 92c15 2 28 11 37 26 9-15 22-24 37-26-13 10-22 23-27 40l-10 20-10-20c-5-17-14-30-27-40z" fill="#fff"/>
-  <path d="M42 166c28-14 58-16 88-8 22 6 42 6 61-2" fill="none" stroke="#18A66B" stroke-width="7" stroke-linecap="round"/>
+<g transform="translate(20 20) scale(1.05)">
+  <g class="s-cross">
+    <path d="M100 14c-8 0-14 6-14 14v24H62c-8 0-14 6-14 14v30c0 8 6 14 14 14h24v24c0 8 6 14 14 14h30c8 0 14-6 14-14v-24h24c8 0 14-6 14-14V66c0-8-6-14-14-14h-24V28c0-8-6-14-14-14z" fill="url(#amcSvgGreen)"/>
+  </g>
+  <circle class="s-head" cx="115" cy="68" r="10" fill="#fff"/>
+  <path class="s-arms" d="M78 92c15 2 28 11 37 26 9-15 22-24 37-26-13 10-22 23-27 40l-10 20-10-20c-5-17-14-30-27-40z" fill="#fff"/>
+  <path class="s-wave" d="M42 166c28-14 58-16 88-8 22 6 42 6 61-2" fill="none" stroke="#18A66B" stroke-width="7" stroke-linecap="round"/>
 </g>
-</g>
-<text x="270" y="137" font-family="Arial, Helvetica, sans-serif" font-size="76" font-weight="800" letter-spacing="2" fill="#123B57">ABSAR</text>
-<text x="270" y="207" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="700" letter-spacing="3" fill="#087B59">MEDICAL CLINIC</text>
-<path d="M270 230H925" stroke="#D8E7E1" stroke-width="3"/>
-<text x="272" y="270" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="500" letter-spacing="2" fill="#55716B">YOUR HEALTH, OUR PRIORITY</text>
+<text class="s-text1" x="260" y="114" font-family="Arial, Helvetica, sans-serif" font-size="82" font-weight="800" letter-spacing="3" fill="#123B57">ABSAR</text>
+<text class="s-text2" x="260" y="182" font-family="Arial, Helvetica, sans-serif" font-size="56" font-weight="700" letter-spacing="3" fill="#087B59">MEDICAL CLINIC</text>
 </svg>

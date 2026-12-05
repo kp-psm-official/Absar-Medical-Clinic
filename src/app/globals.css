@@ -19,49 +19,108 @@ body {
   color: #087b59;
 }
 
-/* Hero content: gentle fade and short upward movement, once on load. */
-@keyframes amc-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* ---------- Full multi-part animated AMC logo ---------- */
+@keyframes amc-cross-motion {
+  0%, 100% { transform: scale(1) translateY(0px) rotate(0deg); }
+  25% { transform: scale(1.035) translateY(-2.5px) rotate(-1deg); }
+  50% { transform: scale(1.055) translateY(-4px) rotate(0deg); }
+  75% { transform: scale(1.03) translateY(-1.5px) rotate(1deg); }
 }
 
-.amc-fade-up {
-  animation: amc-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes amc-head-motion {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  45% { transform: translateY(-4.5px) scale(1.09); }
+  70% { transform: translateY(-1px) scale(1.03); }
 }
 
-.amc-fade-up-delay {
-  animation: amc-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+@keyframes amc-arms-motion {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  35% { transform: rotate(-2.5deg) scale(1.04); }
+  70% { transform: rotate(2.5deg) scale(1.03); }
 }
 
-/* Section blocks: one short fade-and-rise as they enter the viewport. */
-.amc-reveal {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+@keyframes amc-wave-motion {
+  0% { stroke-dashoffset: 0; transform: translateY(0px); }
+  50% { stroke-dashoffset: 26; transform: translateY(-3px); }
+  100% { stroke-dashoffset: 52; transform: translateY(0px); }
 }
 
-.amc-reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
+@keyframes amc-letter-float {
+  0%, 100% { transform: translateY(0px); opacity: 1; }
+  50% { transform: translateY(-4px); opacity: 0.92; }
+}
+
+@keyframes amc-sub-glide {
+  0%, 100% { transform: translateX(0px) translateY(0px); opacity: 0.94; }
+  50% { transform: translateX(3px) translateY(-2px); opacity: 1; }
+}
+
+@keyframes amc-rule-pulse {
+  0%, 100% { stroke-dashoffset: 0; opacity: 0.35; }
+  50% { stroke-dashoffset: 36; opacity: 0.85; }
+}
+
+.amc-logo-live .amc-logo-cross {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: amc-cross-motion 3.4s ease-in-out infinite;
+}
+
+.amc-logo-live .amc-logo-head {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: amc-head-motion 2.6s ease-in-out infinite;
+}
+
+.amc-logo-live .amc-logo-arms {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+  animation: amc-arms-motion 3.1s ease-in-out infinite;
+}
+
+.amc-logo-live .amc-logo-wave {
+  stroke-dasharray: 170 18;
+  animation: amc-wave-motion 3.2s linear infinite;
+}
+
+.amc-logo-live .amc-logo-l1,
+.amc-logo-live .amc-logo-l2,
+.amc-logo-live .amc-logo-l3,
+.amc-logo-live .amc-logo-l4,
+.amc-logo-live .amc-logo-l5 {
+  display: inline-block;
+  animation: amc-letter-float 2.8s ease-in-out infinite;
+}
+
+.amc-logo-live .amc-logo-l1 { animation-delay: 0s; }
+.amc-logo-live .amc-logo-l2 { animation-delay: 0.12s; }
+.amc-logo-live .amc-logo-l3 { animation-delay: 0.24s; }
+.amc-logo-live .amc-logo-l4 { animation-delay: 0.36s; }
+.amc-logo-live .amc-logo-l5 { animation-delay: 0.48s; }
+
+.amc-logo-live .amc-logo-sub1 {
+  animation: amc-sub-glide 3.2s ease-in-out 0.15s infinite;
+}
+
+.amc-logo-live .amc-logo-sub2 {
+  animation: amc-sub-glide 3.2s ease-in-out 0.45s infinite;
+}
+
+.amc-logo-live .amc-logo-rule {
+  stroke-dasharray: 260 18;
+  animation: amc-rule-pulse 3s ease-in-out infinite;
+}
+
+.amc-logo-live:hover .amc-logo-cross {
+  animation-duration: 1.6s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .amc-fade-up,
-  .amc-fade-up-delay,
-  .amc-reveal {
+  .amc-logo-live * {
     animation: none !important;
-    transition: none !important;
-    opacity: 1 !important;
-    transform: none !important;
   }
 }
 
@@ -69,6 +128,9 @@ body {
   @page {
     size: A4;
     margin: 0.3in;
+  }
+  .amc-logo-live * {
+    animation: none !important;
   }
   body * {
     visibility: hidden;
