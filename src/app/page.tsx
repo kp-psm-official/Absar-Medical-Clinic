@@ -75,7 +75,7 @@ export default async function HomePage() {
               ABSAR MEDICAL CLINIC
             </h1>
             <p className="text-xl md:text-2xl font-bold text-amc-dark">
-              Advanced Care. Compassionate Hands. Trusted Health in Mardan.
+              Welcome to ABSAR MEDICAL CLINIC - Rustam Mardan. Committed to providing quality healthcare to all our patients 24/7
             </p>
             <p className="text-slate-600 text-base md:text-lg">
               ABSAR MEDICAL CLINIC (AMC) — reception, doctor, laboratory, pharmacy and billing in one visit, with one clear A4 receipt.
