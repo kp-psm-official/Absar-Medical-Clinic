@@ -39,11 +39,11 @@ export default async function DashboardPage() {
   });
 
   const stages = [
-    { label: "Waiting for Doctor", count: doctorCount, href: "/doctor", color: "bg-sky-100 text-sky-900" },
-    { label: "In Laboratory", count: labCount, href: "/lab", color: "bg-violet-100 text-violet-900" },
+    { label: "Waiting for Doctor", count: doctorCount, href: "/doctor", color: "bg-emerald-100 text-emerald-900" },
+    { label: "In Laboratory", count: labCount, href: "/lab", color: "bg-amber-100 text-amber-900" },
     { label: "At Billing", count: billingCount, href: "/billing", color: "bg-amber-100 text-amber-900" },
     { label: "At Pharmacy", count: pharmacyCount, href: "/pharmacy", color: "bg-emerald-100 text-emerald-900" },
-    { label: "Completed Today", count: completedCount, href: "/", color: "bg-teal-100 text-teal-900" },
+    { label: "Completed Today", count: completedCount, href: "/", color: "bg-slate-100 text-slate-900" },
   ];
 
   return (

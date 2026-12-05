@@ -20,21 +20,6 @@ body {
   animation: amc-fade-up 0.7s ease-out 0.15s both;
 }
 
-/* Slow floating decoration, hero only: drift a few pixels up/down. */
-@keyframes amc-float-slow {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-.amc-float-slow {
-  animation: amc-float-slow 5s ease-in-out infinite;
-}
-.amc-float-slow-2 {
-  animation: amc-float-slow 6s ease-in-out 1s infinite;
-}
-.amc-float-slow-3 {
-  animation: amc-float-slow 7s ease-in-out 2s infinite;
-}
-
 /* Section headings: one short fade-and-rise as they enter the viewport. */
 .amc-reveal {
   opacity: 0;

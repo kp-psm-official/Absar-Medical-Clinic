@@ -34,7 +34,7 @@ export default async function PharmacyPage({ searchParams }: { searchParams: { q
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold text-amc-navy">Pharmacy</h1>
-      <p className="text-sm text-slate-600">Please dispense medicines only after the patient has paid at Reception. Dispensing reduces the stock automatically. Medicines low in stock are shown in red. You can also sell medicines directly, without a doctor — see below.</p>
+      <p className="text-sm text-slate-600">Please dispense medicines only after the patient has paid at Reception. Dispensing reduces the stock automatically. Medicines low in stock are shown in red. You can also sell medicines directly, without a doctor. See below.</p>
 
       {/* Direct pharmacy sale, no doctor */}
       <form action="/api/pharmacy/direct-sale" method="post" className="bg-white rounded-xl p-4 shadow space-y-2">

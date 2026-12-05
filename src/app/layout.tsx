@@ -94,7 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="space-y-3">
               <p className="font-display text-xl font-bold text-white">ABSAR MEDICAL CLINIC <span className="text-emerald-300">(AMC)</span></p>
               <p className="text-sm text-white/80">
-                ABSAR MEDICAL CLINIC (AMC) — a caring clinic in Rustam, Mardan. Reception, doctor, laboratory, pharmacy and billing in one visit, with one clear receipt.
+                ABSAR MEDICAL CLINIC (AMC) — a clinic in Rustam, Mardan. Reception, doctor, laboratory, pharmacy and billing. One visit, one receipt.
               </p>
               <p className="text-sm text-white/80">Mardan, Khyber Pakhtunkhwa, Pakistan</p>
               <p className="text-sm text-white/80">Phone: 0312-1234567</p>
@@ -154,7 +154,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 >
                   Syed Abdur Rahman
                 </a>
-                <p className="text-sm text-white/80 mt-0.5">Web Developer &amp; Designer — built the ABSAR MEDICAL CLINIC website, including reception, doctor, laboratory, pharmacy and billing.</p>
+                <p className="text-sm text-white/80 mt-0.5">Web Developer &amp; Designer</p>
               </div>
             </div>
           </div>

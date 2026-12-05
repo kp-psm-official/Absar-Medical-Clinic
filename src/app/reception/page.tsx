@@ -62,7 +62,7 @@ export default async function Reception({
             <label className="text-sm block">Registration fee (PKR)
               <input name="registrationFee" type="number" defaultValue={200} className="w-full border rounded p-2" />
             </label>
-            <p className="text-xs text-slate-500">The consultation fee is set for each doctor and added to the bill automatically — not here.</p>
+            <p className="text-xs text-slate-500">The consultation fee is set for each doctor and added to the bill automatically. Not here.</p>
             <button className="bg-amc-dark text-white px-4 py-2 rounded-lg font-bold w-full">Start visit - send to Doctor</button>
           </form>
           {patients.length === 0 && <p className="text-sm text-slate-500">No patients found.</p>}

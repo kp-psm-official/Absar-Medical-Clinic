@@ -5,12 +5,13 @@ import Image from "next/image";
 
 // Separate loading / splash animation for the AMC logo, shown once
 // when the home page is first opened in a session. A plain white
-// full-screen splash: the logo builds up in stages in place (logo,
-// then clinic name, then tagline), a thin progress bar grows left to
-// right along the bottom edge, then the splash fades out and is
-// removed from the page completely before the home page shows.
-// On the settled page the logos are static — no looping rotation,
-// no second copy, no ghost logo.
+// full-screen welcome screen: the logo builds up in stages in place
+// (logo, then the welcome message, then the tagline, then the town),
+// a thin progress bar grows left to right along the bottom edge,
+// then the splash fades out and is removed from the page completely
+// before the home page shows. The welcome message lives ONLY here —
+// the home page hero does not repeat it. On the settled page the
+// logos are static — no looping rotation, no second copy, no ghost logo.
 const SPLASH_MS = 2600;
 
 export default function SplashScreen() {
@@ -25,9 +26,9 @@ export default function SplashScreen() {
       return;
     }
     const timers = [
-      setTimeout(() => setStage(1), 400),
-      setTimeout(() => setStage(2), 900),
-      setTimeout(() => setStage(3), 1400),
+      setTimeout(() => setStage(1), 500),
+      setTimeout(() => setStage(2), 1000),
+      setTimeout(() => setStage(3), 1500),
       setTimeout(() => setProgress(100), 100),
       setTimeout(() => {
         setFading(true);
@@ -56,10 +57,10 @@ export default function SplashScreen() {
           <Image src="/logo.png" alt="" width={260} height={78} priority />
         </div>
         <p
-          className="mt-5 font-display text-2xl md:text-3xl font-bold text-amc-navy tracking-wide"
+          className="mt-5 font-display text-2xl md:text-3xl font-bold text-amc-navy leading-snug"
           style={fade(stage >= 1)}
         >
-          ABSAR MEDICAL CLINIC
+          Welcome to ABSAR MEDICAL CLINIC - Rustam Mardan
         </p>
         <p
           className="mt-2 text-xs md:text-sm font-extrabold tracking-widest text-amc-green uppercase"

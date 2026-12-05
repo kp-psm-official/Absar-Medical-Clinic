@@ -31,7 +31,7 @@ export default async function LabPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold text-amc-navy">Laboratory</h1>
-      <p className="text-sm text-slate-600">Enter the result for each part of every test. When all the tests for a visit are complete, the patient moves to Billing on their own. You can also run a test directly, without a doctor — see below. Print one test on its own, or all of a patient&apos;s tests together on one A4 page.</p>
+      <p className="text-sm text-slate-600">Enter the result for each part of every test. When all the tests for a visit are complete, the patient moves to Billing on their own. You can also run a test directly, without a doctor. See below. Print one test on its own, or all of a patient&apos;s tests together on one A4 page.</p>
 
       {/* Direct lab, no doctor referral */}
       <form action="/api/lab/direct-sale" method="post" className="bg-white rounded-xl p-4 shadow space-y-2">

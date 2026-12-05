@@ -22,7 +22,7 @@ export default async function DoctorPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold text-amc-navy">Doctor</h1>
-      <p className="text-sm text-slate-600">Search for a medicine by name or formula to prescribe it — the price and pack are shown as you choose. Prescribe a whole box or pack, or a number of loose tablets: the bill charges the box price for a box, and the pack price divided by tablets per pack for loose tablets. Main doctors can prescribe any medicine and order any test. Other doctors see only the medicines and tests of their own speciality.</p>
+      <p className="text-sm text-slate-600">Search for a medicine by name or formula to prescribe it. The price and pack are shown as you choose. Prescribe a whole box or pack, or a number of loose tablets. The bill charges the box price for a box, and the pack price divided by tablets per pack for loose tablets. Main doctors can prescribe any medicine and order any test. Other doctors see only the medicines and tests of their own speciality.</p>
       {visits.length === 0 && <div className="bg-white rounded-xl p-4 shadow">No patients are waiting to see the doctor right now. Please start a visit at Reception.</div>}
       {visits.map((v) => {
         const cats = SPECIALITY_CATEGORIES[v.doctor.department] || [];
