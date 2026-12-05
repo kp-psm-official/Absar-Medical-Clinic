@@ -337,18 +337,18 @@ export default async function HomePage() {
           <Reveal>
             <div className="text-center space-y-2 mb-6">
               <p className={eyebrow}>Why AMC</p>
-              <h2 className={heading}>Why patients choose AMC</h2>
-              <p className="text-slate-600 max-w-2xl mx-auto">One visit, clear prices, and everything written down for you.</p>
+              <h2 className={heading}>Why Patients Trust AMC</h2>
+              <p className="text-slate-600 max-w-2xl mx-auto">Expert medical care, transparent pricing, and complete records — everything you need in one visit, under one roof.</p>
             </div>
           </Reveal>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-[#F4F8F6] rounded-2xl p-5">
-              <h3 className="font-bold text-amc-navy text-lg">One visit, one receipt</h3>
+              <h3 className="font-bold text-amc-navy text-lg">One complete visit</h3>
               <p className="text-sm text-slate-600 mt-1">Reception, doctor, laboratory, billing and pharmacy in a single visit, with one A4 receipt that lists every fee and every medicine.</p>
             </div>
             <div className="bg-[#F4F8F6] rounded-2xl p-5">
-              <h3 className="font-bold text-amc-navy text-lg">Clear prices</h3>
-              <p className="text-sm text-slate-600 mt-1">Consultation fees per doctor, lab test prices, and medicine prices at official Pakistan DRAP rates — shown before you pay.</p>
+              <h3 className="font-bold text-amc-navy text-lg">Transparent pricing</h3>
+              <p className="text-sm text-slate-600 mt-1">Consultation fees per doctor, lab test prices, and medicine prices at official Pakistan DRAP rates — shown clearly before you pay.</p>
             </div>
             <div className="bg-[#F4F8F6] rounded-2xl p-5">
               <h3 className="font-bold text-amc-navy text-lg">Printed lab reports</h3>
