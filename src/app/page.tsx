@@ -3,6 +3,7 @@ import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { pkr } from "@/lib/utils";
 import { b2DisplayUrl } from "@/lib/b2";
+import { DEPARTMENTS, getDepartmentStatuses, isBookable } from "@/lib/departments";
 import SplashScreen from "@/components/SplashScreen";
 import HealthGuides from "@/components/HealthGuides";
 
@@ -38,38 +39,24 @@ export default async function HomePage() {
   // links and data URLs pass through unchanged.
   const heroPhoto = b2DisplayUrl(get("homepagePhotoUrl", "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80"));
 
-  const departments = [
-    {
-      name: "General Medicine",
-      text: "Checkups for fever, infections, diabetes, blood pressure, and stomach complaints.",
-      img: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      name: "Pediatrics",
-      text: "Newborn and child care, childhood fevers, growth checks, and vaccination advice.",
-      img: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      name: "Cardiology",
-      text: "Blood pressure control, chest pain assessment, ECG, and ongoing heart care.",
-      img: "https://images.unsplash.com/photo-1538108149393-fbbd81895907?auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      name: "Gynecology",
-      text: "Antenatal checkups, pregnancy guidance, and women's routine health.",
-      img: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      name: "Diagnostic Laboratory",
-      text: "Blood, urine, liver, kidney, thyroid, and hormone panels with printed A4 reports.",
-      img: "https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      name: "In-House Pharmacy",
-      text: "Genuine medicines dispensed by box or loose tablets at official DRAP prices.",
-      img: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80",
-    },
-  ];
+  // Department availability comes from ClinicSetting "departmentStatus"
+  // (Admin portal), with Gynecology COMING_SOON by default. Photos are
+  // the existing stock images; no department claims a specialist it
+  // does not have.
+  const deptStatuses = getDepartmentStatuses(settings);
+  const deptImages: Record<string, string> = {
+    "General Medicine": "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=600&q=80",
+    Pediatrics: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=600&q=80",
+    Cardiology: "https://images.unsplash.com/photo-1538108149393-fbbd81895907?auto=format&fit=crop&w=600&q=80",
+    Gynecology: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80",
+    "Diagnostic Laboratory": "https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=600&q=80",
+    "In-House Pharmacy": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80",
+  };
+  const departments = DEPARTMENTS.map((d) => ({
+    ...d,
+    status: deptStatuses[d.name],
+    img: deptImages[d.name] || "",
+  }));
 
   const fullBleed = "relative left-1/2 w-screen -translate-x-1/2";
   const inner = "max-w-6xl mx-auto px-4";
@@ -86,10 +73,10 @@ export default async function HomePage() {
               {address}
             </p>
             <h1 className="font-display text-3xl sm:text-4xl md:text-[44px] font-bold text-amc-navy leading-tight">
-              Medical care, lab testing, and pharmacy in one clinic.
+              Comprehensive Healthcare, Closer to Home.
             </h1>
             <p className="text-slate-700 text-base sm:text-lg leading-relaxed max-w-xl">
-              At Absar Medical Clinic in Rustam, patients see the doctor, get blood or urine tests done on-site, and collect medicines at official DRAP prices—with everything listed on one clear receipt.
+              Absar Medical Clinic provides general medical consultations and essential healthcare services in Rustam, Mardan, with a commitment to accessible, responsible, and compassionate patient care.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 pt-1">
@@ -99,13 +86,19 @@ export default async function HomePage() {
               >
                 Book an Appointment
               </Link>
-              <a
-                href={telHref}
+              <Link
+                href="#departments"
                 className="border border-slate-300 bg-white text-amc-navy px-6 py-3 rounded-lg font-bold text-center hover:bg-slate-50 transition"
               >
-                Call Reception: {phone}
-              </a>
+                Explore Our Services
+              </Link>
             </div>
+            <p className="text-sm text-slate-600">
+              Or call Reception:{" "}
+              <a href={telHref} className="font-bold text-amc-dark hover:underline">
+                {phone}
+              </a>
+            </p>
 
             <div className="pt-3 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
               <div>
@@ -146,6 +139,28 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ---------- Quick information cards ---------- */}
+      <section className={`${fullBleed} bg-white py-8 sm:py-10 border-b border-slate-200`}>
+        <div className={`${inner} grid sm:grid-cols-2 lg:grid-cols-4 gap-4`}>
+          <Link href="/appointments" className="border border-slate-200 rounded-xl p-5 hover:border-amc-green hover:shadow-card transition bg-white">
+            <h3 className="font-bold text-amc-navy">General Medical Consultation</h3>
+            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">Checkups with the doctor for everyday illness and ongoing care.</p>
+          </Link>
+          <Link href="#departments" className="border border-slate-200 rounded-xl p-5 hover:border-amc-green hover:shadow-card transition bg-white">
+            <h3 className="font-bold text-amc-navy">Laboratory Services</h3>
+            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">Blood, urine, liver, kidney, thyroid, and hormone panels on-site.</p>
+          </Link>
+          <Link href="#departments" className="border border-slate-200 rounded-xl p-5 hover:border-amc-green hover:shadow-card transition bg-white">
+            <h3 className="font-bold text-amc-navy">In-house Pharmacy</h3>
+            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">Medicines dispensed at official DRAP prices, by box or loose tablets.</p>
+          </Link>
+          <Link href="/appointments" className="border border-slate-200 rounded-xl p-5 hover:border-amc-green hover:shadow-card transition bg-white">
+            <h3 className="font-bold text-amc-navy">Appointment Booking</h3>
+            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">Book online from your phone, or call Reception at {phone}.</p>
+          </Link>
+        </div>
+      </section>
+
       {/* ---------- About & Hours ---------- */}
       <section id="about" className={`${fullBleed} bg-white py-10 sm:py-14 border-b border-slate-200 scroll-mt-24`}>
         <div className={`${inner} grid lg:grid-cols-12 gap-8 items-start`}>
@@ -163,10 +178,16 @@ export default async function HomePage() {
               Your details and past prescriptions stay in the clinic system. When you return for a follow-up, the doctor can see your earlier notes, blood pressure, and lab results right away.
             </p>
             <p className="text-slate-700 leading-relaxed">
-              Welcome to Absar Medical Clinic (AMC), a community-focused healthcare facility located at Shereen Khan Chowk, Rustam, District Mardan, Khyber Pakhtunkhwa, Pakistan.
+              A community-focused clinic at Shereen Khan Chowk, Rustam, Mardan, founded by
+              Dr. Syed Absaar Ali and inaugurated on 18 October 2026.
             </p>
-            <p className="text-slate-700 leading-relaxed">
-              Founded by Dr. Syed Absaar Ali, AMC was established with a vision to make quality medical consultation and essential healthcare services more accessible to the people of Tehsil Rustam and surrounding communities.
+            <p>
+              <Link
+                href="/about"
+                className="inline-flex items-center gap-1.5 bg-amc-green text-white px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-amc-dark transition"
+              >
+                Learn More &rarr;
+              </Link>
             </p>
             <div className="grid sm:grid-cols-2 gap-3 pt-2 text-sm text-slate-700">
               <div className="border-l-4 border-amc-green pl-3">
@@ -208,82 +229,6 @@ export default async function HomePage() {
           </div>
         </div>
 
-        <div className={`${inner} mt-10 space-y-10`}>
-          <div className="grid md:grid-cols-2 gap-8">
-            <div className="space-y-3">
-              <h3 className="font-display text-xl font-bold text-amc-navy">Our Story</h3>
-              <p className="text-slate-700 leading-relaxed">
-                Absar Medical Clinic was officially inaugurated on 18 October 2026, marking an important milestone in local healthcare development. The inauguration ceremony was covered by Rustam News Network and featured a ribbon-cutting ceremony, traditional garlanding, and community prayers.
-              </p>
-              <p className="text-slate-700 leading-relaxed">
-                The clinic represents Dr. Syed Absaar Ali&rsquo;s professional commitment to serving the community and contributing to improved access to healthcare.
-              </p>
-            </div>
-
-            <div className="space-y-3 bg-[#F7FAF8] border border-slate-200 rounded-xl p-5 sm:p-6">
-              <h3 className="font-display text-xl font-bold text-amc-navy">Meet Our Doctor</h3>
-              <p className="text-slate-700 leading-relaxed">
-                <strong className="text-amc-navy">Dr. Syed Absaar Ali</strong>
-                <br />
-                <span className="text-slate-600">General Physician</span>
-              </p>
-              <p className="text-slate-700 leading-relaxed">
-                Dr. Syed Absaar Ali is a medical professional whose background includes:
-              </p>
-              <ul className="list-disc pl-5 space-y-1 text-slate-700">
-                <li>MBBS/MD &ndash; General Physician (as officially verified).</li>
-                <li>Former House Physician at MH/CMH Rawalpindi.</li>
-                <li>Professional recognition, including a Best Doctor Award.</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-8">
-            <div className="space-y-3">
-              <h3 className="font-display text-xl font-bold text-amc-navy">Our Services &amp; Facilities</h3>
-              <p className="text-slate-700 leading-relaxed">
-                AMC aims to provide convenient access to essential healthcare services through:
-              </p>
-              <ul className="list-disc pl-5 space-y-1 text-slate-700">
-                <li>General medical consultations.</li>
-                <li>Primary healthcare services.</li>
-                <li>Medical assessment and guidance.</li>
-                <li>An in-house pharmacy with available medicines.</li>
-              </ul>
-            </div>
-
-            <div className="space-y-6">
-              <div className="space-y-3">
-                <h3 className="font-display text-xl font-bold text-amc-navy">Our Mission</h3>
-                <p className="text-slate-700 leading-relaxed">
-                  Our mission is to provide accessible, responsible, and compassionate healthcare while treating every patient with dignity, respect, and professional care.
-                </p>
-              </div>
-              <div className="space-y-3">
-                <h3 className="font-display text-xl font-bold text-amc-navy">Our Vision</h3>
-                <p className="text-slate-700 leading-relaxed">
-                  We aspire to contribute to a healthier community by improving access to medical services and supporting affordable healthcare for individuals and families, particularly those from underprivileged backgrounds.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <h3 className="font-display text-xl font-bold text-amc-navy">Community &amp; Recognition</h3>
-            <p className="text-slate-700 leading-relaxed">
-              The opening of AMC received a warm response from residents of Tehsil Rustam. Community members shared congratulations, appreciation, and prayers for Dr. Syed Absaar Ali, celebrating his achievement and professional journey.
-            </p>
-            <p className="text-slate-700 leading-relaxed">
-              Their encouragement reflects the community&rsquo;s hope for accessible and affordable healthcare services in the region.
-            </p>
-          </div>
-
-          <p className="text-slate-700 leading-relaxed border-t border-slate-200 pt-6">
-            <strong className="text-amc-navy">ABSAR MEDICAL CLINIC (AMC)</strong>
-            <br />
-            <em>Your Health, Our Priority.</em>
-          </p>
-        </div>
       </section>
 
       {/* ---------- Our Team / Doctors ----------
@@ -390,9 +335,32 @@ export default async function HomePage() {
                   height={240}
                   className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg object-cover shrink-0"
                 />
-                <div className="min-w-0">
-                  <h3 className="font-bold text-base sm:text-lg text-amc-navy">{dep.name}</h3>
-                  <p className="text-sm text-slate-600 mt-1 leading-relaxed">{dep.text}</p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-bold text-base sm:text-lg text-amc-navy">{dep.name}</h3>
+                    {dep.status === "COMING_SOON" ? (
+                      <span className="shrink-0 inline-block text-[11px] font-bold uppercase tracking-wide text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full">
+                        Coming Soon
+                      </span>
+                    ) : dep.status === "TEMPORARILY_UNAVAILABLE" ? (
+                      <span className="shrink-0 inline-block text-[11px] font-bold uppercase tracking-wide text-slate-700 bg-slate-200 px-2.5 py-1 rounded-full">
+                        Temporarily Unavailable
+                      </span>
+                    ) : (
+                      <span className="shrink-0 inline-block text-[11px] font-bold uppercase tracking-wide text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">
+                        Available
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-slate-600 mt-1 leading-relaxed">{dep.description}</p>
+                  {dep.kind === "MEDICAL" && isBookable(dep.status) && (
+                    <Link
+                      href="/appointments"
+                      className="inline-block text-sm font-bold text-amc-dark hover:underline mt-2"
+                    >
+                      Book an Appointment &rarr;
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}
@@ -483,6 +451,9 @@ export default async function HomePage() {
             <h3 className="font-display text-xl font-bold text-amc-navy">
               Special Discounts &amp; Fee Concessions
             </h3>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              AMC is committed to making healthcare more accessible through transparent pricing and special fee concessions for eligible patients.
+            </p>
             <p className="text-sm text-slate-700 leading-relaxed">
               Absar Medical Clinic provides special fee discounts on doctor consultations, laboratory tests, and medicines for patients who need support:
             </p>

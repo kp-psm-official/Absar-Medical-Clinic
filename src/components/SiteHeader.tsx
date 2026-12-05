@@ -1,25 +1,69 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AmcLogo from "@/components/AmcLogo";
 
+// Laboratory and Pharmacy have no separate public pages (the existing
+// /lab is a staff portal), so they link to the departments section.
 const MENU = [
-  { href: "/#about", label: "About" },
+  { href: "/", label: "Home" },
+  { href: "/about", label: "About Us" },
+  { href: "/about#doctor", label: "Our Doctor" },
   { href: "/#departments", label: "Departments" },
-  { href: "/#patient-info", label: "Visit Guide" },
-  { href: "/#why-amc", label: "Fees" },
-  { href: "/#careers", label: "Careers" },
+  { href: "/#departments", label: "Laboratory" },
+  { href: "/#departments", label: "Pharmacy" },
+  { href: "/appointments", label: "Appointments" },
+  { href: "/#contact", label: "Contact" },
+  { href: "/#patient-info", label: "Patient Information" },
 ];
 
-export default function SiteHeader({ staffName }: { staffName: string }) {
+type HeaderProps = {
+  staffName: string;
+  phone?: string;
+  timings?: string;
+};
+
+export default function SiteHeader({
+  staffName,
+  phone = "0312-1234567",
+  timings = "9:00 AM – 6:00 PM, Monday to Saturday",
+}: HeaderProps) {
   const pathname = usePathname() || "";
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hash, setHash] = useState("");
+
+  useEffect(() => {
+    const update = () => setHash(window.location.hash || "");
+    update();
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
 
   if (pathname.startsWith("/staff-login") || pathname.includes("login")) {
     return null;
   }
+
+  const telHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
+  // Hours line for the utility bar, e.g. "9:00 AM – 6:00 PM, Monday to Saturday (Sun Closed)".
+  const hoursShort = `${timings} (Sun Closed)`;
+
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/" && !hash;
+    if (href.startsWith("/#")) return pathname === "/" && hash === href.slice(1);
+    return pathname === href || pathname.startsWith(href + "/");
+  };
+
+  const linkClass = (href: string, mobile = false) =>
+    [
+      mobile
+        ? "block px-3 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-50"
+        : "px-3 py-2 rounded-md hover:bg-slate-100 transition",
+      isActive(href)
+        ? "text-amc-green bg-amc-light"
+        : "text-amc-navy",
+    ].join(" ");
 
   return (
     <header className="sticky top-0 z-40 no-print">
@@ -28,13 +72,13 @@ export default function SiteHeader({ staffName }: { staffName: string }) {
         <div className="max-w-6xl mx-auto px-4 py-1.5 flex items-center justify-between gap-3 text-xs font-medium text-white/90">
           <div className="flex items-center gap-4 min-w-0">
             <a
-              href="tel:03121234567"
+              href={telHref}
               className="inline-flex items-center gap-1.5 hover:text-emerald-300 transition font-semibold whitespace-nowrap"
             >
-              <span>Phone: 0312-1234567</span>
+              <span>Phone: {phone}</span>
             </a>
             <span className="hidden sm:inline text-white/75 whitespace-nowrap">
-              Mon &ndash; Sat: 9:00 AM &ndash; 6:00 PM (Sun Closed)
+              {hoursShort}
             </span>
           </div>
           <span className="hidden md:inline text-white/80 whitespace-nowrap">
@@ -55,15 +99,13 @@ export default function SiteHeader({ staffName }: { staffName: string }) {
             <AmcLogo className="h-12 sm:h-14 md:h-[68px] w-auto max-w-[215px] sm:max-w-none" />
           </Link>
 
-          <nav aria-label="Primary" className="hidden lg:flex items-center gap-1 text-sm font-semibold text-amc-navy">
-            <Link href="/" className="px-3 py-2 rounded-md hover:bg-slate-100 transition">
-              Home
-            </Link>
+          <nav aria-label="Primary" className="hidden xl:flex items-center gap-1 text-sm font-semibold">
             {MENU.map((m) => (
               <Link
-                key={m.href}
+                key={m.label}
                 href={m.href}
-                className="px-3 py-2 rounded-md hover:bg-slate-100 transition"
+                aria-current={isActive(m.href) ? "page" : undefined}
+                className={linkClass(m.href)}
               >
                 {m.label}
               </Link>
@@ -107,7 +149,7 @@ export default function SiteHeader({ staffName }: { staffName: string }) {
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-300 text-amc-navy hover:bg-slate-50 transition"
+              className="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-300 text-amc-navy hover:bg-slate-50 transition"
             >
               {menuOpen ? (
                 <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -126,21 +168,15 @@ export default function SiteHeader({ staffName }: { staffName: string }) {
         {menuOpen && (
           <nav
             aria-label="Mobile"
-            className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 shadow-md"
+            className="xl:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 shadow-md"
           >
-            <Link
-              href="/"
-              onClick={() => setMenuOpen(false)}
-              className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-amc-navy hover:bg-slate-50"
-            >
-              Home
-            </Link>
             {MENU.map((m) => (
               <Link
-                key={m.href}
+                key={m.label}
                 href={m.href}
                 onClick={() => setMenuOpen(false)}
-                className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-amc-navy hover:bg-slate-50"
+                aria-current={isActive(m.href) ? "page" : undefined}
+                className={linkClass(m.href, true)}
               >
                 {m.label}
               </Link>
