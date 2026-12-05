@@ -1,8 +1,12 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { pkr, STAFF_ROLES } from "@/lib/utils";
+import { getStaffSession } from "@/lib/session";
 import AddStaffForm from "@/components/AddStaffForm";
 import AdminStaffQuickAdd from "@/components/AdminStaffQuickAdd";
+import HmsNav from "@/components/HmsNav";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +16,25 @@ export default async function AdminPage({
 }: {
   searchParams: { q?: string; page?: string; error?: string; cleared?: string };
 }) {
+  const session = getStaffSession();
+  if (!session) redirect("/staff-login");
+  if (session.role !== "ADMIN") {
+    return (
+      <div className="space-y-4">
+        <HmsNav role={session.role} />
+        <div className="bg-white border border-red-200 rounded-xl p-6 space-y-2">
+          <h1 className="text-xl font-bold text-red-700">Admin Access Required</h1>
+          <p className="text-sm text-slate-600">
+            Your staff role ({session.role}) does not have permission to open the Admin Portal.
+          </p>
+          <Link href="/dashboard" className="inline-block bg-amc-navy text-white px-4 py-2 rounded-lg text-sm font-bold">
+            Return to Dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const q = (searchParams.q || "").trim();
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
   const perPage = 50;
@@ -47,6 +70,7 @@ export default async function AdminPage({
 
   return (
     <div className="space-y-6">
+      <HmsNav role={session.role} />
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-amc-navy">Admin Portal</h1>
@@ -112,6 +136,10 @@ export default async function AdminPage({
             <input name="clinicTimings" defaultValue={get("clinicTimings", "")} className="mt-1 w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
           </label>
         </div>
+        <label className="flex items-center gap-2 text-sm font-semibold text-amc-navy bg-amber-50 border border-amber-200 rounded-lg p-3">
+          <input type="checkbox" name="gynecologyActive" defaultChecked={get("gynecologyActive", "0") === "1"} className="w-4 h-4" />
+          <span>Activate Gynecology Department (leave unchecked to display COMING SOON and keep Gynecology bookings disabled)</span>
+        </label>
         <p className="text-xs text-slate-500">
           Consultation fees are set per doctor below. Lab test prices and medicine prices are set on each item below.
         </p>

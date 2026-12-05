@@ -1,7 +1,8 @@
 import Image from "next/image";
 import AmcLogo from "@/components/AmcLogo";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getStaffSession } from "@/lib/session";
 import MedicinePicker from "@/components/MedicinePicker";
 import { pkr, qrUrl, receiptVerifyText } from "@/lib/utils";
 import PrintButton from "@/components/PrintButton";
@@ -14,6 +15,8 @@ export const dynamic = "force-dynamic";
 // or change the discount — the total recalculates. Works for paid and
 // unpaid receipts.
 export default async function ReceiptPage({ params }: { params: { id: string } }) {
+  const session = getStaffSession();
+  if (!session) redirect("/staff-login");
   const bill = await prisma.bill.findUnique({
     where: { id: parseInt(params.id, 10) },
     include: {

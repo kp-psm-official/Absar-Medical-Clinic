@@ -1,7 +1,8 @@
 import Link from "next/link";
 import AmcLogo from "@/components/AmcLogo";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getStaffSession } from "@/lib/session";
 import PrintButton from "@/components/PrintButton";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,8 @@ export default async function LabReportPage({
   params: { visitId: string };
   searchParams: { test?: string };
 }) {
+  const session = getStaffSession();
+  if (!session) redirect("/staff-login");
   const visitId = parseInt(params.visitId, 10);
   const visit = await prisma.visit.findUnique({
     where: { id: visitId },

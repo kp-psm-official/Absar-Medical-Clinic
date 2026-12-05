@@ -4,7 +4,8 @@ import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import BackToTop from "@/components/BackToTop";
-import { cookies } from "next/headers";
+import { getStaffSession } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -19,9 +20,22 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Absar Medical Clinic (AMC) | Rustam, Mardan",
+  metadataBase: new URL("https://absar-medical-clinic.vercel.app"),
+  title: {
+    default: "Absar Medical Clinic (AMC) | Healthcare in Rustam, Mardan",
+    template: "%s | Absar Medical Clinic (AMC)",
+  },
   description:
-    "Doctor consultations, diagnostic laboratory, and in-house pharmacy for Absar Medical Clinic in Rustam, Mardan, Khyber Pakhtunkhwa.",
+    "Absar Medical Clinic at Shereen Khan Chowk, Rustam, District Mardan provides medical consultations, diagnostic laboratory testing, and an in-house pharmacy.",
+  openGraph: {
+    type: "website",
+    locale: "en_PK",
+    url: "https://absar-medical-clinic.vercel.app",
+    siteName: "Absar Medical Clinic (AMC)",
+    title: "Absar Medical Clinic (AMC) — Comprehensive Healthcare, Closer to Home",
+    description:
+      "Accessible medical consultations, laboratory tests, and pharmacy services in Rustam, District Mardan, Khyber Pakhtunkhwa.",
+  },
   icons: {
     icon: "/favicon.ico?v=2",
     shortcut: "/favicon.ico?v=2",
@@ -29,16 +43,30 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const staffCookie = cookies().get("amc-staff")?.value || "";
-  const staffName = staffCookie ? decodeURIComponent(staffCookie.split(":").slice(2).join(":")) : "";
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const session = getStaffSession();
+  const staffName = session?.name || "";
+
+  let phone = "0312-1234567";
+  let address = "Shereen Khan Chowk, Rustam, District Mardan, Khyber Pakhtunkhwa";
+  let timings = "Mon – Sat: 9:00 AM – 6:00 PM (Sun Closed)";
+
+  try {
+    const settings = await prisma.clinicSetting.findMany();
+    const get = (k: string, d: string) => settings.find((s) => s.key === k)?.value || d;
+    phone = get("clinicPhone", phone);
+    address = get("clinicAddress", address);
+    timings = get("clinicTimings", timings);
+  } catch {
+    // Safe fallback if DB is unreachable during build
+  }
 
   return (
     <html lang="en">
-      <body className={`${fraunces.variable} ${inter.variable} min-h-screen flex flex-col bg-white text-amc-navy`}>
-        <SiteHeader staffName={staffName} />
-        <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 py-5 sm:py-6">{children}</main>
-        <SiteFooter />
+      <body className={`${fraunces.variable} ${inter.variable} min-h-screen flex flex-col bg-amc-surface text-amc-ink`}>
+        <SiteHeader staffName={staffName} phone={phone} address={address} timings={timings} />
+        <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-4 py-5 sm:py-6">{children}</main>
+        <SiteFooter phone={phone} address={address} timings={timings} />
         <BackToTop />
       </body>
     </html>

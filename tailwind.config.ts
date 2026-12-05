@@ -6,12 +6,13 @@ const config: Config = {
     extend: {
       colors: {
         amc: {
-          green: "#18B66A",
-          dark: "#087B59",
-          navy: "#123B57",
-          ink: "#0D2B42",
-          light: "#EAF6F1",
-          surface: "#F6FAF8",
+          green: "#087F5B",
+          bright: "#18B66A",
+          dark: "#066347",
+          navy: "#15324B",
+          ink: "#263238",
+          light: "#E8F5EF",
+          surface: "#F6F8FA",
         },
       },
       fontFamily: {
@@ -19,8 +20,8 @@ const config: Config = {
         display: ["var(--font-fraunces)", "Georgia", "serif"],
       },
       boxShadow: {
-        soft: "0 10px 30px -12px rgba(18, 59, 87, 0.12)",
-        card: "0 4px 20px -6px rgba(18, 59, 87, 0.08)",
+        soft: "0 12px 32px -12px rgba(21, 50, 75, 0.12)",
+        card: "0 4px 18px -6px rgba(21, 50, 75, 0.08)",
       },
     },
   },

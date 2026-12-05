@@ -1,13 +1,19 @@
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getStaffSession } from "@/lib/session";
+import { TIME_SLOTS, todayStr } from "@/lib/utils";
 import PatientRegisterForm from "@/components/PatientRegisterForm";
+import HmsNav from "@/components/HmsNav";
 
 export const dynamic = "force-dynamic";
 
 export default async function Reception({
   searchParams,
 }: {
-  searchParams: { q?: string; patient?: string; duplicate?: string };
+  searchParams: { q?: string; patient?: string; duplicate?: string; rescheduled?: string; error?: string };
 }) {
+  const session = getStaffSession();
+  if (!session) redirect("/staff-login");
   const q = searchParams.q || "";
   const patients = await prisma.patient.findMany({
     where: q
@@ -33,8 +39,11 @@ export default async function Reception({
 
   return (
     <div className="space-y-4">
+      <HmsNav role={session.role} />
       <h1 className="text-2xl font-extrabold text-amc-navy">Reception</h1>
-      <p className="text-sm text-slate-600">Register a patient, find a returning patient, then start their visit. A returning patient is registered only once — never twice.</p>
+      <p className="text-sm text-slate-600">Register a patient, find a returning patient, check in scheduled appointments, then start their visit.</p>
+      {searchParams.rescheduled && <div className="bg-emerald-100 text-emerald-900 p-3 rounded font-bold text-sm">Appointment rescheduled successfully.</div>}
+      {searchParams.error === "slot-taken" && <div className="bg-red-100 text-red-900 p-3 rounded font-bold text-sm">That doctor already has a scheduled booking at the requested date and time.</div>}
 
       {searchParams.duplicate && <div className="bg-amber-100 text-amber-900 p-3 rounded font-bold">A patient with this CNIC or phone number is already registered. Please use the existing patient below instead of registering them again.</div>}
       <div className="grid md:grid-cols-2 gap-4">
@@ -86,15 +95,31 @@ export default async function Reception({
       </div>
 
       <div className="bg-white rounded-xl p-4 shadow">
-        <h2 className="font-bold mb-2">Today&apos;s booked appointments — check patients in from here</h2>
+        <h2 className="font-bold mb-2">Scheduled appointments &mdash; check-in or reschedule</h2>
         {appointments.length === 0 ? (
           <p className="text-sm text-slate-500">No appointments booked yet. You can book one on the Appointments page.</p>
         ) : (
-          <ul className="text-sm space-y-1">
+          <ul className="text-sm space-y-2">
             {appointments.map((a) => (
-              <li key={a.id} className="flex flex-wrap gap-2 justify-between border-b py-1">
-                <span>{a.patientName} - {a.phone}</span>
-                <span>{a.doctor.name} &middot; {a.date} {a.time}</span>
+              <li key={a.id} className="flex flex-wrap gap-2 items-center justify-between border-b py-2">
+                <div>
+                  <span className="font-bold text-amc-navy">#{a.id} {a.patientName}</span> &middot; {a.phone}
+                  <div className="text-xs text-slate-500">{a.doctor.name} ({a.doctor.department}) &middot; {a.date} {a.time}</div>
+                </div>
+                <div className="flex flex-wrap gap-2 items-center">
+                  <form action="/api/appointments/reschedule" method="post" className="flex flex-wrap gap-1.5 items-center">
+                    <input type="hidden" name="id" value={a.id} />
+                    <input type="date" name="date" defaultValue={a.date} min={todayStr()} className="border rounded px-2 py-1 text-xs" />
+                    <select name="time" defaultValue={a.time} className="border rounded px-2 py-1 text-xs">
+                      {TIME_SLOTS.map((t) => (<option key={t} value={t}>{t}</option>))}
+                    </select>
+                    <button className="bg-slate-100 border border-slate-300 text-amc-navy px-2.5 py-1 rounded text-xs font-bold">Reschedule</button>
+                  </form>
+                  <form action="/api/appointments/cancel" method="post">
+                    <input type="hidden" name="id" value={a.id} />
+                    <button className="text-red-600 text-xs font-bold px-2 py-1">Cancel</button>
+                  </form>
+                </div>
               </li>
             ))}
           </ul>

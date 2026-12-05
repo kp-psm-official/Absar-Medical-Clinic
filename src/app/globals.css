@@ -7,80 +7,157 @@ html {
 }
 
 body {
-  background: #ffffff;
-  color: #123b57;
+  background: #f6f8fa;
+  color: #263238;
   overflow-x: clip;
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: #d1fae5;
-  color: #087b59;
+  background: #e8f5ef;
+  color: #087f5b;
 }
 
-/* ---------- Full multi-part animated AMC logo ---------- */
-@keyframes amc-cross-motion {
-  0%, 100% { transform: scale(1) translateY(0px) rotate(0deg); }
-  25% { transform: scale(1.035) translateY(-2.5px) rotate(-1deg); }
-  50% { transform: scale(1.055) translateY(-4px) rotate(0deg); }
-  75% { transform: scale(1.03) translateY(-1.5px) rotate(1deg); }
+/* ---------- 3D Pro Multi-Part Animated AMC Logo ---------- */
+.amc-logo-3d-wrap {
+  perspective: 900px;
+}
+
+@keyframes amc-3d-emblem {
+  0%, 100% {
+    transform: rotateY(-7deg) rotateX(4deg) translateY(0px) scale(1);
+  }
+  50% {
+    transform: rotateY(7deg) rotateX(-4deg) translateY(-4px) scale(1.04);
+  }
+}
+
+@keyframes amc-3d-orbit {
+  0%, 100% {
+    transform: scale(0.95) rotate(0deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.08) rotate(180deg);
+    opacity: 0.7;
+  }
 }
 
 @keyframes amc-head-motion {
-  0%, 100% { transform: translateY(0px) scale(1); }
-  45% { transform: translateY(-4.5px) scale(1.09); }
-  70% { transform: translateY(-1px) scale(1.03); }
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-4.5px) scale(1.1);
+  }
 }
 
 @keyframes amc-arms-motion {
-  0%, 100% { transform: rotate(0deg) scale(1); }
-  35% { transform: rotate(-2.5deg) scale(1.04); }
-  70% { transform: rotate(2.5deg) scale(1.03); }
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  35% {
+    transform: rotate(-3deg) scale(1.045);
+  }
+  70% {
+    transform: rotate(3deg) scale(1.03);
+  }
 }
 
 @keyframes amc-wave-motion {
-  0% { stroke-dashoffset: 0; transform: translateY(0px); }
-  50% { stroke-dashoffset: 26; transform: translateY(-3px); }
-  100% { stroke-dashoffset: 52; transform: translateY(0px); }
+  0% {
+    stroke-dashoffset: 0;
+    transform: translateY(0px);
+  }
+  50% {
+    stroke-dashoffset: 28;
+    transform: translateY(-3px);
+  }
+  100% {
+    stroke-dashoffset: 56;
+    transform: translateY(0px);
+  }
 }
 
-@keyframes amc-letter-float {
-  0%, 100% { transform: translateY(0px); opacity: 1; }
-  50% { transform: translateY(-4px); opacity: 0.92; }
+@keyframes amc-letter-3d {
+  0%, 100% {
+    transform: translateY(0px) translateZ(0px);
+  }
+  50% {
+    transform: translateY(-4.5px) translateZ(8px);
+  }
 }
 
 @keyframes amc-sub-glide {
-  0%, 100% { transform: translateX(0px) translateY(0px); opacity: 0.94; }
-  50% { transform: translateX(3px) translateY(-2px); opacity: 1; }
+  0%, 100% {
+    transform: translateX(0px) translateY(0px);
+    opacity: 0.94;
+  }
+  50% {
+    transform: translateX(3px) translateY(-2px);
+    opacity: 1;
+  }
 }
 
 @keyframes amc-rule-pulse {
-  0%, 100% { stroke-dashoffset: 0; opacity: 0.35; }
-  50% { stroke-dashoffset: 36; opacity: 0.85; }
+  0%, 100% {
+    stroke-dashoffset: 0;
+    opacity: 0.4;
+  }
+  50% {
+    stroke-dashoffset: 40;
+    opacity: 0.92;
+  }
 }
 
-.amc-logo-live .amc-logo-cross {
+@keyframes amc-sheen-sweep {
+  0% {
+    transform: translateX(-120px) skewX(-20deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  60%, 100% {
+    transform: translateX(220px) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.amc-logo-live .amc-logo-emblem3d {
   transform-box: fill-box;
   transform-origin: center;
-  animation: amc-cross-motion 3.4s ease-in-out infinite;
+  transform-style: preserve-3d;
+  animation: amc-3d-emblem 4.2s ease-in-out infinite;
+  filter: drop-shadow(0 8px 12px rgba(21, 50, 75, 0.22));
+}
+
+.amc-logo-live .amc-logo-orbit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: amc-3d-orbit 5.2s ease-in-out infinite;
+}
+
+.amc-logo-live .amc-logo-sheen {
+  animation: amc-sheen-sweep 3.8s ease-in-out infinite;
 }
 
 .amc-logo-live .amc-logo-head {
   transform-box: fill-box;
   transform-origin: center;
-  animation: amc-head-motion 2.6s ease-in-out infinite;
+  animation: amc-head-motion 2.5s ease-in-out infinite;
 }
 
 .amc-logo-live .amc-logo-arms {
   transform-box: fill-box;
   transform-origin: 50% 85%;
-  animation: amc-arms-motion 3.1s ease-in-out infinite;
+  animation: amc-arms-motion 3s ease-in-out infinite;
 }
 
 .amc-logo-live .amc-logo-wave {
   stroke-dasharray: 170 18;
-  animation: amc-wave-motion 3.2s linear infinite;
+  animation: amc-wave-motion 3s linear infinite;
 }
 
 .amc-logo-live .amc-logo-l1,
@@ -88,8 +165,7 @@ body {
 .amc-logo-live .amc-logo-l3,
 .amc-logo-live .amc-logo-l4,
 .amc-logo-live .amc-logo-l5 {
-  display: inline-block;
-  animation: amc-letter-float 2.8s ease-in-out infinite;
+  animation: amc-letter-3d 2.8s ease-in-out infinite;
 }
 
 .amc-logo-live .amc-logo-l1 { animation-delay: 0s; }
@@ -111,8 +187,8 @@ body {
   animation: amc-rule-pulse 3s ease-in-out infinite;
 }
 
-.amc-logo-live:hover .amc-logo-cross {
-  animation-duration: 1.6s;
+.amc-logo-live:hover .amc-logo-emblem3d {
+  animation-duration: 2s;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -131,6 +207,10 @@ body {
   }
   .amc-logo-live * {
     animation: none !important;
+    filter: none !important;
+  }
+  body {
+    background: #ffffff !important;
   }
   body * {
     visibility: hidden;

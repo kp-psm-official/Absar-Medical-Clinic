@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { pkr } from "@/lib/utils";
+import { getStaffSession } from "@/lib/session";
 import MedicinePicker from "@/components/MedicinePicker";
+import HmsNav from "@/components/HmsNav";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +14,8 @@ export const dynamic = "force-dynamic";
 // medicines start at stock 0; Admin updates quantities in the Admin
 // portal (or here, per medicine).
 export default async function PharmacyPage({ searchParams }: { searchParams: { q?: string; page?: string } }) {
+  const session = getStaffSession();
+  if (!session) redirect("/staff-login");
   const q = (searchParams.q || "").trim();
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
   const perPage = 50;
@@ -33,6 +38,7 @@ export default async function PharmacyPage({ searchParams }: { searchParams: { q
   const pageLink = (p: number) => `/pharmacy?page=${p}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   return (
     <div className="space-y-4">
+      <HmsNav role={session.role} />
       <h1 className="text-2xl font-extrabold text-amc-navy">Pharmacy</h1>
       <p className="text-sm text-slate-600">Please dispense medicines only after the patient has paid at Reception. Dispensing reduces the stock automatically. Medicines low in stock are shown in red. You can also sell medicines directly, without a doctor. See below.</p>
 

@@ -1,7 +1,10 @@
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { pkr } from "@/lib/utils";
+import { getStaffSession } from "@/lib/session";
 import { SPECIALITY_CATEGORIES, SPECIALITY_LAB_CATEGORIES } from "../../../prisma/catalogue";
 import MedicinePicker from "@/components/MedicinePicker";
+import HmsNav from "@/components/HmsNav";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +15,8 @@ export const dynamic = "force-dynamic";
 // speciality — the "show all" list is hidden from them. Admin marks
 // the main doctors in the Admin portal.
 export default async function DoctorPage() {
+  const session = getStaffSession();
+  if (!session) redirect("/staff-login");
   const visits = await prisma.visit.findMany({
     where: { status: "DOCTOR" },
     orderBy: { createdAt: "asc" },
@@ -21,6 +26,7 @@ export default async function DoctorPage() {
 
   return (
     <div className="space-y-4">
+      <HmsNav role={session.role} />
       <h1 className="text-2xl font-extrabold text-amc-navy">Doctor</h1>
       <p className="text-sm text-slate-600">Search for a medicine by name or formula to prescribe it. The price and pack are shown as you choose. Prescribe a whole box or pack, or a number of loose tablets. The bill charges the box price for a box, and the pack price divided by tablets per pack for loose tablets. Main doctors can prescribe any medicine and order any test. Other doctors see only the medicines and tests of their own speciality.</p>
       {visits.length === 0 && <div className="bg-white rounded-xl p-4 shadow">No patients are waiting to see the doctor right now. Please start a visit at Reception.</div>}

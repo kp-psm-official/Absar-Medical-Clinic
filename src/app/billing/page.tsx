@@ -1,12 +1,17 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { pkr, PAYMENT_METHODS } from "@/lib/utils";
+import { getStaffSession } from "@/lib/session";
+import HmsNav from "@/components/HmsNav";
 
 export const dynamic = "force-dynamic";
 
 // Billing + Reception in one portal when Admin grants access.
 // Recall any paid or unpaid receipt by bill number or patient name.
 export default async function BillingPage({ searchParams }: { searchParams: { q?: string } }) {
+  const session = getStaffSession();
+  if (!session) redirect("/staff-login");
   const q = (searchParams.q || "").trim();
   const visits = await prisma.visit.findMany({
     where: { status: "BILLING" },
@@ -29,6 +34,7 @@ export default async function BillingPage({ searchParams }: { searchParams: { q?
     : await prisma.bill.findMany({ orderBy: { createdAt: "desc" }, take: 10, include: { visit: { include: { patient: true } } } });
   return (
     <div className="space-y-4">
+      <HmsNav role={session.role} />
       <h1 className="text-2xl font-extrabold text-amc-navy">Billing - Reception</h1>
       <p className="text-sm text-slate-600">One bill for each visit: registration fee, consultation fee, lab charges and medicines, less any discount or concession. Take the payment, then the patient collects their medicines from the Pharmacy. Admin and doctors can recall any receipt below and edit it.</p>
 

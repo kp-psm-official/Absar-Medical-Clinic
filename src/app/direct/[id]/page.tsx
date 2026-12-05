@@ -1,7 +1,8 @@
 import Image from "next/image";
 import AmcLogo from "@/components/AmcLogo";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getStaffSession } from "@/lib/session";
 import { pkr, qrUrl, receiptVerifyText } from "@/lib/utils";
 import PrintButton from "@/components/PrintButton";
 
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
 // Separate receipt/report for a direct lab or pharmacy sale
 // (no doctor referral). A4, 0.3 inch margin, QR code for verification.
 export default async function DirectReceiptPage({ params }: { params: { id: string } }) {
+  const session = getStaffSession();
+  if (!session) redirect("/staff-login");
   const sale = await prisma.directSale.findUnique({
     where: { id: parseInt(params.id, 10) },
     include: { patient: true },

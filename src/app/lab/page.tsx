@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { pkr } from "@/lib/utils";
+import { getStaffSession } from "@/lib/session";
+import HmsNav from "@/components/HmsNav";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +16,8 @@ export const dynamic = "force-dynamic";
 // patient can be printed together on ONE A4 page (full lab report),
 // from here and from Reception.
 export default async function LabPage() {
+  const session = getStaffSession();
+  if (!session) redirect("/staff-login");
   const orders = await prisma.labOrder.findMany({
     orderBy: { id: "asc" },
     include: { visit: { include: { patient: true, doctor: true } }, labTest: true, results: { orderBy: { id: "asc" } } },
@@ -30,6 +35,7 @@ export default async function LabPage() {
   }
   return (
     <div className="space-y-4">
+      <HmsNav role={session.role} />
       <h1 className="text-2xl font-extrabold text-amc-navy">Laboratory</h1>
       <p className="text-sm text-slate-600">Enter the result for each part of every test. When all the tests for a visit are complete, the patient moves to Billing on their own. You can also run a test directly, without a doctor. See below. Print one test on its own, or all of a patient&apos;s tests together on one A4 page.</p>
 

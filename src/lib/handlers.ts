@@ -9,6 +9,8 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 import { hashPassword, usernameFromName } from "./auth";
+import { getStaffSession } from "./session";
+import { todayStr } from "./utils";
 import { paramsForTest } from "../../prisma/labPanels";
 
 export type HandlerResult = { redirect: string };
@@ -86,19 +88,88 @@ export async function startVisit(formData: FormData) {
 
 // ---------- Appointments ----------
 export async function bookAppointment(formData: FormData) {
+  const patientName = str(formData.get("patientName"));
+  const phone = str(formData.get("phone"));
   const doctorId = num(formData.get("doctorId"));
   const date = str(formData.get("date"));
   const time = str(formData.get("time"));
+
+  if (!patientName || !phone || !doctorId || !date || !time) {
+    return { redirect: "/appointments?error=missing-fields" };
+  }
+  if (date < todayStr()) {
+    return { redirect: "/appointments?error=past-date" };
+  }
+
+  const doctor = await prisma.doctor.findUnique({ where: { id: doctorId } });
+  if (!doctor || !doctor.active) {
+    return { redirect: "/appointments?error=doctor-unavailable" };
+  }
+
+  // Gynecology remains Coming Soon unless explicitly activated by Admin.
+  if (doctor.department.toLowerCase().includes("gyne")) {
+    const gynSetting = await prisma.clinicSetting.findUnique({ where: { key: "gynecologyActive" } });
+    if (gynSetting?.value !== "1") {
+      return { redirect: "/appointments?error=gynecology-coming-soon" };
+    }
+  }
+
   const existing = await prisma.appointment.findFirst({ where: { doctorId, date, time, status: "SCHEDULED" } });
   if (existing) return { redirect: "/appointments?error=slot-taken" };
-  await prisma.appointment.create({ data: { patientName: str(formData.get("patientName")), phone: str(formData.get("phone")), doctorId, date, time, status: "SCHEDULED" } });
+
+  const created = await prisma.appointment.create({
+    data: { patientName, phone, doctorId, date, time, status: "SCHEDULED" },
+  });
   revalidatePath("/appointments");
-  return { redirect: "/appointments?booked=1" };
+  revalidatePath("/reception");
+  revalidatePath("/dashboard");
+  return { redirect: `/appointments?booked=1&ref=${created.id}` };
 }
+
 export async function cancelAppointment(formData: FormData): Promise<HandlerResult> {
-  await prisma.appointment.update({ where: { id: num(formData.get("id")) }, data: { status: "CANCELLED" } });
+  const id = num(formData.get("id"));
+  if (!id) return { redirect: "/appointments?error=cancel-mismatch" };
+
+  const session = getStaffSession();
+  const appt = await prisma.appointment.findUnique({ where: { id } });
+  if (!appt) return { redirect: "/appointments?error=cancel-mismatch" };
+
+  // Public visitors must provide the matching phone number to cancel their own booking.
+  if (!session) {
+    const phoneDigits = str(formData.get("phone")).replace(/\D/g, "");
+    const storedDigits = appt.phone.replace(/\D/g, "");
+    if (!phoneDigits || phoneDigits !== storedDigits) {
+      return { redirect: "/appointments?error=cancel-mismatch" };
+    }
+  }
+
+  await prisma.appointment.update({ where: { id }, data: { status: "CANCELLED" } });
   revalidatePath("/appointments");
-  return { redirect: "/appointments" };
+  revalidatePath("/reception");
+  revalidatePath("/dashboard");
+  return { redirect: session ? "/reception" : "/appointments?cancelled=1" };
+}
+
+export async function rescheduleAppointment(formData: FormData): Promise<HandlerResult> {
+  const id = num(formData.get("id"));
+  const date = str(formData.get("date"));
+  const time = str(formData.get("time"));
+  if (!id || !date || !time || date < todayStr()) {
+    return { redirect: "/reception?error=invalid-reschedule" };
+  }
+  const appt = await prisma.appointment.findUnique({ where: { id } });
+  if (!appt) return { redirect: "/reception" };
+
+  const conflict = await prisma.appointment.findFirst({
+    where: { doctorId: appt.doctorId, date, time, status: "SCHEDULED", id: { not: id } },
+  });
+  if (conflict) return { redirect: "/reception?error=slot-taken" };
+
+  await prisma.appointment.update({ where: { id }, data: { date, time, status: "SCHEDULED" } });
+  revalidatePath("/appointments");
+  revalidatePath("/reception");
+  revalidatePath("/dashboard");
+  return { redirect: "/reception?rescheduled=1" };
 }
 
 // ---------- Doctor ----------
@@ -516,7 +587,17 @@ export async function updateSettings(formData: FormData) {
   for (const [key, value] of pairs) {
     if (value) await prisma.clinicSetting.upsert({ where: { key }, update: { value }, create: { key, value } });
   }
+  const gynActive = formData.get("gynecologyActive") === "on" ? "1" : "0";
+  await prisma.clinicSetting.upsert({
+    where: { key: "gynecologyActive" },
+    update: { value: gynActive },
+    create: { key: "gynecologyActive", value: gynActive },
+  });
   revalidatePath("/admin");
   revalidatePath("/");
+  revalidatePath("/departments");
+  revalidatePath("/appointments");
+  revalidatePath("/fees");
+  revalidatePath("/contact");
   return { redirect: "/admin" };
 }
