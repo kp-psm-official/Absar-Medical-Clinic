@@ -12,8 +12,11 @@ export const dynamic = "force-dynamic";
 // services, hours and contact details come from the clinic's own data,
 // so Admin can change them in the Admin portal.
 export default async function HomePage() {
-  const doctors = await prisma.doctor.findMany({ where: { active: true }, orderBy: { name: "asc" } });
-  const staff = await prisma.staff.findMany({ where: { active: true }, orderBy: { role: "asc" } });
+  // Home page shows NO doctors or staff by default. Only doctors and
+  // staff that Admin has added (or ticked "Show on home page") WITH a
+  // photo appear here, automatically.
+  const doctors = await prisma.doctor.findMany({ where: { active: true, showOnHome: true, photoUrl: { not: "" } }, orderBy: { name: "asc" } });
+  const staff = await prisma.staff.findMany({ where: { active: true, showOnHome: true, photoUrl: { not: "" } }, orderBy: { role: "asc" } });
   const medCount = await prisma.medicine.count();
   const testCount = await prisma.labTest.count();
   const settings = await prisma.clinicSetting.findMany();
@@ -65,9 +68,15 @@ export default async function HomePage() {
         <div className={`${inner} relative grid md:grid-cols-2 gap-8 items-center py-12 md:py-16`}>
           <div className="space-y-5 amc-fade-up">
             <span className="inline-block bg-white text-amc-dark font-bold text-xs px-3 py-1.5 rounded-full shadow-sm">YOUR HEALTH, OUR PRIORITY</span>
-            <h1 className="text-4xl md:text-5xl font-extrabold text-amc-navy leading-tight">
-              Care you can trust,<br />close to home<br />in Mardan.
+            <div className="amc-logo-3d inline-block bg-white rounded-2xl p-3 shadow-lg">
+              <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC logo" width={220} height={66} priority />
+            </div>
+            <h1 className="text-4xl md:text-6xl font-extrabold text-amc-navy leading-tight tracking-tight">
+              ABSAR MEDICAL CLINIC
             </h1>
+            <p className="text-xl md:text-2xl font-bold text-amc-dark">
+              Advanced Care. Compassionate Hands. Trusted Health in Mardan.
+            </p>
             <p className="text-slate-600 text-base md:text-lg">
               ABSAR MEDICAL CLINIC (AMC) — reception, doctor, laboratory, pharmacy and billing in one visit, with one clear A4 receipt.
             </p>
@@ -152,20 +161,22 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- Our Team / Doctors ---------- */}
+      {/* ---------- Our Team / Doctors ----------
+          Hidden entirely until Admin adds doctors/staff with a photo
+          and ticks "Show on home page". */}
+      {(doctors.length > 0 || staff.length > 0) && (
       <section id="doctors" className={`${fullBleed} bg-white py-14 scroll-mt-24`}>
         <div className={`${inner}`}>
-          <Reveal>
+          {doctors.length > 0 && (
+            <>
+            <Reveal>
             <div className="text-center space-y-2 mb-6">
               <p className={eyebrow}>Our Team</p>
               <h2 className={heading}>Our Doctors</h2>
               <p className="text-slate-600 max-w-2xl mx-auto">Experienced doctors who listen, explain clearly, and treat you with care.</p>
               <Link href="/appointments" className="inline-block text-amc-dark font-bold hover:underline">All Doctors &rarr;</Link>
             </div>
-          </Reveal>
-          {doctors.length === 0 ? (
-            <p className="text-sm text-slate-500 bg-white rounded-xl p-4 shadow text-center">No doctors added yet. Admin can add doctors in the Admin portal.</p>
-          ) : (
+            </Reveal>
             <HomeCarousel label="doctors">
               {doctors.map((d) => (
                 <div key={d.id} className="bg-white rounded-2xl border border-slate-100 shadow hover:shadow-lg hover:-translate-y-1 transition overflow-hidden h-full">
@@ -185,6 +196,7 @@ export default async function HomePage() {
                 </div>
               ))}
             </HomeCarousel>
+            </>
           )}
           {staff.length > 0 && (
             <div className="mt-8">
@@ -210,6 +222,7 @@ export default async function HomePage() {
           )}
         </div>
       </section>
+      )}
 
       {/* ---------- Gallery / Departments ---------- */}
       <section id="departments" className={`${fullBleed} bg-[#F4F8F6] py-14`}>

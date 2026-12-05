@@ -46,6 +46,7 @@ export default async function AdminPage() {
           <input name="photoUrl" placeholder="Photo URL (paste an image link)" className="border rounded p-2" />
           <input name="about" placeholder="About this staff member" className="border rounded p-2 md:col-span-2" />
           <label className="text-sm flex items-center gap-2"><input type="checkbox" name="canReceptionBilling" /> Reception + Billing access</label>
+          <label className="text-sm flex items-center gap-2"><input type="checkbox" name="showOnHome" /> Show on home page (only with a photo)</label>
           <button className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold">Add staff</button>
         </form>
         {staff.map((s) => (
@@ -58,6 +59,7 @@ export default async function AdminPage() {
             <input name="department" defaultValue={s.department} className="border rounded p-1" />
             <input name="photoUrl" defaultValue={s.photoUrl} placeholder="Photo URL" className="border rounded p-1 md:col-span-2" />
             <input name="about" defaultValue={s.about} placeholder="About" className="border rounded p-1 md:col-span-2" />
+            <label className="text-xs flex items-center gap-1"><input type="checkbox" name="showOnHome" defaultChecked={s.showOnHome} /> Show on home</label>
             <label className="text-xs flex items-center gap-1"><input type="checkbox" name="canReceptionBilling" defaultChecked={s.canReceptionBilling} /> Reception+Billing</label>
             <label className="text-xs flex items-center gap-1"><input type="checkbox" name="active" defaultChecked={s.active} value="on" /> Active (uncheck = off)</label>
             <div className="flex gap-2"><button className="text-amc-dark font-bold">Save</button>
@@ -76,6 +78,7 @@ export default async function AdminPage() {
           <input name="qualification" placeholder="Qualification e.g. MBBS, FCPS" className="border rounded p-2" />
           <input name="photoUrl" placeholder="Photo URL (paste an image link)" className="border rounded p-2" />
           <input name="about" placeholder="About this doctor" className="border rounded p-2" />
+          <label className="text-sm flex items-center gap-2"><input type="checkbox" name="showOnHome" /> Show on home page (only with a photo)</label>
           <button className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold">Add doctor</button>
         </form>
         {doctors.map((d) => (
@@ -87,6 +90,7 @@ export default async function AdminPage() {
             <input name="qualification" defaultValue={d.qualification} className="border rounded p-1" />
             <input name="photoUrl" defaultValue={d.photoUrl} placeholder="Photo URL" className="border rounded p-1 md:col-span-2" />
             <input name="about" defaultValue={d.about} placeholder="About" className="border rounded p-1 md:col-span-2" />
+            <label className="text-xs flex items-center gap-1"><input type="checkbox" name="showOnHome" defaultChecked={d.showOnHome} /> Show on home</label>
             <label className="text-xs flex items-center gap-1"><input type="checkbox" name="active" defaultChecked={d.active} value="on" /> Active</label>
             <div className="flex gap-2"><button className="text-amc-dark font-bold">Save</button>
               <button formAction={deleteDoctor} className="text-red-600 font-bold">Remove</button></div>

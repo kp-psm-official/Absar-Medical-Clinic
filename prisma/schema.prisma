@@ -21,6 +21,7 @@ model Doctor {
   qualification String       @default("")
   about        String        @default("")
   photoUrl     String        @default("")
+  showOnHome   Boolean       @default(false) // Admin ticks this to show the doctor on the home page (only with a photo)
   active       Boolean       @default(true)
   createdAt    DateTime      @default(now())
   visits       Visit[]
@@ -183,6 +184,7 @@ model Staff {
   photoUrl           String   @default("")
   about              String   @default("")
   phone              String   @default("")
+  showOnHome         Boolean  @default(false) // Admin ticks this to show the staff member on the home page (only with a photo)
   canReceptionBilling Boolean @default(false) // admin can grant Billing+Reception in the same portal
   active             Boolean  @default(true)
   createdAt          DateTime @default(now())

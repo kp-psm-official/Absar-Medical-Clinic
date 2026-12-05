@@ -18,6 +18,19 @@ body {
   animation: amc-logo-in 0.7s ease-out both;
 }
 
+/* AMC logo 3D rotation, hero logo only: a full 360-degree turn around
+   the vertical axis, then a pause, repeating slowly. The header logo
+   stays still. */
+@keyframes amc-logo-3d {
+  0% { transform: perspective(700px) rotateY(0deg); }
+  30% { transform: perspective(700px) rotateY(360deg); }
+  100% { transform: perspective(700px) rotateY(360deg); }
+}
+.amc-logo-3d {
+  animation: amc-logo-3d 6s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
 /* Hero content: gentle fade and short upward movement, once on load. */
 @keyframes amc-fade-up {
   from { opacity: 0; transform: translateY(14px); }
