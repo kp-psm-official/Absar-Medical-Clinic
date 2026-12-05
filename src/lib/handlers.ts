@@ -8,6 +8,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
+import { DEPARTMENTS, getDepartmentStatus, getDepartmentStatuses, isBookable } from "./departments";
 import { hashPassword, usernameFromName } from "./auth";
 import { paramsForTest } from "../../prisma/labPanels";
 import { deleteFromB2, isB2Configured, uploadToB2 } from "./b2";
@@ -90,6 +91,18 @@ export async function bookAppointment(formData: FormData) {
   const doctorId = num(formData.get("doctorId"));
   const date = str(formData.get("date"));
   const time = str(formData.get("time"));
+  // Server-side guard: refuse a booking when the chosen doctor's
+  // department is not ACTIVE (COMING_SOON or TEMPORARILY_UNAVAILABLE
+  // in ClinicSetting "departmentStatus"). This blocks Gynecology
+  // bookings even if someone posts the form directly, bypassing the
+  // booking page UI. Same defaults as the UI: Gynecology COMING_SOON,
+  // all other departments ACTIVE.
+  const doctor = await prisma.doctor.findUnique({ where: { id: doctorId } });
+  if (!doctor || !doctor.active) return { redirect: "/appointments?error=unavailable" };
+  const settings = await prisma.clinicSetting.findMany();
+  if (!isBookable(getDepartmentStatus(doctor.department, getDepartmentStatuses(settings)))) {
+    return { redirect: "/appointments?error=unavailable" };
+  }
   const existing = await prisma.appointment.findFirst({ where: { doctorId, date, time, status: "SCHEDULED" } });
   if (existing) return { redirect: "/appointments?error=slot-taken" };
   await prisma.appointment.create({ data: { patientName: str(formData.get("patientName")), phone: str(formData.get("phone")), doctorId, date, time, status: "SCHEDULED" } });
@@ -97,9 +110,19 @@ export async function bookAppointment(formData: FormData) {
   return { redirect: "/appointments?booked=1" };
 }
 export async function cancelAppointment(formData: FormData): Promise<HandlerResult> {
-  await prisma.appointment.update({ where: { id: num(formData.get("id")) }, data: { status: "CANCELLED" } });
+  // A cancellation must prove it owns the booking: the mobile number
+  // given at booking time must match. Without this, anyone could
+  // cancel any appointment by guessing its sequential ID.
+  const id = num(formData.get("id"));
+  const phone = str(formData.get("phone")).replace(/[^0-9]/g, "");
+  const appt = await prisma.appointment.findUnique({ where: { id } });
+  if (!appt || appt.status !== "SCHEDULED") return { redirect: "/appointments?error=not-found" };
+  if (!phone || appt.phone.replace(/[^0-9]/g, "") !== phone) {
+    return { redirect: "/appointments?error=not-yours" };
+  }
+  await prisma.appointment.update({ where: { id }, data: { status: "CANCELLED" } });
   revalidatePath("/appointments");
-  return { redirect: "/appointments" };
+  return { redirect: "/appointments?cancelled=1" };
 }
 
 // ---------- Doctor ----------
@@ -428,7 +451,9 @@ export async function addDoctor(formData: FormData) {
   if (wantMain && !(await assertMainDoctorSlots())) {
     return { redirect: "/admin?error=main-doctors" };
   }
-  await prisma.doctor.create({ data: { name: str(formData.get("name")), department: str(formData.get("department")), fee: num(formData.get("fee"), 500), qualification: str(formData.get("qualification")), about: str(formData.get("about")), photoUrl: str(formData.get("photoUrl")), showOnHome: formData.get("showOnHome") === "on", mainDoctor: wantMain } });
+  const doctor = await prisma.doctor.create({ data: { name: str(formData.get("name")), department: str(formData.get("department")), fee: num(formData.get("fee"), 500), qualification: str(formData.get("qualification")), about: str(formData.get("about")), photoUrl: str(formData.get("photoUrl")), showOnHome: formData.get("showOnHome") === "on", mainDoctor: wantMain } });
+  const loginError = await syncDoctorLogin(doctor, str(formData.get("loginUsername")), str(formData.get("loginPassword")));
+  if (loginError) return { redirect: loginError };
   revalidatePath("/setup");
   revalidatePath("/admin");
   revalidatePath("/");
@@ -442,7 +467,9 @@ export async function updateDoctor(formData: FormData) {
   }
   const old = await prisma.doctor.findUnique({ where: { id } });
   const newPhotoUrl = str(formData.get("photoUrl"));
-  await prisma.doctor.update({ where: { id }, data: { name: str(formData.get("name")), department: str(formData.get("department")), fee: num(formData.get("fee"), 500), qualification: str(formData.get("qualification")), about: str(formData.get("about")), photoUrl: newPhotoUrl, showOnHome: formData.get("showOnHome") === "on", mainDoctor: wantMain, active: formData.get("active") === "on" } });
+  const doctor = await prisma.doctor.update({ where: { id }, data: { name: str(formData.get("name")), department: str(formData.get("department")), fee: num(formData.get("fee"), 500), qualification: str(formData.get("qualification")), about: str(formData.get("about")), photoUrl: newPhotoUrl, showOnHome: formData.get("showOnHome") === "on", mainDoctor: wantMain, active: formData.get("active") === "on" } });
+  const loginError = await syncDoctorLogin(doctor, str(formData.get("loginUsername")), str(formData.get("loginPassword")));
+  if (loginError) return { redirect: loginError };
   // Replaced photo: delete the old one from B2 storage (best effort).
   if (old?.photoUrl && old.photoUrl !== newPhotoUrl) await deleteFromB2(old.photoUrl);
   revalidatePath("/admin");
@@ -450,11 +477,67 @@ export async function updateDoctor(formData: FormData) {
   return { redirect: "/admin" };
 }
 export async function deleteDoctor(formData: FormData) {
-  const old = await prisma.doctor.findUnique({ where: { id: num(formData.get("id")) } });
-  await prisma.doctor.delete({ where: { id: num(formData.get("id")) } });
+  const id = num(formData.get("id"));
+  const old = await prisma.doctor.findUnique({ where: { id } });
+  // Removing the doctor also removes their own login account.
+  await prisma.staff.deleteMany({ where: { doctorId: id } });
+  await prisma.doctor.delete({ where: { id } });
   if (old?.photoUrl) await deleteFromB2(old.photoUrl);
   revalidatePath("/admin");
   return { redirect: "/admin" };
+}
+
+// ---------- Doctor login accounts ----------
+// A doctor signs in at Staff Login with their own username + password,
+// through a Staff account (role DOCTOR) linked to their Doctor record
+// (Staff.doctorId). Admin sets the username/password in the Admin portal,
+// on the Add Doctor form or on the doctor's edit row in the Doctors list.
+// Passwords are stored only as a scrypt hash (hashPassword); a blank
+// password field keeps the existing password. No login account is ever
+// created automatically — Admin sets the username and password, so no
+// default or invented password exists anywhere. Returns an error
+// redirect path when the username is taken by someone else, or when a
+// new login has a username but no password; otherwise null.
+async function syncDoctorLogin(
+  doctor: { id: number; name: string; department: string },
+  usernameRaw: string,
+  passwordRaw: string
+): Promise<string | null> {
+  const username = usernameRaw.trim().toLowerCase();
+  const password = passwordRaw;
+  const linked = await prisma.staff.findFirst({ where: { doctorId: doctor.id } });
+  if (!linked && !username) return null; // no login set for this doctor
+  if (!linked && username && !password) return "/admin?error=login-password";
+  if (username) {
+    const taken = await prisma.staff.findFirst({
+      where: { username, ...(linked ? { id: { not: linked.id } } : {}) },
+    });
+    if (taken) return "/admin?error=login-username";
+  }
+  if (linked) {
+    // Keep the linked account's name/department in step with the doctor.
+    await prisma.staff.update({
+      where: { id: linked.id },
+      data: {
+        name: doctor.name,
+        department: doctor.department,
+        ...(username ? { username } : {}),
+        ...(password ? { passwordHash: hashPassword(password) } : {}),
+      },
+    });
+  } else {
+    await prisma.staff.create({
+      data: {
+        name: doctor.name,
+        username,
+        passwordHash: hashPassword(password),
+        role: "DOCTOR",
+        department: doctor.department,
+        doctorId: doctor.id,
+      },
+    });
+  }
+  return null;
 }
 export async function addLabTest(formData: FormData) {
   await prisma.labTest.create({ data: { name: str(formData.get("name")), category: str(formData.get("category")) || "Blood", price: num(formData.get("price")), normalRange: str(formData.get("normalRange")) } });
@@ -548,7 +631,7 @@ export async function uploadHomepagePhoto(formData: FormData) {
   if (!file || typeof file === "string" || file.size === 0) {
     return { redirect: "/admin?error=photo" };
   }
-  if (!file.type.startsWith("image/")) {
+  if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
     return { redirect: "/admin?error=photo" };
   }
   if (file.size > 2 * 1024 * 1024) {
@@ -560,6 +643,7 @@ export async function uploadHomepagePhoto(formData: FormData) {
   const buf = Buffer.from(await file.arrayBuffer());
   let url: string;
   try {
+    // uploadToB2 also refuses SVG (only JPG/PNG/WebP/GIF are stored).
     url = await uploadToB2(buf, file.type, "homepage");
   } catch (e) {
     console.error("Homepage photo B2 upload failed:", e);
@@ -622,11 +706,55 @@ export async function updateSettings(formData: FormData) {
     ["clinicAddress", str(formData.get("clinicAddress"))],
     ["clinicTimings", str(formData.get("clinicTimings"))],
     ["homepagePhotoUrl", photoUrl],
+    // Department availability: Admin posts one select per department
+    // (field "departmentStatus_<department name>"); they are stored as
+    // a single JSON object in ClinicSetting "departmentStatus". A raw
+    // JSON field named "departmentStatus" is also accepted if present.
+    ["departmentStatus", departmentStatusJson(formData)],
+    // Gynecology details for when the department opens (shown on the
+    // website only once Gynecology becomes Active; no specialist is
+    // shown until Admin adds one here).
+    ["departmentGynecologySpecialist", str(formData.get("departmentGynecologySpecialist"))],
+    ["departmentGynecologyQualifications", str(formData.get("departmentGynecologyQualifications"))],
+    ["departmentGynecologyFee", str(formData.get("departmentGynecologyFee"))],
+    ["departmentGynecologyAvailability", str(formData.get("departmentGynecologyAvailability"))],
+    ["departmentGynecologyDescription", str(formData.get("departmentGynecologyDescription"))],
   ];
+  let savedDepartments = false;
   for (const [key, value] of pairs) {
-    if (value) await prisma.clinicSetting.upsert({ where: { key }, update: { value }, create: { key, value } });
+    if (value) {
+      await prisma.clinicSetting.upsert({ where: { key }, update: { value }, create: { key, value } });
+      if (key.startsWith("department")) savedDepartments = true;
+    }
   }
   revalidatePath("/admin");
   revalidatePath("/");
-  return { redirect: "/admin" };
+  revalidatePath("/appointments");
+  return { redirect: savedDepartments ? "/admin?saved=departments" : "/admin" };
+}
+
+// Build the "departmentStatus" JSON object from the Admin form's
+// per-department selects, or validate a raw JSON field of the same
+// name. Returns "" when the form carried no department status fields
+// (e.g. the Fees form), so nothing is overwritten.
+function departmentStatusJson(formData: FormData): string {
+  const raw = str(formData.get("departmentStatus"));
+  if (raw) {
+    try {
+      JSON.parse(raw);
+      return raw;
+    } catch {
+      return "";
+    }
+  }
+  const obj: Record<string, string> = {};
+  let any = false;
+  for (const dep of DEPARTMENTS) {
+    const v = str(formData.get(`departmentStatus_${dep.name}`));
+    if (v === "ACTIVE" || v === "COMING_SOON" || v === "TEMPORARILY_UNAVAILABLE") {
+      obj[dep.name] = v;
+      any = true;
+    }
+  }
+  return any ? JSON.stringify(obj) : "";
 }

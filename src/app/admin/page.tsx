@@ -8,6 +8,7 @@ import AdminStaffQuickAdd from "@/components/AdminStaffQuickAdd";
 import PhotoCropUploader from "@/components/PhotoCropUploader";
 import StaffPhotoUploader from "@/components/StaffPhotoUploader";
 import { b2DisplayUrl, isB2Configured } from "@/lib/b2";
+import { DEPARTMENTS, getDepartmentStatuses } from "@/lib/departments";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: { q?: string; page?: string; error?: string; cleared?: string; photo?: string; crop?: string };
+  searchParams: { q?: string; page?: string; error?: string; cleared?: string; photo?: string; crop?: string; saved?: string };
 }) {
   const session = getStaffSession();
   if (!session) redirect("/staff-login");
@@ -39,7 +40,7 @@ export default async function AdminPage({
 
   const [staff, doctors, labTests, settings, totalMeds, filteredMeds, medicines] = await Promise.all([
     prisma.staff.findMany({ orderBy: [{ role: "asc" }, { name: "asc" }] }),
-    prisma.doctor.findMany({ orderBy: { name: "asc" } }),
+    prisma.doctor.findMany({ orderBy: { name: "asc" }, include: { staffAccount: { select: { id: true, username: true } } } }),
     prisma.labTest.findMany({ orderBy: { category: "asc" } }),
     prisma.clinicSetting.findMany(),
     prisma.medicine.count(),
@@ -55,6 +56,8 @@ export default async function AdminPage({
   const medPages = Math.max(1, Math.ceil(filteredMeds / perPage));
   const mainDoctors = doctors.filter((d) => d.mainDoctor);
   const get = (k: string, d: string) => settings.find((s) => s.key === k)?.value || d;
+  const statuses = getDepartmentStatuses(settings);
+  const gynecologyDescription = DEPARTMENTS.find((d) => d.name === "Gynecology")?.description || "";
   const homepagePhoto = get("homepagePhotoUrl", "");
   const homepageIsDataUrl = homepagePhoto.startsWith("data:");
   const b2Ready = isB2Configured();
@@ -70,6 +73,9 @@ export default async function AdminPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <a href="#departments-section" className="border border-slate-300 bg-white text-amc-navy px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold hover:bg-slate-50 transition">
+            Departments
+          </a>
           <a href="#add-staff" className="bg-amc-green text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold hover:bg-amc-dark transition">
             + Add Staff / Doctor
           </a>
@@ -88,9 +94,24 @@ export default async function AdminPage({
         </div>
       </div>
 
+      {searchParams.saved === "departments" && (
+        <div className="bg-emerald-100 text-emerald-900 p-3 rounded-lg font-bold text-sm">
+          Done. Department availability and Gynecology details are saved.
+        </div>
+      )}
       {searchParams.error === "main-doctors" && (
         <div className="bg-red-100 text-red-900 p-3 rounded-lg font-bold text-sm">
           Only two main doctors are allowed. Please unmark one main doctor in the Doctors list below first, then try again.
+        </div>
+      )}
+      {searchParams.error === "login-username" && (
+        <div className="bg-red-100 text-red-900 p-3 rounded-lg font-bold text-sm">
+          That login username is already used by another staff account. Please choose a different username for this doctor.
+        </div>
+      )}
+      {searchParams.error === "login-password" && (
+        <div className="bg-red-100 text-red-900 p-3 rounded-lg font-bold text-sm">
+          Please set a login password as well as a username for this doctor, then save again.
         </div>
       )}
       {searchParams.error === "last-admin" && (
@@ -208,6 +229,57 @@ export default async function AdminPage({
         </button>
       </form>
 
+      {/* Departments & Availability */}
+      <form id="departments-section" action="/api/admin/settings" method="post" className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3 scroll-mt-24">
+        <h2 className="font-bold text-lg text-amc-navy">Departments &amp; Availability</h2>
+        <p className="text-xs text-slate-500">
+          Set whether each department can be booked online. A department set to &ldquo;Coming Soon&rdquo; or &ldquo;Temporarily Unavailable&rdquo; cannot be booked &mdash; its doctors are hidden from the booking form and the server refuses any booking for it. Gynecology stays &ldquo;Coming Soon&rdquo; until a specialist is actually available.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {DEPARTMENTS.map((dep) => (
+            <label key={dep.name} className="text-sm block">
+              {dep.name}
+              <select name={`departmentStatus_${dep.name}`} defaultValue={statuses[dep.name]} className="mt-1 w-full border border-slate-300 rounded-lg p-2.5 text-sm bg-white">
+                <option value="ACTIVE">Active</option>
+                <option value="COMING_SOON">Coming Soon</option>
+                <option value="TEMPORARILY_UNAVAILABLE">Temporarily Unavailable</option>
+              </select>
+            </label>
+          ))}
+        </div>
+        <div className="border-t border-slate-200 pt-3 space-y-3">
+          <h3 className="font-bold text-amc-navy">Gynecology &mdash; details for when it opens</h3>
+          <p className="text-xs text-slate-500">
+            Save the specialist details here in advance. They are shown on the website only once Gynecology is set to Active above &mdash; until then no specialist name, fee, or availability is shown anywhere.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="text-sm block">
+              Specialist name
+              <input name="departmentGynecologySpecialist" defaultValue={get("departmentGynecologySpecialist", "")} placeholder="e.g. Dr. …" className="mt-1 w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+            </label>
+            <label className="text-sm block">
+              Qualifications
+              <input name="departmentGynecologyQualifications" defaultValue={get("departmentGynecologyQualifications", "")} placeholder="e.g. MBBS, FCPS" className="mt-1 w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+            </label>
+            <label className="text-sm block">
+              Consultation fee (PKR)
+              <input name="departmentGynecologyFee" type="number" defaultValue={get("departmentGynecologyFee", "")} placeholder="e.g. 1000" className="mt-1 w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+            </label>
+            <label className="text-sm block">
+              Availability
+              <input name="departmentGynecologyAvailability" defaultValue={get("departmentGynecologyAvailability", "")} placeholder="e.g. Mon, Wed, Fri 10:00 AM – 1:00 PM" className="mt-1 w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+            </label>
+          </div>
+          <label className="text-sm block">
+            Description
+            <textarea name="departmentGynecologyDescription" rows={3} defaultValue={get("departmentGynecologyDescription", gynecologyDescription)} className="mt-1 w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+          </label>
+        </div>
+        <button className="w-full sm:w-auto bg-amc-dark text-white px-4 py-2.5 rounded-lg font-bold text-sm">
+          Save departments &amp; availability
+        </button>
+      </form>
+
       {/* Staff */}
       <section id="staff-section" className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4 scroll-mt-24">
         <AdminStaffQuickAdd staffCount={staff.length} />
@@ -247,6 +319,8 @@ export default async function AdminPage({
         <h2 className="font-bold text-lg text-amc-navy">Doctors ({doctors.length})</h2>
         <p className="text-xs text-slate-500">
           Main doctors can see all medicines and lab tests in the Doctor portal. Other doctors see only their speciality&apos;s medicines and tests.
+          Each doctor can have their own login: set the login username and password here and the doctor signs in at Staff Login and opens the Doctor portal.
+          Leave the password blank to keep the current one.
         </p>
         <div className="divide-y divide-slate-200">
           {doctors.map((d) => (
@@ -256,6 +330,8 @@ export default async function AdminPage({
               <input name="department" defaultValue={d.department} className="border border-slate-300 rounded-lg p-2" />
               <input name="fee" type="number" defaultValue={d.fee} className="border border-slate-300 rounded-lg p-2" />
               <input name="qualification" defaultValue={d.qualification} className="border border-slate-300 rounded-lg p-2" />
+              <input name="loginUsername" defaultValue={d.staffAccount?.username || ""} placeholder="Login username" className="border border-slate-300 rounded-lg p-2" />
+              <input name="loginPassword" type="password" placeholder="New login password (blank = keep)" className="border border-slate-300 rounded-lg p-2" />
               <StaffPhotoUploader name="photoUrl" defaultValue={d.photoUrl} kind="doctor" />
               <input name="about" defaultValue={d.about} placeholder="About" className="border border-slate-300 rounded-lg p-2 sm:col-span-2" />
               <label className="text-xs flex items-center gap-1.5 py-1">

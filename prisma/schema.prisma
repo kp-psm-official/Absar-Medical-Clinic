@@ -27,6 +27,7 @@ model Doctor {
   createdAt    DateTime      @default(now())
   visits       Visit[]
   appointments Appointment[]
+  staffAccount Staff? // the doctor's own Staff login account (role DOCTOR), set by Admin in the Admin portal. One login per doctor.
 }
 
 model Patient {
@@ -224,9 +225,12 @@ model Staff {
   canReceptionBilling Boolean @default(false) // admin can grant Billing+Reception in the same portal
   active             Boolean  @default(true)
   createdAt          DateTime @default(now())
+  doctorId           Int?     @unique // linked Doctor record, when this staff account is a doctor's own login (role DOCTOR). Null for other staff.
+  doctor             Doctor?  @relation(fields: [doctorId], references: [id], onDelete: SetNull)
 
   @@index([role])
   @@index([name])
+  @@index([doctorId])
 }
 
 // Simple key/value clinic settings managed by admin (fees etc).
