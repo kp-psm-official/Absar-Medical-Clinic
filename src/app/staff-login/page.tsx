@@ -1,44 +1,60 @@
-import { prisma } from "@/lib/prisma";
+import Image from "next/image";
+import Link from "next/link";
 import { loginStaff } from "@/lib/actions";
-import { STAFF_ROLES } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-// Staff login: lists ALL staff grouped by role. Pick your name, enter
-// your PIN (set by Admin, default 1234 for seeded staff).
+// Staff login: a clean professional login form. Staff sign in with the
+// username and password set for them by Admin in the Admin portal.
 export default async function StaffLoginPage({ searchParams }: { searchParams: { error?: string } }) {
-  const staff = await prisma.staff.findMany({ where: { active: true }, orderBy: [{ role: "asc" }, { name: "asc" }] });
-  const grouped: Record<string, typeof staff> = {};
-  for (const s of staff) { (grouped[s.role] = grouped[s.role] || []).push(s); }
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold text-amc-navy">Staff Login</h1>
-      <p className="text-sm text-slate-600">Pick your name below, then enter your PIN. Admin sets PINs in the Admin portal. If you are testing, the demo role picker in the header still works.</p>
-      {searchParams.error === "wrong-pin" && <div className="bg-red-100 text-red-900 p-3 rounded font-bold">Wrong PIN. Try again, or ask Admin to reset your PIN.</div>}
-      {staff.length === 0 && <p className="text-sm text-slate-500">No staff accounts yet. Admin can add staff in Admin.</p>}
-      {STAFF_ROLES.map((role) => {
-        const list = grouped[role] || [];
-        if (list.length === 0) return null;
-        return (
-          <div key={role} className="bg-white rounded-xl p-4 shadow">
-            <h2 className="font-bold mb-2">{role} ({list.length})</h2>
-            <div className="grid md:grid-cols-2 gap-3">
-              {list.map((s) => (
-                <form key={s.id} action={loginStaff} className="border rounded-lg p-3 space-y-2">
-                  <input type="hidden" name="staffId" value={s.id} />
-                  <div className="font-bold">{s.name}</div>
-                  <div className="text-sm text-slate-600">{s.department} {s.canReceptionBilling ? "· Reception + Billing access" : ""}</div>
-                  {s.about && <div className="text-sm text-slate-600">{s.about}</div>}
-                  <div className="flex gap-2">
-                    <input name="pin" type="password" inputMode="numeric" required placeholder="Enter PIN *" className="flex-1 border rounded p-2" />
-                    <button className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold">Login</button>
-                  </div>
-                </form>
-              ))}
-            </div>
+    <div className="min-h-[70vh] flex items-center justify-center py-8">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-100 p-6 md:p-8 space-y-5">
+        <div className="text-center space-y-2">
+          <span className="inline-flex bg-white rounded-xl p-2 shadow-sm">
+            <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC logo" width={180} height={54} priority />
+          </span>
+          <h1 className="text-2xl font-extrabold text-amc-navy">Staff Login</h1>
+          <p className="text-sm text-slate-600">
+            Sign in with your staff username and password to access your portal.
+            Your credentials are set by Admin. If you cannot sign in, please contact Admin.
+          </p>
+        </div>
+        {searchParams.error === "wrong" && (
+          <div className="bg-red-50 border border-red-200 text-red-900 p-3 rounded-lg text-sm font-semibold">
+            Incorrect username or password. Please try again or contact Admin.
           </div>
-        );
-      })}
+        )}
+        <form action={loginStaff} className="space-y-4">
+          <label className="block text-sm font-semibold text-amc-navy">
+            Username
+            <input
+              name="username"
+              required
+              autoComplete="username"
+              placeholder="Your staff username"
+              className="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2.5 font-normal"
+            />
+          </label>
+          <label className="block text-sm font-semibold text-amc-navy">
+            Password
+            <input
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              placeholder="Your password"
+              className="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2.5 font-normal"
+            />
+          </label>
+          <button className="w-full bg-amc-green text-white px-4 py-2.5 rounded-lg font-bold hover:bg-amc-dark transition">
+            Sign In
+          </button>
+        </form>
+        <p className="text-center text-xs text-slate-500">
+          For patients: <Link href="/appointments" className="text-amc-dark font-bold hover:underline">Book Appointment Online</Link>
+        </p>
+      </div>
     </div>
   );
 }

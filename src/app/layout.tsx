@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import "./globals.css";
-import RoleSwitcher from "@/components/RoleSwitcher";
+import ContactForm from "@/components/ContactForm";
+import BackToTop from "@/components/BackToTop";
+import { logoutStaff } from "@/lib/actions";
+import { cookies } from "next/headers";
 
 export const metadata: Metadata = {
   title: "ABSAR MEDICAL CLINIC (AMC) - Hospital Management System",
@@ -14,53 +17,108 @@ export const metadata: Metadata = {
   },
 };
 
-const NAV = [
-  { href: "/", label: "Home" },
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/reception", label: "Reception" },
-  { href: "/appointments", label: "Book Appointment" },
-  { href: "/doctor", label: "Doctor" },
-  { href: "/lab", label: "Laboratory" },
-  { href: "/billing", label: "Billing" },
-  { href: "/pharmacy", label: "Pharmacy" },
-  { href: "/admin", label: "Admin" },
+const MENU = [
+  { href: "/#about", label: "About" },
+  { href: "/#services", label: "Services" },
+  { href: "/#doctors", label: "Doctors" },
+  { href: "/#patient-info", label: "Patient Information" },
+  { href: "/#feedback", label: "Feedback" },
+  { href: "/#careers", label: "Careers" },
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const staffCookie = cookies().get("amc-staff")?.value || "";
+  const staffName = staffCookie ? decodeURIComponent(staffCookie.split(":").slice(2).join(":")) : "";
   return (
     <html lang="en">
       <body>
-        <header className="bg-amc-navy text-white no-print">
-          <div className="max-w-6xl mx-auto px-3 py-3 flex flex-wrap items-center gap-3">
-            <Link href="/" className="flex items-center gap-3">
-              <span className="bg-white rounded-lg p-1 inline-flex">
-                <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC logo" width={180} height={54} priority />
-              </span>
+        <header className="sticky top-0 z-40 bg-white shadow-md no-print">
+          <div className="max-w-6xl mx-auto px-3 py-2.5 flex flex-wrap items-center gap-3">
+            <Link href="/" className="flex items-center gap-2 amc-logo-anim" aria-label="ABSAR MEDICAL CLINIC home">
+              <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC logo" width={170} height={51} priority />
             </Link>
-            <div className="leading-tight">
-              <div className="font-extrabold text-lg">ABSAR MEDICAL CLINIC</div>
-              <div className="text-xs tracking-widest text-emerald-300">AMC &middot; YOUR HEALTH, OUR PRIORITY</div>
-            </div>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <a href="/staff-login" className="bg-white text-amc-navy px-3 py-1.5 rounded-lg font-bold text-sm">Staff Login</a>
-              <a href="/appointments" className="bg-amc-green text-white px-3 py-1.5 rounded-lg font-bold text-sm">Book Appointment Online</a>
-              <RoleSwitcher />
-            </div>
-          </div>
-          <nav className="bg-amc-dark">
-            <div className="max-w-6xl mx-auto px-3 py-2 flex gap-1 overflow-x-auto whitespace-nowrap text-sm">
-              {NAV.map((n) => (
-                <Link key={n.href} href={n.href} className="px-3 py-1 rounded hover:bg-white/20 font-semibold">
-                  {n.label}
+            <nav className="hidden lg:flex items-center gap-1 text-sm font-semibold text-amc-navy mx-auto">
+              <Link href="/" className="px-3 py-1.5 rounded hover:text-amc-green hover:underline underline-offset-4">Home</Link>
+              {MENU.map((m) => (
+                <Link key={m.href} href={m.href} className="px-3 py-1.5 rounded hover:text-amc-green hover:underline underline-offset-4">
+                  {m.label}
                 </Link>
               ))}
+            </nav>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {staffName ? (
+                <form action={logoutStaff}>
+                  <button className="text-sm font-bold text-amc-navy border border-slate-300 px-3 py-1.5 rounded-lg hover:bg-slate-50">
+                    Sign Out ({staffName})
+                  </button>
+                </form>
+              ) : (
+                <Link href="/staff-login" className="text-sm font-bold text-amc-navy border border-slate-300 px-3 py-1.5 rounded-lg hover:bg-slate-50">
+                  Staff Login
+                </Link>
+              )}
+              <Link href="/appointments" className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-amc-dark transition">
+                Book Appointment
+              </Link>
+            </div>
+          </div>
+          <nav className="lg:hidden border-t border-slate-100">
+            <div className="max-w-6xl mx-auto px-3 py-2 flex gap-1 overflow-x-auto whitespace-nowrap text-sm font-semibold text-amc-navy">
+              <Link href="/" className="px-2 py-1">Home</Link>
+              {MENU.map((m) => (
+                <Link key={m.href} href={m.href} className="px-2 py-1">{m.label}</Link>
+              ))}
+              <Link href="/staff-login" className="px-2 py-1">Staff Login</Link>
+              <Link href="/dashboard" className="px-2 py-1">Dashboard</Link>
             </div>
           </nav>
         </header>
         <main className="max-w-6xl mx-auto px-3 py-4">{children}</main>
-        <footer className="max-w-6xl mx-auto px-3 pb-6 text-center text-xs text-slate-500 no-print">
-          ABSAR MEDICAL CLINIC (AMC) &middot; YOUR HEALTH, OUR PRIORITY &middot; Staff login PIN is set by Admin (default 1234 for seeded staff). Demo role picker is for testing only.
+        <footer className="bg-amc-navy text-white no-print">
+          <div className="max-w-6xl mx-auto px-3 py-10 grid md:grid-cols-4 gap-8">
+            <div className="space-y-3">
+              <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC logo" width={180} height={54} className="bg-white rounded-lg p-1" />
+              <p className="text-sm text-white/80">
+                ABSAR MEDICAL CLINIC (AMC) — a small, caring clinic in Mardan. Reception, doctor, laboratory, pharmacy and billing, one visit, one receipt, all in one place.
+              </p>
+              <p className="text-sm text-white/80">Mardan, Khyber Pakhtunkhwa, Pakistan</p>
+              <p className="text-sm text-white/80">Phone: 0312-1234567</p>
+              <p className="text-sm text-white/80">Mon – Sat: 9:00 AM – 6:00 PM · Sunday: Closed</p>
+            </div>
+            <div>
+              <h3 className="font-extrabold mb-3">Quick Links</h3>
+              <ul className="space-y-2 text-sm text-white/80">
+                <li><Link href="/" className="hover:text-amc-green">Home</Link></li>
+                <li><Link href="/#about" className="hover:text-amc-green">About</Link></li>
+                <li><Link href="/#services" className="hover:text-amc-green">Services</Link></li>
+                <li><Link href="/#doctors" className="hover:text-amc-green">Doctors</Link></li>
+                <li><Link href="/appointments" className="hover:text-amc-green">Book Appointment Online</Link></li>
+                <li><Link href="/staff-login" className="hover:text-amc-green">Staff Login</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-extrabold mb-3">Our Services</h3>
+              <ul className="space-y-2 text-sm text-white/80">
+                <li><Link href="/#services" className="hover:text-amc-green">General Checkup</Link></li>
+                <li><Link href="/#services" className="hover:text-amc-green">Child Care</Link></li>
+                <li><Link href="/#services" className="hover:text-amc-green">Heart Care</Link></li>
+                <li><Link href="/#services" className="hover:text-amc-green">Laboratory Tests</Link></li>
+                <li><Link href="/#services" className="hover:text-amc-green">Pharmacy</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-extrabold mb-3">Contact Us</h3>
+              <ContactForm />
+            </div>
+          </div>
+          <div className="border-t border-white/10">
+            <div className="max-w-6xl mx-auto px-3 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-white/70">
+              <span>© {new Date().getFullYear()} ABSAR MEDICAL CLINIC (AMC) · YOUR HEALTH, OUR PRIORITY</span>
+              <span>Reception · Doctor · Laboratory · Pharmacy · Billing</span>
+            </div>
+          </div>
         </footer>
+        <BackToTop />
       </body>
     </html>
   );

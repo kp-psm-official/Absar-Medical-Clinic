@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
+import { hashPassword, verifyPassword, usernameFromName } from "./auth";
 
 function num(v: FormDataEntryValue | null, fallback = 0): number {
   const n = parseInt(String(v ?? ""), 10);
@@ -321,11 +322,20 @@ export async function markDirectSalePaid(formData: FormData) {
 
 // ---------- Staff login ----------
 export async function loginStaff(formData: FormData) {
-  const staffId = num(formData.get("staffId"));
-  const pin = str(formData.get("pin"));
-  const staff = await prisma.staff.findUnique({ where: { id: staffId } });
-  if (!staff || !staff.active || staff.pin !== pin) redirect("/staff-login?error=wrong-pin");
-  cookies().set("amc-staff", `${staff.id}:${staff.role}:${encodeURIComponent(staff.name)}`, { path: "/", maxAge: 60 * 60 * 12 });
+  const username = str(formData.get("username")).trim().toLowerCase();
+  const password = str(formData.get("password"));
+  const staff = username
+    ? await prisma.staff.findFirst({ where: { username } })
+    : null;
+  const byName = !staff && username
+    ? await prisma.staff.findFirst({ where: { name: { equals: username, mode: "insensitive" } } })
+    : null;
+  const found = staff || byName;
+  const ok = !!found && found.active && found.passwordHash
+    ? verifyPassword(password, found.passwordHash)
+    : false;
+  if (!found || !ok) redirect("/staff-login?error=wrong");
+  cookies().set("amc-staff", `${found.id}:${found.role}:${encodeURIComponent(found.name)}`, { path: "/", maxAge: 60 * 60 * 12, httpOnly: true, sameSite: "lax" });
   redirect("/dashboard?loggedin=1");
 }
 export async function logoutStaff() {
@@ -333,16 +343,21 @@ export async function logoutStaff() {
   redirect("/");
 }
 export async function addStaff(formData: FormData) {
+  const name = str(formData.get("name"));
+  const username = str(formData.get("username")).trim().toLowerCase() || usernameFromName(name);
+  const password = str(formData.get("password"));
   await prisma.staff.create({
-    data: { name: str(formData.get("name")), role: str(formData.get("role")) || "OTHER", pin: str(formData.get("pin")) || "1234", department: str(formData.get("department")), about: str(formData.get("about")), photoUrl: str(formData.get("photoUrl")), phone: str(formData.get("phone")), canReceptionBilling: formData.get("canReceptionBilling") === "on" },
+    data: { name, username, passwordHash: password ? hashPassword(password) : "", role: str(formData.get("role")) || "OTHER", department: str(formData.get("department")), about: str(formData.get("about")), photoUrl: str(formData.get("photoUrl")), phone: str(formData.get("phone")), canReceptionBilling: formData.get("canReceptionBilling") === "on" },
   });
   revalidatePath("/admin");
   revalidatePath("/staff-login");
 }
 export async function updateStaff(formData: FormData) {
+  const password = str(formData.get("password"));
+  const username = str(formData.get("username")).trim().toLowerCase();
   await prisma.staff.update({
     where: { id: num(formData.get("id")) },
-    data: { name: str(formData.get("name")), role: str(formData.get("role")), pin: str(formData.get("pin")) || "1234", department: str(formData.get("department")), about: str(formData.get("about")), photoUrl: str(formData.get("photoUrl")), phone: str(formData.get("phone")), canReceptionBilling: formData.get("canReceptionBilling") === "on", active: formData.get("active") === "on" },
+    data: { name: str(formData.get("name")), username: username || undefined, passwordHash: password ? hashPassword(password) : undefined, role: str(formData.get("role")), department: str(formData.get("department")), about: str(formData.get("about")), photoUrl: str(formData.get("photoUrl")), phone: str(formData.get("phone")), canReceptionBilling: formData.get("canReceptionBilling") === "on", active: formData.get("active") === "on" },
   });
   revalidatePath("/admin");
 }

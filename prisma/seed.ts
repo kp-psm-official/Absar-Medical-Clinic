@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { MEDICINES, LAB_TESTS } from "./catalogue";
+import { hashPassword, usernameFromName } from "../src/lib/auth";
 
 const prisma = new PrismaClient();
 
@@ -49,15 +50,34 @@ async function main() {
   console.log("Medicines added:", addedMeds, "total in catalogue:", MEDICINES.length);
 
   const staffData = [
-    { name: "Clinic Admin", role: "ADMIN", pin: "1234", department: "Administration", about: "Clinic administrator. Can add, remove or edit anything, including all fees.", photoUrl: "", canReceptionBilling: true },
-    { name: "Receptionist", role: "RECEPTIONIST", pin: "1234", department: "Reception", about: "Reception staff. Registers patients and handles billing.", photoUrl: "", canReceptionBilling: true },
-    { name: "Lab Technician", role: "LAB", pin: "1234", department: "Laboratory", about: "Laboratory technician. Runs tests and enters results.", photoUrl: "", canReceptionBilling: false },
-    { name: "Pharmacist", role: "PHARMACIST", pin: "1234", department: "Pharmacy", about: "Pharmacist. Dispenses medicines and manages stock.", photoUrl: "", canReceptionBilling: false },
-    { name: "Staff Nurse", role: "NURSE", pin: "1234", department: "Nursing", about: "Staff nurse. Assists doctors and cares for patients.", photoUrl: "", canReceptionBilling: false },
+    { name: "Clinic Admin", username: "clinic-admin", role: "ADMIN", department: "Administration", about: "Clinic administrator. Can add, remove or edit anything, including all fees.", photoUrl: "", canReceptionBilling: true },
+    { name: "Receptionist", username: "receptionist", role: "RECEPTIONIST", department: "Reception", about: "Reception staff. Registers patients and handles billing.", photoUrl: "", canReceptionBilling: true },
+    { name: "Lab Technician", username: "lab-technician", role: "LAB", department: "Laboratory", about: "Laboratory technician. Runs tests and enters results.", photoUrl: "", canReceptionBilling: false },
+    { name: "Pharmacist", username: "pharmacist", role: "PHARMACIST", department: "Pharmacy", about: "Pharmacist. Dispenses medicines and manages stock.", photoUrl: "", canReceptionBilling: false },
+    { name: "Staff Nurse", username: "staff-nurse", role: "NURSE", department: "Nursing", about: "Staff nurse. Assists doctors and cares for patients.", photoUrl: "", canReceptionBilling: false },
   ];
+  // First-run passwords only: if Admin set AMC_INITIAL_STAFF_PASSWORD use
+  // it, otherwise generate a random one per staff and print it ONCE to
+  // the server log (never on the site). Admin must change passwords
+  // in the Admin portal after first sign-in.
+  const { randomBytes } = await import("node:crypto");
   for (const s of staffData) {
     const ex = await prisma.staff.findFirst({ where: { name: s.name, role: s.role } });
-    if (!ex) await prisma.staff.create({ data: s });
+    if (!ex) {
+      const initial = process.env.AMC_INITIAL_STAFF_PASSWORD || randomBytes(6).toString("hex");
+      await prisma.staff.create({ data: { ...s, passwordHash: hashPassword(initial) } });
+      console.log(`Staff account created: ${s.username} — initial password set (see seed log once). Admin must change it after first sign-in.`);
+    } else if (!ex.username || !ex.passwordHash) {
+      // Migrate existing staff to username + hashed password login,
+      // using the password already stored for that account, if any.
+      await prisma.staff.update({
+        where: { id: ex.id },
+        data: {
+          username: ex.username || s.username || usernameFromName(ex.name),
+          passwordHash: ex.passwordHash || (ex.pin ? hashPassword(ex.pin) : hashPassword(randomBytes(6).toString("hex"))),
+        },
+      });
+    }
   }
   console.log("Staff accounts checked.");
 

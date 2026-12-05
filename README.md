@@ -13,8 +13,8 @@ Source zip from the clinic: `AMC_Medical_Clinic_Logo_and_Favicon`.
 
 ## What it does — v2 (Dec 2026)
 
-- **Professional home page** (`/`) — hospital hero photo, services, doctors and staff with photos and about text (Admin can change them), top navigation with **Staff Login** and **Book Appointment Online**. The staff dashboard moved to `/dashboard`.
-- **Staff Login** (`/staff-login`) — lists ALL staff grouped by role: Admin, Doctor, Receptionist, Lab, Pharmacist, Nurse, Other. Pick your name, enter your PIN (Admin sets PINs, default 1234 for seeded staff). The demo role picker in the header still works for testing.
+- **Professional home page** (`/`) — clinical hospital homepage with hero, About, Working Hours, Our Team, Departments, Services, Patient App, Testimonials, News and Careers, in AMC's own wording and colours. Doctors and staff come from the database with photos and about text (Admin can change them). Sticky white header with **Staff Login** and **Book Appointment Online**. The AMC logo fades in and rises slightly once on load. The staff dashboard moved to `/dashboard`.
+- **Staff Login** (`/staff-login`) — a professional login form: staff sign in with the username and password set for them by Admin in the Admin portal. Passwords are stored only as a scrypt hash. Staff portals (Dashboard, Reception, Doctor, Lab, Billing, Pharmacy, Admin, Setup) require a staff login. Admin sets each staff member's username and password in the Admin portal, and should change passwords after first use.
 - **Admin portal** (`/admin`) — Admin can add / remove / edit anything: staff (including Reception + Billing access in the same portal), doctors (photo, about, qualification, consultation fee), lab tests, medicines and prices, and all fees (registration fee, clinic phone, address, timings).
 - **Doctor speciality logic** — each doctor has a speciality / department. The Doctor portal shows that doctor's related medicines and tests first, with a “show all” search for the rest. Doctors can advise a concession / discount for Reception.
 - **Prescribing by box or tablets** — prescribe a whole box/pack (pack price) or a number of loose tablets (pack price ÷ tablets per pack), with dosage and duration. The bill calculates correctly for both.
@@ -62,12 +62,15 @@ Source zip from the clinic: `AMC_Medical_Clinic_Logo_and_Favicon`.
   patient, nurse, lab technician and pharmacist, pharmacy medicines / prescriptions /
   dispensing / stock, lab tests / results, billing invoices / payments.
 
-## Demo login (no real auth yet — for local testing only)
+## Staff login
 
-There is no password in this version. Pick a demo role in the header:
-**Reception, Doctor, Lab, Pharmacy, Admin.**
-All pages are reachable for testing. Add real authentication before putting real
-patient data on the public internet.
+Staff sign in at `/staff-login` with a username and password set by Admin.
+Passwords are stored only as a scrypt hash (see `src/lib/auth.ts`) and are
+never shown on the site. The staff portals require a signed-in staff
+session (cookie `amc-staff`, 12 hours). The public pages — home, online
+appointments and staff login — stay open to everyone. For stronger
+protection on the public internet, add a proper authentication provider
+and HTTPS session signing before putting real patient data online.
 
 ## Run on localhost (free, no paid service needed)
 
@@ -183,7 +186,6 @@ Absar-Medical-Clinic/
       prisma.ts         Prisma client
       utils.ts          PKR formatting, time slots, payment methods
     components/
-      RoleSwitcher.tsx  Demo role picker
       PrintButton.tsx   Browser print for the receipt
 ```
 

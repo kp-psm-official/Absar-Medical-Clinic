@@ -39,7 +39,8 @@ export default async function AdminPage() {
         <form action={addStaff} className="grid md:grid-cols-3 gap-2 border rounded-lg p-3">
           <input name="name" required placeholder="Staff name *" className="border rounded p-2" />
           <select name="role" className="border rounded p-2">{STAFF_ROLES.map((r) => <option key={r}>{r}</option>)}</select>
-          <input name="pin" placeholder="PIN (default 1234)" className="border rounded p-2" />
+          <input name="username" placeholder="Username *" className="border rounded p-2" />
+          <input name="password" type="password" required placeholder="Password *" className="border rounded p-2" />
           <input name="department" placeholder="Department" className="border rounded p-2" />
           <input name="phone" placeholder="Phone" className="border rounded p-2" />
           <input name="photoUrl" placeholder="Photo URL (paste an image link)" className="border rounded p-2" />
@@ -52,7 +53,8 @@ export default async function AdminPage() {
             <input type="hidden" name="id" value={s.id} />
             <input name="name" defaultValue={s.name} className="border rounded p-1" />
             <select name="role" defaultValue={s.role} className="border rounded p-1">{STAFF_ROLES.map((r) => <option key={r}>{r}</option>)}</select>
-            <input name="pin" defaultValue={s.pin} className="border rounded p-1" />
+            <input name="username" defaultValue={s.username || ""} placeholder="Username" className="border rounded p-1" />
+            <input name="password" type="password" placeholder="New password (blank = keep current)" className="border rounded p-1" />
             <input name="department" defaultValue={s.department} className="border rounded p-1" />
             <input name="photoUrl" defaultValue={s.photoUrl} placeholder="Photo URL" className="border rounded p-1 md:col-span-2" />
             <input name="about" defaultValue={s.about} placeholder="About" className="border rounded p-1 md:col-span-2" />

@@ -169,14 +169,16 @@ model Appointment {
   @@index([status])
 }
 
-// Staff accounts for the Staff Login portal. PINs are simple 4-digit
-// demo PINs stored in the database (admin can change them in Admin).
-// This is not a replacement for real authentication on a public site.
+// Staff accounts for the Staff Login portal. Login is by username
+// and password. Passwords are stored only as a scrypt hash
+// (see src/lib/auth.ts); Admin sets or resets them in the Admin portal.
 model Staff {
   id                 Int      @id @default(autoincrement())
   name               String
+  username           String?  @unique
+  passwordHash       String   @default("")
+  pin                String   @default("") // legacy field, kept for migration only; not used for login
   role               String // ADMIN, DOCTOR, RECEPTIONIST, LAB, PHARMACIST, NURSE, OTHER
-  pin                String   @default("1234")
   department         String   @default("")
   photoUrl           String   @default("")
   about              String   @default("")
