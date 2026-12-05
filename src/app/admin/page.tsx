@@ -5,6 +5,7 @@ import { pkr, STAFF_ROLES } from "@/lib/utils";
 import { getStaffSession } from "@/lib/session";
 import AddStaffForm from "@/components/AddStaffForm";
 import AdminStaffQuickAdd from "@/components/AdminStaffQuickAdd";
+import PhotoCropUploader from "@/components/PhotoCropUploader";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: { q?: string; page?: string; error?: string; cleared?: string; photo?: string };
+  searchParams: { q?: string; page?: string; error?: string; cleared?: string; photo?: string; crop?: string };
 }) {
   const session = getStaffSession();
   if (!session) redirect("/staff-login");
@@ -105,6 +106,7 @@ export default async function AdminPage({
       {searchParams.photo === "uploaded" && (
         <div className="bg-emerald-100 text-emerald-900 p-3 rounded-lg font-bold text-sm">
           Done. The new homepage photo is uploaded and the old photo is deleted. The home page shows the new photo now.
+          {searchParams.crop ? ` Cropped to ${searchParams.crop}.` : ""}
         </div>
       )}
       {searchParams.error === "photo" && (
@@ -156,14 +158,7 @@ export default async function AdminPage({
           )}
         </div>
         <div>
-          <p className="text-sm font-bold text-amc-navy">Or upload a photo from your PC</p>
-          <form action="/api/admin/homepage-photo/upload" method="post" encType="multipart/form-data" className="mt-1 flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-            <input type="file" name="photo" accept="image/*" required className="w-full sm:w-auto border border-slate-300 rounded-lg p-2 text-sm bg-white" />
-            <button className="bg-amc-green text-white px-4 py-2.5 rounded-lg font-bold text-sm">
-              Upload photo from PC
-            </button>
-          </form>
-          <p className="text-xs text-slate-500 mt-1">Images only, max 2 MB. Uploading a new photo replaces the old one — the old photo is deleted and no longer shows anywhere.</p>
+          <PhotoCropUploader />
         </div>
         <button className="w-full sm:w-auto bg-amc-dark text-white px-4 py-2.5 rounded-lg font-bold text-sm">
           Save fees, clinic details &amp; homepage photo
