@@ -6,6 +6,8 @@ import { getStaffSession } from "@/lib/session";
 import AddStaffForm from "@/components/AddStaffForm";
 import AdminStaffQuickAdd from "@/components/AdminStaffQuickAdd";
 import PhotoCropUploader from "@/components/PhotoCropUploader";
+import StaffPhotoUploader from "@/components/StaffPhotoUploader";
+import { isB2Configured } from "@/lib/b2";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +55,9 @@ export default async function AdminPage({
   const medPages = Math.max(1, Math.ceil(filteredMeds / perPage));
   const mainDoctors = doctors.filter((d) => d.mainDoctor);
   const get = (k: string, d: string) => settings.find((s) => s.key === k)?.value || d;
+  const homepagePhoto = get("homepagePhotoUrl", "");
+  const homepageIsDataUrl = homepagePhoto.startsWith("data:");
+  const b2Ready = isB2Configured();
   const medLink = (p: number) => `/admin?page=${p}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
 
   return (
@@ -119,6 +124,26 @@ export default async function AdminPage({
           That photo is too large. Please choose an image under 2 MB.
         </div>
       )}
+      {searchParams.error === "b2-not-configured" && (
+        <div className="bg-amber-100 text-amber-900 p-3 rounded-lg font-bold text-sm">
+          Photo storage (Backblaze B2) is not set up yet. Add the B2 keys in Vercel (B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME, B2_ENDPOINT, B2_PUBLIC_URL) for Production and Preview, then redeploy. Until then, paste a photo link instead of uploading from your PC.
+        </div>
+      )}
+      {searchParams.error === "b2-upload-failed" && (
+        <div className="bg-red-100 text-red-900 p-3 rounded-lg font-bold text-sm">
+          Upload to photo storage (Backblaze B2) failed. Please check the B2 keys and bucket in Vercel and try again.
+        </div>
+      )}
+      {searchParams.error === "photo-data-url" && (
+        <div className="bg-red-100 text-red-900 p-3 rounded-lg font-bold text-sm">
+          Photos are no longer stored in the database. Upload the photo from your PC instead of pasting image data.
+        </div>
+      )}
+      {searchParams.photo === "migrated" && (
+        <div className="bg-emerald-100 text-emerald-900 p-3 rounded-lg font-bold text-sm">
+          Done. The homepage photo is now stored in Backblaze B2. No photo data is left in the database.
+        </div>
+      )}
 
       <AddStaffForm mainDoctors={mainDoctors} />
 
@@ -152,6 +177,24 @@ export default async function AdminPage({
             <input name="homepagePhotoUrl" defaultValue={get("homepagePhotoUrl", "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80")} placeholder="https://… image link" className="mt-1 w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
           </label>
           <p className="text-xs text-slate-500 mt-1">This photo shows on the home page, next to the main heading. Paste a new image link here and save — the home page updates at once, no code change needed. Leave the current link to keep the current photo.</p>
+          {homepageIsDataUrl && b2Ready && (
+            <form action="/api/admin/homepage-photo/migrate" method="post" className="mt-2">
+              <button className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold text-sm">
+                Move current photo to B2 storage
+              </button>
+              <p className="text-xs text-slate-500 mt-1">The current homepage photo is still stored in the database (large). This moves it to Backblaze B2 photo storage and removes it from the database.</p>
+            </form>
+          )}
+          {homepageIsDataUrl && !b2Ready && (
+            <p className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2">
+              This photo is still stored in the database (large). Set up Backblaze B2 in Vercel to move it to photo storage.
+            </p>
+          )}
+          {!b2Ready && !homepageIsDataUrl && (
+            <p className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2">
+              Photo storage (Backblaze B2) is not set up yet — PC photo uploads are off. Add B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME, B2_ENDPOINT and B2_PUBLIC_URL in Vercel (Production + Preview), then redeploy. Until then, paste photo links instead.
+            </p>
+          )}
           {get("homepagePhotoUrl", "") && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={get("homepagePhotoUrl", "")} alt="Current homepage hospital photo" className="mt-2 w-full max-w-sm h-32 object-cover rounded-lg border border-slate-200" />
@@ -179,7 +222,7 @@ export default async function AdminPage({
               <input name="username" defaultValue={s.username || ""} placeholder="Username" className="border border-slate-300 rounded-lg p-2" />
               <input name="password" type="password" placeholder="New password (optional)" className="border border-slate-300 rounded-lg p-2" />
               <input name="department" defaultValue={s.department} placeholder="Department" className="border border-slate-300 rounded-lg p-2" />
-              <input name="photoUrl" defaultValue={s.photoUrl} placeholder="Photo URL" className="border border-slate-300 rounded-lg p-2 sm:col-span-2" />
+              <StaffPhotoUploader name="photoUrl" defaultValue={s.photoUrl} kind="staff" />
               <input name="about" defaultValue={s.about} placeholder="About" className="border border-slate-300 rounded-lg p-2 sm:col-span-2 md:col-span-1" />
               <label className="text-xs flex items-center gap-1.5 py-1">
                 <input type="checkbox" name="showOnHome" defaultChecked={s.showOnHome} className="w-4 h-4" /> Show on home
@@ -213,7 +256,7 @@ export default async function AdminPage({
               <input name="department" defaultValue={d.department} className="border border-slate-300 rounded-lg p-2" />
               <input name="fee" type="number" defaultValue={d.fee} className="border border-slate-300 rounded-lg p-2" />
               <input name="qualification" defaultValue={d.qualification} className="border border-slate-300 rounded-lg p-2" />
-              <input name="photoUrl" defaultValue={d.photoUrl} placeholder="Photo URL" className="border border-slate-300 rounded-lg p-2 sm:col-span-2" />
+              <StaffPhotoUploader name="photoUrl" defaultValue={d.photoUrl} kind="doctor" />
               <input name="about" defaultValue={d.about} placeholder="About" className="border border-slate-300 rounded-lg p-2 sm:col-span-2" />
               <label className="text-xs flex items-center gap-1.5 py-1">
                 <input type="checkbox" name="showOnHome" defaultChecked={d.showOnHome} className="w-4 h-4" /> Show on home

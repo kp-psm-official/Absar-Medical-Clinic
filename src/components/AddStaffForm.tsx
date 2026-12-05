@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import StaffPhotoUploader from "@/components/StaffPhotoUploader";
 
 type StaffFormType = "reception" | "lab" | "main-doctor" | "doctor" | "pharmacy" | "other";
 
@@ -126,11 +127,7 @@ export default function AddStaffForm({
               placeholder="Qualification (e.g. MBBS, FCPS)"
               className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"
             />
-            <input
-              name="photoUrl"
-              placeholder="Photo URL (paste image link)"
-              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"
-            />
+            <StaffPhotoUploader name="photoUrl" kind="doctor" />
             <input
               name="about"
               placeholder="About this doctor"
@@ -177,11 +174,7 @@ export default function AddStaffForm({
               placeholder="Login password *"
               className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"
             />
-            <input
-              name="photoUrl"
-              placeholder="Photo URL (paste image link)"
-              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"
-            />
+            <StaffPhotoUploader name="photoUrl" kind="staff" />
             <input
               name="about"
               placeholder="About this staff member"

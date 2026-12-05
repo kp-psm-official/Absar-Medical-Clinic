@@ -242,7 +242,7 @@ export default function PhotoCropUploader() {
 
       {msg && <p className="text-sm font-bold text-red-700">{msg}</p>}
       <p className="text-xs text-slate-500">
-        Images only, max 2 MB. Uploading a new photo replaces the old one — the old photo is deleted and no longer shows anywhere. The size you pick is the exact shape saved on the home page.
+        Images only, max 2 MB. The photo is stored in Backblaze B2 photo storage (only its link is saved in the database). Uploading a new photo replaces the old one — the old photo is deleted from B2 and no longer shows anywhere. The size you pick is the exact shape saved on the home page. If B2 is not set up yet, the upload will tell you the keys are missing.
       </p>
     </div>
   );

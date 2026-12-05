@@ -10,6 +10,7 @@ import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 import { hashPassword, usernameFromName } from "./auth";
 import { paramsForTest } from "../../prisma/labPanels";
+import { deleteFromB2, isB2Configured, uploadToB2 } from "./b2";
 
 export type HandlerResult = { redirect: string };
 
@@ -388,10 +389,13 @@ export async function updateStaff(formData: FormData) {
     const adminCount = await prisma.staff.count({ where: { role: "ADMIN" } });
     if (adminCount <= 1) return { redirect: "/admin?error=last-admin" };
   }
+  const newPhotoUrl = str(formData.get("photoUrl"));
   await prisma.staff.update({
     where: { id },
-    data: { name: str(formData.get("name")), username: username || undefined, passwordHash: password ? hashPassword(password) : undefined, role: str(formData.get("role")), department: str(formData.get("department")), about: str(formData.get("about")), photoUrl: str(formData.get("photoUrl")), phone: str(formData.get("phone")), showOnHome: formData.get("showOnHome") === "on", canReceptionBilling: formData.get("canReceptionBilling") === "on", active: formData.get("active") === "on" },
+    data: { name: str(formData.get("name")), username: username || undefined, passwordHash: password ? hashPassword(password) : undefined, role: str(formData.get("role")), department: str(formData.get("department")), about: str(formData.get("about")), photoUrl: newPhotoUrl, phone: str(formData.get("phone")), showOnHome: formData.get("showOnHome") === "on", canReceptionBilling: formData.get("canReceptionBilling") === "on", active: formData.get("active") === "on" },
   });
+  // Replaced photo: delete the old one from B2 storage (best effort).
+  if (target?.photoUrl && target.photoUrl !== newPhotoUrl) await deleteFromB2(target.photoUrl);
   revalidatePath("/admin");
   return { redirect: "/admin" };
 }
@@ -405,6 +409,7 @@ export async function deleteStaff(formData: FormData) {
     if (adminCount <= 1) return { redirect: "/admin?error=last-admin" };
   }
   await prisma.staff.delete({ where: { id } });
+  if (target?.photoUrl) await deleteFromB2(target.photoUrl);
   revalidatePath("/admin");
   return { redirect: "/admin" };
 }
@@ -435,13 +440,19 @@ export async function updateDoctor(formData: FormData) {
   if (wantMain && !(await assertMainDoctorSlots(id))) {
     return { redirect: "/admin?error=main-doctors" };
   }
-  await prisma.doctor.update({ where: { id }, data: { name: str(formData.get("name")), department: str(formData.get("department")), fee: num(formData.get("fee"), 500), qualification: str(formData.get("qualification")), about: str(formData.get("about")), photoUrl: str(formData.get("photoUrl")), showOnHome: formData.get("showOnHome") === "on", mainDoctor: wantMain, active: formData.get("active") === "on" } });
+  const old = await prisma.doctor.findUnique({ where: { id } });
+  const newPhotoUrl = str(formData.get("photoUrl"));
+  await prisma.doctor.update({ where: { id }, data: { name: str(formData.get("name")), department: str(formData.get("department")), fee: num(formData.get("fee"), 500), qualification: str(formData.get("qualification")), about: str(formData.get("about")), photoUrl: newPhotoUrl, showOnHome: formData.get("showOnHome") === "on", mainDoctor: wantMain, active: formData.get("active") === "on" } });
+  // Replaced photo: delete the old one from B2 storage (best effort).
+  if (old?.photoUrl && old.photoUrl !== newPhotoUrl) await deleteFromB2(old.photoUrl);
   revalidatePath("/admin");
   revalidatePath("/");
   return { redirect: "/admin" };
 }
 export async function deleteDoctor(formData: FormData) {
+  const old = await prisma.doctor.findUnique({ where: { id: num(formData.get("id")) } });
   await prisma.doctor.delete({ where: { id: num(formData.get("id")) } });
+  if (old?.photoUrl) await deleteFromB2(old.photoUrl);
   revalidatePath("/admin");
   return { redirect: "/admin" };
 }
@@ -523,11 +534,14 @@ export async function clearClinicData(formData: FormData): Promise<HandlerResult
 
 // ---------- Admin / homepage photo upload ----------
 // Upload a homepage hospital photo from the Admin's PC. The image is
-// stored as a data URL in ClinicSetting "homepagePhotoUrl", the same
-// setting the URL field uses, so uploading REPLACES the old photo:
-// the old value is overwritten in the one row, and nothing of the old
-// photo remains stored anywhere (no files on disk, no paid storage).
-// Images only, max 2 MB. Admin-only (enforced by the API route).
+// uploaded to Backblaze B2 photo storage (see src/lib/b2.ts) and only
+// its public URL is saved in ClinicSetting "homepagePhotoUrl" — no
+// image data is stored in the database, so the database stays light.
+// Uploading REPLACES the old photo: the old B2 object is deleted and
+// the old setting value is overwritten. Images only, max 2 MB.
+// Admin-only (enforced by the API route). If B2 is not set up yet
+// (no B2 keys in Vercel), the upload is refused with a clear message
+// instead of falling back to a database data URL.
 export async function uploadHomepagePhoto(formData: FormData) {
   const file = formData.get("photo");
   if (!file || typeof file === "string" || file.size === 0) {
@@ -539,25 +553,73 @@ export async function uploadHomepagePhoto(formData: FormData) {
   if (file.size > 2 * 1024 * 1024) {
     return { redirect: "/admin?error=photo-large" };
   }
+  if (!isB2Configured()) {
+    return { redirect: "/admin?error=b2-not-configured" };
+  }
   const buf = Buffer.from(await file.arrayBuffer());
-  const dataUrl = `data:${file.type};base64,${buf.toString("base64")}`;
+  let url: string;
+  try {
+    url = await uploadToB2(buf, file.type, "homepage");
+  } catch (e) {
+    console.error("Homepage photo B2 upload failed:", e);
+    return { redirect: "/admin?error=b2-upload-failed" };
+  }
+  const old = await prisma.clinicSetting.findUnique({ where: { key: "homepagePhotoUrl" } });
   await prisma.clinicSetting.upsert({
     where: { key: "homepagePhotoUrl" },
-    update: { value: dataUrl },
-    create: { key: "homepagePhotoUrl", value: dataUrl },
+    update: { value: url },
+    create: { key: "homepagePhotoUrl", value: url },
   });
+  if (old?.value && old.value !== url) await deleteFromB2(old.value);
   revalidatePath("/admin");
   revalidatePath("/");
   return { redirect: "/admin?photo=uploaded" };
 }
 
+// Move the current homepage photo out of the database and into B2.
+// Used once, after B2 is set up, when the stored homepagePhotoUrl is
+// still a data URL (image data saved in the database before B2).
+// The data URL is decoded, uploaded to B2, and the setting is replaced
+// with the B2 public URL — after this, no image data remains in the DB.
+export async function migrateHomepagePhotoToB2() {
+  if (!isB2Configured()) {
+    return { redirect: "/admin?error=b2-not-configured" };
+  }
+  const row = await prisma.clinicSetting.findUnique({ where: { key: "homepagePhotoUrl" } });
+  const value = row?.value || "";
+  if (!value) return { redirect: "/admin?error=photo" };
+  if (!value.startsWith("data:")) return { redirect: "/admin?photo=migrated" };
+  const m = value.match(/^data:(image\/[a-z0-9.+-]+);base64,(.*)$/i);
+  if (!m) return { redirect: "/admin?error=photo" };
+  const buf = Buffer.from(m[2], "base64");
+  if (buf.length > 2 * 1024 * 1024) return { redirect: "/admin?error=photo-large" };
+  let url: string;
+  try {
+    url = await uploadToB2(buf, m[1], "homepage");
+  } catch (e) {
+    console.error("Homepage photo B2 migration failed:", e);
+    return { redirect: "/admin?error=b2-upload-failed" };
+  }
+  await prisma.clinicSetting.update({ where: { key: "homepagePhotoUrl" }, data: { value: url } });
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return { redirect: "/admin?photo=migrated" };
+}
+
 export async function updateSettings(formData: FormData) {
+  const photoUrl = str(formData.get("homepagePhotoUrl"));
+  // Photos no longer go in the database as data URLs: they are stored
+  // in Backblaze B2. Refuse a pasted data URL and point Admin to the
+  // PC upload instead.
+  if (photoUrl.startsWith("data:")) {
+    return { redirect: "/admin?error=photo-data-url" };
+  }
   const pairs: [string, string][] = [
     ["registrationFee", str(formData.get("registrationFee"))],
     ["clinicPhone", str(formData.get("clinicPhone"))],
     ["clinicAddress", str(formData.get("clinicAddress"))],
     ["clinicTimings", str(formData.get("clinicTimings"))],
-    ["homepagePhotoUrl", str(formData.get("homepagePhotoUrl"))],
+    ["homepagePhotoUrl", photoUrl],
   ];
   for (const [key, value] of pairs) {
     if (value) await prisma.clinicSetting.upsert({ where: { key }, update: { value }, create: { key, value } });
