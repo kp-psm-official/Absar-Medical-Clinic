@@ -5,7 +5,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ContactForm from "@/components/ContactForm";
 
-export default function SiteFooter() {
+type FooterProps = {
+  phone?: string;
+  address?: string;
+  timings?: string;
+};
+
+export default function SiteFooter({
+  phone = "0315-8306278",
+  address = "Rustam, Mardan, Khyber Pakhtunkhwa",
+  timings = "Mon \u2013 Sat, 9:00 AM \u2013 6:00 PM",
+}: FooterProps) {
+  const telHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
   const pathname = usePathname() || "";
   // Staff / logged-in pages get ONLY the developer credit, never the big
   // public footer (Clinic Links, Departments, Message Reception form).
@@ -75,14 +86,14 @@ export default function SiteFooter() {
             General medicine, child care, heart care, women&apos;s health, laboratory testing, and pharmacy in Rustam, Mardan.
           </p>
           <div className="space-y-1 text-sm text-white/85 pt-1">
-            <p>Address: Rustam, Mardan, Khyber Pakhtunkhwa</p>
+            <p>Address: {address}</p>
             <p>
               Phone:{" "}
-              <a href="tel:03121234567" className="font-semibold text-emerald-300 hover:underline">
-                0312-1234567
+              <a href={telHref} className="font-semibold text-emerald-300 hover:underline">
+                {phone}
               </a>
             </p>
-            <p>Hours: Mon &ndash; Sat, 9:00 AM &ndash; 6:00 PM (Sun Closed)</p>
+            <p>Hours: {timings} (Sun Closed)</p>
           </div>
         </div>
 

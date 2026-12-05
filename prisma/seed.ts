@@ -126,7 +126,7 @@ async function main() {
 
   const settings = [
     { key: "registrationFee", value: "200" },
-    { key: "clinicPhone", value: "0312-1234567" },
+    { key: "clinicPhone", value: "0315-8306278" },
     { key: "clinicAddress", value: "Mardan, Khyber Pakhtunkhwa, Pakistan" },
     { key: "clinicTimings", value: "9:00 AM - 6:00 PM, Monday to Saturday" },
     { key: "homepagePhotoUrl", value: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80" },

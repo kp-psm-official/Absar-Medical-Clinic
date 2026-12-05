@@ -20,7 +20,7 @@ export default async function Appointments({
   ]);
 
   const get = (k: string, d: string) => settings.find((s) => s.key === k)?.value || d;
-  const phone = get("clinicPhone", "0312-1234567");
+  const phone = get("clinicPhone", "0315-8306278");
   const address = get("clinicAddress", "Rustam, Mardan, Khyber Pakhtunkhwa");
   const regFee = get("registrationFee", "200");
   const preselectedDoctorId = searchParams.doctorId || "";

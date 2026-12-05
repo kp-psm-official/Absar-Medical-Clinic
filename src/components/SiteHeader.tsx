@@ -16,7 +16,7 @@ const MENU = [
   { href: "/#departments", label: "Pharmacy" },
   { href: "/appointments", label: "Appointments" },
   { href: "/#contact", label: "Contact" },
-  { href: "/#patient-info", label: "Patient Information" },
+  { href: "/#patient-info", label: "Patient Info" },
 ];
 
 type HeaderProps = {
@@ -27,7 +27,7 @@ type HeaderProps = {
 
 export default function SiteHeader({
   staffName,
-  phone = "0312-1234567",
+  phone = "0315-8306278",
   timings = "9:00 AM – 6:00 PM, Monday to Saturday",
 }: HeaderProps) {
   const pathname = usePathname() || "";
@@ -59,7 +59,7 @@ export default function SiteHeader({
     [
       mobile
         ? "block px-3 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-50"
-        : "px-3 py-2 rounded-md hover:bg-slate-100 transition",
+        : "px-2 py-2 rounded-md hover:bg-slate-100 transition",
       isActive(href)
         ? "text-amc-green bg-amc-light"
         : "text-amc-navy",
@@ -69,7 +69,7 @@ export default function SiteHeader({
     <header className="sticky top-0 z-40 no-print">
       {/* Top utility bar */}
       <div className="bg-amc-navy text-white border-b border-white/10">
-        <div className="max-w-6xl mx-auto px-4 py-1.5 flex items-center justify-between gap-3 text-xs font-medium text-white/90">
+        <div className="max-w-[1360px] mx-auto px-4 py-1.5 flex items-center justify-between gap-3 text-xs font-medium text-white/90">
           <div className="flex items-center gap-4 min-w-0">
             <a
               href={telHref}
@@ -89,17 +89,17 @@ export default function SiteHeader({
 
       {/* Main header */}
       <div className="bg-white border-b border-slate-200 shadow-sm">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="max-w-[1360px] mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3">
           <Link
             href="/"
             onClick={() => setMenuOpen(false)}
             className="flex items-center shrink-0 min-w-0"
             aria-label="Absar Medical Clinic home"
           >
-            <AmcLogo className="h-12 sm:h-14 md:h-[68px] w-auto max-w-[215px] sm:max-w-none" />
+            <AmcLogo className="h-12 sm:h-14 md:h-14 w-auto max-w-[200px] sm:max-w-none" />
           </Link>
 
-          <nav aria-label="Primary" className="hidden xl:flex items-center gap-1 text-sm font-semibold">
+          <nav aria-label="Primary" className="hidden 2xl:flex items-center gap-0.5 text-[13px] font-semibold">
             {MENU.map((m) => (
               <Link
                 key={m.label}
@@ -130,7 +130,7 @@ export default function SiteHeader({
             ) : (
               <Link
                 href="/staff-login"
-                className="hidden sm:inline-flex items-center text-sm font-semibold text-amc-navy border border-slate-300 px-3.5 py-2 rounded-lg hover:bg-slate-50 transition"
+                className="hidden sm:inline-flex items-center text-[13px] font-semibold text-amc-navy border border-slate-300 px-3 py-2 rounded-lg hover:bg-slate-50 transition"
               >
                 Staff Login
               </Link>
@@ -138,7 +138,7 @@ export default function SiteHeader({
 
             <Link
               href="/appointments"
-              className="bg-amc-green text-white px-3.5 sm:px-4 py-2.5 rounded-lg font-bold text-xs sm:text-sm hover:bg-amc-dark transition whitespace-nowrap"
+              className="bg-amc-green text-white px-3 sm:px-4 py-2.5 rounded-lg font-bold text-xs sm:text-[13px] hover:bg-amc-dark transition whitespace-nowrap"
             >
               <span className="sm:hidden">Book</span>
               <span className="hidden sm:inline">Book Appointment</span>
@@ -149,7 +149,7 @@ export default function SiteHeader({
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-300 text-amc-navy hover:bg-slate-50 transition"
+              className="2xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-300 text-amc-navy hover:bg-slate-50 transition"
             >
               {menuOpen ? (
                 <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -168,7 +168,7 @@ export default function SiteHeader({
         {menuOpen && (
           <nav
             aria-label="Mobile"
-            className="xl:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 shadow-md"
+            className="2xl:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 shadow-md"
           >
             {MENU.map((m) => (
               <Link

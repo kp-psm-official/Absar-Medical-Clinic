@@ -5,6 +5,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import BackToTop from "@/components/BackToTop";
 import { cookies } from "next/headers";
+import { prisma } from "@/lib/prisma";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -29,16 +30,32 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const staffCookie = cookies().get("amc-staff")?.value || "";
   const staffName = staffCookie ? decodeURIComponent(staffCookie.split(":").slice(2).join(":")) : "";
+
+  // Clinic phone / address / timings from Admin settings, so the header
+  // and footer always show the same number everywhere. Fallback is the
+  // official clinic number, never the old placeholder.
+  let phone = "0315-8306278";
+  let address = "Rustam, Mardan, Khyber Pakhtunkhwa";
+  let timings = "9:00 AM \u2013 6:00 PM, Monday to Saturday";
+  try {
+    const settings = await prisma.clinicSetting.findMany();
+    const get = (k: string, d: string) => settings.find((s) => s.key === k)?.value || d;
+    phone = get("clinicPhone", phone);
+    address = get("clinicAddress", address);
+    timings = get("clinicTimings", timings);
+  } catch {
+    // Database unavailable: fall back to the defaults above.
+  }
 
   return (
     <html lang="en">
       <body className={`${fraunces.variable} ${inter.variable} min-h-screen flex flex-col bg-white text-amc-navy`}>
-        <SiteHeader staffName={staffName} />
+        <SiteHeader staffName={staffName} phone={phone} timings={timings} />
         <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 py-5 sm:py-6">{children}</main>
-        <SiteFooter />
+        <SiteFooter phone={phone} address={address} timings={timings} />
         <BackToTop />
       </body>
     </html>
