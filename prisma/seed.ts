@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { MEDICINES, LAB_TESTS } from "./catalogue";
 import { LAB_PARAMETERS, categoryForGeneric } from "./labPanels";
-import { hashPassword, usernameFromName } from "../src/lib/auth";
+import { hashPassword } from "../src/lib/auth";
 
 const prisma = new PrismaClient();
 
@@ -94,50 +94,33 @@ async function main() {
 
   await importMedInfoBase();
 
-  const staffData = [
-    { name: "Clinic Admin", username: "admin", role: "ADMIN", department: "Administration", about: "Clinic administrator. Can add, remove or edit anything, including all fees.", photoUrl: "", canReceptionBilling: true },
-    { name: "Receptionist", username: "receptionist", role: "RECEPTIONIST", department: "Reception", about: "Reception staff. Registers patients and handles billing.", photoUrl: "", canReceptionBilling: true },
-    { name: "Lab Technician", username: "lab-technician", role: "LAB", department: "Laboratory", about: "Laboratory technician. Runs tests and enters results.", photoUrl: "", canReceptionBilling: false },
-    { name: "Pharmacist", username: "pharmacist", role: "PHARMACIST", department: "Pharmacy", about: "Pharmacist. Dispenses medicines and manages stock.", photoUrl: "", canReceptionBilling: false },
-    { name: "Staff Nurse", username: "staff-nurse", role: "NURSE", department: "Nursing", about: "Staff nurse. Assists doctors and cares for patients.", photoUrl: "", canReceptionBilling: false },
-  ];
-  // Admin account: username "admin". The initial password for the admin
-  // account is set here once, in the seed, and is never shown on the
-  // site. Admin can change it later in the Admin portal. This block
-  // only runs when the admin account still has the old seeded username,
-  // so a password changed by Admin is never reset by a redeploy.
+  // STAFF RESET (one-time, 2026-12-05): remove ALL staff accounts and
+  // create ONE new admin account, username "admin", password "admin@123".
+  // Guarded by the staff_reset_admin_only_v1 setting, so it runs once
+  // and never resets a password Admin changes later in the Admin portal.
+  // Admin adds any further staff from the Admin portal; only Admin can
+  // add staff. The old seeded receptionist / lab / pharmacist / nurse
+  // accounts are deleted by this reset and are never re-created.
   const ADMIN_INITIAL_PASSWORD = "admin@123";
-  // First-run passwords only: if Admin set AMC_INITIAL_STAFF_PASSWORD use
-  // it, otherwise generate a random one per staff and print it ONCE to
-  // the server log (never on the site). Admin must change passwords
-  // in the Admin portal after first sign-in.
-  const { randomBytes } = await import("node:crypto");
-  for (const s of staffData) {
-    const ex = await prisma.staff.findFirst({ where: { name: s.name, role: s.role } });
-    if (!ex) {
-      const initial = s.role === "ADMIN" ? ADMIN_INITIAL_PASSWORD : (process.env.AMC_INITIAL_STAFF_PASSWORD || randomBytes(6).toString("hex"));
-      await prisma.staff.create({ data: { ...s, passwordHash: hashPassword(initial) } });
-      console.log(`Staff account created: ${s.username}. Admin must change passwords after first sign-in.`);
-    } else if (s.role === "ADMIN" && ex.username !== "admin") {
-      // One-time admin migration to the requested admin username.
-      // Only runs while the admin still has the old seeded username,
-      // so a password changed by Admin afterwards is never reset.
-      await prisma.staff.update({
-        where: { id: ex.id },
-        data: { username: "admin", passwordHash: hashPassword(ADMIN_INITIAL_PASSWORD) },
-      });
-      console.log("Admin account updated to the requested admin username.");
-    } else if (!ex.username || !ex.passwordHash) {
-      // Migrate existing staff to username + hashed password login,
-      // using the password already stored for that account, if any.
-      await prisma.staff.update({
-        where: { id: ex.id },
-        data: {
-          username: ex.username || s.username || usernameFromName(ex.name),
-          passwordHash: ex.passwordHash || (ex.pin ? hashPassword(ex.pin) : hashPassword(randomBytes(6).toString("hex"))),
-        },
-      });
-    }
+  const staffReset = await prisma.clinicSetting.findUnique({ where: { key: "staff_reset_admin_only_v1" } });
+  if (!staffReset) {
+    await prisma.staff.deleteMany({});
+    await prisma.staff.create({
+      data: {
+        name: "Clinic Admin",
+        username: "admin",
+        passwordHash: hashPassword(ADMIN_INITIAL_PASSWORD),
+        role: "ADMIN",
+        department: "Administration",
+        about: "Clinic administrator. Can add, remove or edit anything, including all fees.",
+        photoUrl: "",
+        canReceptionBilling: true,
+      },
+    });
+    await prisma.clinicSetting.create({ data: { key: "staff_reset_admin_only_v1", value: "1" } });
+    console.log("Staff reset: all staff removed, new admin account created (username admin).");
+  } else {
+    console.log("Staff reset already done once — Admin manages staff now, skipping.");
   }
   console.log("Staff accounts checked.");
 
@@ -146,6 +129,7 @@ async function main() {
     { key: "clinicPhone", value: "0312-1234567" },
     { key: "clinicAddress", value: "Mardan, Khyber Pakhtunkhwa, Pakistan" },
     { key: "clinicTimings", value: "9:00 AM - 6:00 PM, Monday to Saturday" },
+    { key: "homepagePhotoUrl", value: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80" },
   ];
   for (const s of settings) {
     await prisma.clinicSetting.upsert({ where: { key: s.key }, update: {}, create: s });

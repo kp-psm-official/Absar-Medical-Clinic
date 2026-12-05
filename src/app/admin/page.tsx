@@ -1,17 +1,26 @@
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { pkr, STAFF_ROLES } from "@/lib/utils";
+import { getStaffSession } from "@/lib/session";
 import AddStaffForm from "@/components/AddStaffForm";
 import AdminStaffQuickAdd from "@/components/AdminStaffQuickAdd";
 
 export const dynamic = "force-dynamic";
 
 // Admin portal: manage staff, doctors, lab tests, medicines, prices, and fees.
+// Admin ONLY: only the admin account can open this page. Any other signed-in
+// staff member is sent back to the Dashboard; signed-out visitors go to
+// Staff Login (middleware also enforces this). All admin API routes are
+// admin-only too (see src/lib/api-route.ts).
 export default async function AdminPage({
   searchParams,
 }: {
   searchParams: { q?: string; page?: string; error?: string; cleared?: string };
 }) {
+  const session = getStaffSession();
+  if (!session) redirect("/staff-login");
+  if (session.role !== "ADMIN") redirect("/dashboard");
   const q = (searchParams.q || "").trim();
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
   const perPage = 50;
@@ -78,6 +87,11 @@ export default async function AdminPage({
           Only two main doctors are allowed. Please unmark one main doctor in the Doctors list below first, then try again.
         </div>
       )}
+      {searchParams.error === "last-admin" && (
+        <div className="bg-red-100 text-red-900 p-3 rounded-lg font-bold text-sm">
+          The last admin account cannot be removed. Add another admin first, then remove this one.
+        </div>
+      )}
       {searchParams.error === "confirm" && (
         <div className="bg-red-100 text-red-900 p-3 rounded-lg font-bold text-sm">
           Please tick the confirmation box to clear the patients and doctors.
@@ -115,8 +129,19 @@ export default async function AdminPage({
         <p className="text-xs text-slate-500">
           Consultation fees are set per doctor below. Lab test prices and medicine prices are set on each item below.
         </p>
+        <div>
+          <label className="text-sm block">
+            Homepage hospital photo (image URL)
+            <input name="homepagePhotoUrl" defaultValue={get("homepagePhotoUrl", "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80")} placeholder="https://… image link" className="mt-1 w-full border border-slate-300 rounded-lg p-2.5 text-sm" />
+          </label>
+          <p className="text-xs text-slate-500 mt-1">This photo shows on the home page, next to the main heading. Paste a new image link here and save — the home page updates at once, no code change needed. Leave the current link to keep the current photo.</p>
+          {get("homepagePhotoUrl", "") && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={get("homepagePhotoUrl", "")} alt="Current homepage hospital photo" className="mt-2 w-full max-w-sm h-32 object-cover rounded-lg border border-slate-200" />
+          )}
+        </div>
         <button className="w-full sm:w-auto bg-amc-dark text-white px-4 py-2.5 rounded-lg font-bold text-sm">
-          Save fees &amp; clinic details
+          Save fees, clinic details &amp; homepage photo
         </button>
       </form>
 

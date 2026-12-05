@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import AmcLogo from "@/components/AmcLogo";
 
-// Clinic staff sign-in page. Footer is stripped down to Developer credit only
-// via SiteFooter.tsx when on /staff-login.
+// Clinic staff sign-in page. No header, no footer links and no other
+// links on this page — only the login form and the developer credit
+// (shown by SiteFooter on /staff-login). The logo is shown as a plain
+// image, not a link.
 export default function StaffLoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -40,9 +41,9 @@ export default function StaffLoginPage() {
     <div className="min-h-[70vh] flex items-center justify-center py-6 sm:py-10 px-1">
       <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
         <div className="text-center space-y-2">
-          <Link href="/" className="inline-flex justify-center" aria-label="Absar Medical Clinic home">
+          <span className="inline-flex justify-center" aria-label="Absar Medical Clinic">
             <AmcLogo className="w-[240px] sm:w-[290px] h-auto" />
-          </Link>
+          </span>
           <h1 className="font-display text-2xl font-bold text-amc-navy pt-1">Staff Login</h1>
           <p className="text-sm text-slate-600">
             Sign in with the staff username and password set by Admin.
@@ -100,19 +101,9 @@ export default function StaffLoginPage() {
           </button>
         </form>
 
-        <div className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100 space-y-1.5">
-          <p>
-            Patients:{" "}
-            <Link href="/appointments" className="text-amc-dark font-bold hover:underline">
-              Book an appointment online
-            </Link>
-          </p>
-          <p>
-            <Link href="/" className="text-slate-600 font-semibold hover:text-amc-navy hover:underline">
-              &larr; Back to Absar Medical Clinic Home
-            </Link>
-          </p>
-        </div>
+        <p className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
+          Patients can book an appointment online from the clinic home page.
+        </p>
       </div>
     </div>
   );

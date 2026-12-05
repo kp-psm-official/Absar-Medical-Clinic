@@ -2,10 +2,14 @@ import Link from "next/link";
 import AmcLogo from "@/components/AmcLogo";
 import { prisma } from "@/lib/prisma";
 import { pkr, todayStr } from "@/lib/utils";
+import { getStaffSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  // Admin links on this page are shown to Admin only. Other staff see
+  // only their own portals; they cannot add staff or open Admin pages.
+  const isAdmin = getStaffSession()?.role === "ADMIN";
   const [doctorCount, labCount, billingCount, pharmacyCount, completedCount] = await Promise.all([
     prisma.visit.count({ where: { status: "DOCTOR" } }),
     prisma.visit.count({ where: { status: "LAB" } }),
@@ -58,7 +62,7 @@ export default async function DashboardPage() {
         </div>
         <div className="ml-auto flex flex-wrap gap-2">
           <Link href="/reception" className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold text-sm">New Patient</Link>
-          <Link href="/admin#add-staff" className="bg-amc-dark text-white px-4 py-2 rounded-lg font-bold text-sm">Admin &amp; Add Staff</Link>
+          {isAdmin && <Link href="/admin#add-staff" className="bg-amc-dark text-white px-4 py-2 rounded-lg font-bold text-sm">Admin &amp; Add Staff</Link>}
           <Link href="/appointments" className="bg-amc-navy text-white px-4 py-2 rounded-lg font-bold text-sm">Book Appointment</Link>
         </div>
       </div>
@@ -69,7 +73,7 @@ export default async function DashboardPage() {
         <Link href="/lab" className="bg-white border border-slate-200 px-3.5 py-2 rounded-lg font-bold text-amc-navy hover:bg-slate-50">Laboratory</Link>
         <Link href="/billing" className="bg-white border border-slate-200 px-3.5 py-2 rounded-lg font-bold text-amc-navy hover:bg-slate-50">Billing</Link>
         <Link href="/pharmacy" className="bg-white border border-slate-200 px-3.5 py-2 rounded-lg font-bold text-amc-navy hover:bg-slate-50">Pharmacy</Link>
-        <Link href="/admin" className="bg-white border border-slate-200 px-3.5 py-2 rounded-lg font-bold text-amc-dark hover:bg-slate-50">Admin Portal</Link>
+        {isAdmin && <Link href="/admin" className="bg-white border border-slate-200 px-3.5 py-2 rounded-lg font-bold text-amc-dark hover:bg-slate-50">Admin Portal</Link>}
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">

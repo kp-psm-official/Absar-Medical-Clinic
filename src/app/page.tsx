@@ -31,6 +31,9 @@ export default async function HomePage() {
   const address = get("clinicAddress", "Rustam, Mardan, Khyber Pakhtunkhwa");
   const timings = get("clinicTimings", "9:00 AM – 6:00 PM, Monday to Saturday");
   const regFee = get("registrationFee", "200");
+  // Homepage hospital photo: Admin changes this from the Admin portal
+  // (Fees & Clinic Details), stored in ClinicSetting "homepagePhotoUrl".
+  const heroPhoto = get("homepagePhotoUrl", "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80");
 
   const departments = [
     {
@@ -128,7 +131,7 @@ export default async function HomePage() {
 
           <div className="lg:col-span-5">
             <Image
-              src="https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80"
+              src={heroPhoto}
               alt="Absar Medical Clinic interior"
               width={1000}
               height={720}

@@ -381,15 +381,30 @@ export async function addStaff(formData: FormData) {
 export async function updateStaff(formData: FormData) {
   const password = str(formData.get("password"));
   const username = str(formData.get("username")).trim().toLowerCase();
+  const id = num(formData.get("id"));
+  // Never strip the last admin of the ADMIN role or deactivate it.
+  const target = await prisma.staff.findUnique({ where: { id } });
+  if (target?.role === "ADMIN" && (str(formData.get("role")) !== "ADMIN" || formData.get("active") !== "on")) {
+    const adminCount = await prisma.staff.count({ where: { role: "ADMIN" } });
+    if (adminCount <= 1) return { redirect: "/admin?error=last-admin" };
+  }
   await prisma.staff.update({
-    where: { id: num(formData.get("id")) },
+    where: { id },
     data: { name: str(formData.get("name")), username: username || undefined, passwordHash: password ? hashPassword(password) : undefined, role: str(formData.get("role")), department: str(formData.get("department")), about: str(formData.get("about")), photoUrl: str(formData.get("photoUrl")), phone: str(formData.get("phone")), showOnHome: formData.get("showOnHome") === "on", canReceptionBilling: formData.get("canReceptionBilling") === "on", active: formData.get("active") === "on" },
   });
   revalidatePath("/admin");
   return { redirect: "/admin" };
 }
 export async function deleteStaff(formData: FormData) {
-  await prisma.staff.delete({ where: { id: num(formData.get("id")) } });
+  const id = num(formData.get("id"));
+  // Never delete the last admin account — the clinic would have no
+  // admin left to manage the website. Admin must add another admin first.
+  const target = await prisma.staff.findUnique({ where: { id } });
+  if (target?.role === "ADMIN") {
+    const adminCount = await prisma.staff.count({ where: { role: "ADMIN" } });
+    if (adminCount <= 1) return { redirect: "/admin?error=last-admin" };
+  }
+  await prisma.staff.delete({ where: { id } });
   revalidatePath("/admin");
   return { redirect: "/admin" };
 }
@@ -512,6 +527,7 @@ export async function updateSettings(formData: FormData) {
     ["clinicPhone", str(formData.get("clinicPhone"))],
     ["clinicAddress", str(formData.get("clinicAddress"))],
     ["clinicTimings", str(formData.get("clinicTimings"))],
+    ["homepagePhotoUrl", str(formData.get("homepagePhotoUrl"))],
   ];
   for (const [key, value] of pairs) {
     if (value) await prisma.clinicSetting.upsert({ where: { key }, update: { value }, create: { key, value } });
