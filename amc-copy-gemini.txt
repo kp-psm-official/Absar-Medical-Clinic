@@ -1,0 +1,28 @@
+**Welcome line**
+Welcome to ABSAR MEDICAL CLINIC - Rustam Mardan. Committed to providing quality healthcare to all our patients 24/7.
+
+**1. Home hero heading and 2 sentences**
+Healthcare for Rustam, right when you need it.
+See the doctor, get your lab tests, and pick up your medicine under one roof. We keep our prices clear so you always know what you pay.
+
+**2. Why AMC section heading and 3 short points**
+Why Families in Rustam Choose Us
+*   Open Monday to Saturday from 9:00 AM to 6:00 PM.
+*   Get consultation, lab work, and pharmacy in a single visit.
+*   Straightforward pricing with no hidden charges.
+
+**3. Services section with 5 services each one line**
+General doctor consultation for all common illnesses.
+Basic laboratory blood tests and diagnostic checks.
+In-house pharmacy stocked with genuine medicines.
+Emergency first aid and injury care.
+Follow-up checkups and routine health monitoring.
+
+**4. Book Appointment section 2 sentences**
+Walk into the clinic today or call us to reserve your time slot. Skip the long wait and see the doctor quickly.
+
+**5. Staff login page 1 sentence**
+Enter your staff ID and password to access the internal clinic system.
+
+**6. Footer 1 sentence**
+Absar Medical Clinic serves the Rustam community in Mardan from Monday to Saturday, 9am to 6pm.
