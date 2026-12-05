@@ -408,6 +408,18 @@ export default async function HomePage() {
           <Link href="/dashboard" className="bg-white text-amc-navy border border-slate-300 px-5 py-2.5 rounded-lg font-bold hover:bg-slate-50 transition">Staff Dashboard</Link>
         </div>
       </section>
+
+      {/* ---------- Developed by ---------- */}
+      <section className={`${fullBleed} bg-white py-10 border-t border-slate-100`}>
+        <div className={`${inner} flex flex-col sm:flex-row items-center justify-center gap-4 text-center sm:text-left`}>
+          <Image src="/developer.jpg" alt="Syed Abdur Rahman, developer of the ABSAR MEDICAL CLINIC website" width={96} height={96} className="rounded-full w-24 h-24 object-cover ring-4 ring-[#EAF6F1] shadow-md shrink-0" />
+          <div>
+            <p className={eyebrow}>Developed by Syed Abdur Rahman</p>
+            <h2 className="font-display text-2xl font-bold text-amc-navy mt-1">Syed Abdur Rahman</h2>
+            <p className="text-sm text-slate-600 mt-1">Web Developer &amp; Designer — built the ABSAR MEDICAL CLINIC website, including reception, doctor, laboratory, pharmacy and billing.</p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
