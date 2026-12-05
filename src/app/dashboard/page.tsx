@@ -81,7 +81,7 @@ export default async function DashboardPage() {
         <div className="bg-white rounded-xl p-4 shadow md:col-span-2">
           <h2 className="font-bold mb-2">Low stock medicines</h2>
           {lowStock.length === 0 ? (
-            <p className="text-sm text-slate-500">No low-stock medicines. Add medicines in Pharmacy / Setup.</p>
+            <p className="text-sm text-slate-500">No medicines are low in stock. Add medicines in Pharmacy or Setup.</p>
           ) : (
             <ul className="text-sm space-y-1">
               {lowStock.map((m) => (
@@ -98,7 +98,7 @@ export default async function DashboardPage() {
       <div className="bg-white rounded-xl p-4 shadow">
         <h2 className="font-bold mb-2">Direct lab / pharmacy sales (no doctor) — visible to all staff</h2>
         {directSales.length === 0 ? (
-          <p className="text-sm text-slate-500">No direct sales yet. Lab and Pharmacy can sell directly from their pages.</p>
+          <p className="text-sm text-slate-500">No direct sales yet. The Laboratory and Pharmacy can sell directly from their own pages.</p>
         ) : (
           <ul className="text-sm space-y-1">
             {directSales.map((s) => (
@@ -115,8 +115,8 @@ export default async function DashboardPage() {
         <h2 className="font-bold mb-2">Recent visits</h2>
         {recentVisits.length === 0 ? (
           <p className="text-sm text-slate-500">
-            No visits yet. Go to Reception, register a patient, start a visit, then follow the flow.
-            First add doctors and lab tests in Setup if you have not run the seed.
+            No visits yet. Go to Reception, register a patient and start a visit, then follow the flow.
+            If you have not added doctors and lab tests yet, please add them in Setup first.
           </p>
         ) : (
           <table className="w-full text-sm">

@@ -25,7 +25,7 @@ export default function PatientRegisterForm({ action }: { action: string }) {
         const res = await fetch(`/api/patients?q=${encodeURIComponent(value.trim())}`);
         const list: Patient[] = await res.json();
         const dup = list.find((p) => (field === "cnic" && p.cnic && p.cnic === value.trim()) || (field === "phone" && p.phone && p.phone === value.trim()));
-        setWarning(dup ? `Warning: ${dup.name} already exists with this ${field === "cnic" ? "CNIC" : "phone"} (${dup.phone}${dup.cnic ? ", CNIC " + dup.cnic : ""}). Please use the existing patient instead of registering again.` : "");
+        setWarning(dup ? `This ${field === "cnic" ? "CNIC" : "phone number"} already belongs to ${dup.name} (${dup.phone}${dup.cnic ? ", CNIC " + dup.cnic : ""}). Please use the existing patient instead of registering them again.` : "");
       } catch { /* offline / slow - ignore */ }
     }
     if (value.trim().length < 2) { setSuggestions([]); return; }
@@ -38,14 +38,14 @@ export default function PatientRegisterForm({ action }: { action: string }) {
   function pick(p: Patient) {
     setFields({ name: p.name, fatherName: p.fatherName, cnic: p.cnic, phone: p.phone, address: p.address, age: String(p.age || ""), gender: p.gender || "Male" });
     setSuggestions([]);
-    setWarning(`This patient already exists (${p.name}, ${p.phone}). Use the existing patient in “Search patient / start a visit” instead of registering again.`);
+    setWarning(`This patient is already registered (${p.name}, ${p.phone}). Please use the existing patient in “Search patient / start a visit” instead of registering them again.`);
   }
 
   const inputCls = "w-full border rounded p-2";
   return (
     <form action={action} method="post" className="bg-white rounded-xl p-4 shadow space-y-2">
       <h2 className="font-bold">1. Register new patient</h2>
-      <p className="text-xs text-slate-500">Start typing in any box — matching previous patients appear below. Pick one to fill the form.</p>
+      <p className="text-xs text-slate-500">Start typing in any box — patients you have registered before will appear below. Choose one to fill in the form.</p>
       {warning && <div className="bg-amber-100 text-amber-900 p-2 rounded text-sm font-semibold">{warning}</div>}
       <input name="name" required placeholder="Full name *" value={fields.name} onChange={(e) => onType("name", e.target.value)} onFocus={() => setActiveField("name")} className={inputCls} />
       <input name="fatherName" placeholder="Father name" value={fields.fatherName} onChange={(e) => onType("fatherName", e.target.value)} onFocus={() => setActiveField("fatherName")} className={inputCls} />
@@ -62,7 +62,7 @@ export default function PatientRegisterForm({ action }: { action: string }) {
       <input name="address" placeholder="Address" value={fields.address} onChange={(e) => onType("address", e.target.value)} onFocus={() => setActiveField("address")} className={inputCls} />
       {suggestions.length > 0 && (
         <div className="border rounded-lg divide-y bg-white shadow">
-          <div className="text-xs text-slate-500 px-2 py-1">Matching patients — tap one to fill the form (typed in: {activeField || "name"})</div>
+          <div className="text-xs text-slate-500 px-2 py-1">Matching patients — tap one to fill in the form (typed in: {activeField || "name"})</div>
           {suggestions.map((p) => (
             <button key={p.id} type="button" onClick={() => pick(p)} className="w-full text-left px-2 py-2 hover:bg-emerald-50 text-sm">
               <b>{p.name}</b> — {p.fatherName} · {p.phone} {p.cnic ? `· CNIC ${p.cnic}` : ""} {p.address ? `· ${p.address}` : ""}

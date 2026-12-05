@@ -31,12 +31,12 @@ export default async function LabPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold text-amc-navy">Laboratory</h1>
-      <p className="text-sm text-slate-600">Enter the result for each parameter of every test. When all tests for a visit are complete, the patient moves to Billing automatically. You can also do a test directly, without a doctor — see below. Print one test alone, or all of a patient&apos;s tests together on one A4 page.</p>
+      <p className="text-sm text-slate-600">Enter the result for each part of every test. When all the tests for a visit are complete, the patient moves to Billing on their own. You can also run a test directly, without a doctor — see below. Print one test on its own, or all of a patient&apos;s tests together on one A4 page.</p>
 
       {/* Direct lab, no doctor referral */}
       <form action="/api/lab/direct-sale" method="post" className="bg-white rounded-xl p-4 shadow space-y-2">
         <h2 className="font-bold">Direct lab test — no doctor needed</h2>
-        <p className="text-sm text-slate-600">Enter the patient&apos;s initial data, pick tests, and print the lab receipt. This is added to the patient&apos;s record with date and time, and shows to all staff.</p>
+        <p className="text-sm text-slate-600">Enter the patient&apos;s details, choose the tests, and print the lab receipt. The test is added to the patient&apos;s record with the date and time, and every member of staff can see it.</p>
         <div className="grid md:grid-cols-3 gap-2">
           <input name="name" required placeholder="Patient name *" className="border rounded p-2" />
           <input name="fatherName" placeholder="Father name" className="border rounded p-2" />
@@ -53,7 +53,7 @@ export default async function LabPage() {
 
       {direct.length > 0 && (
         <div className="bg-white rounded-xl p-4 shadow">
-          <h2 className="font-bold mb-2">Direct lab sales (no doctor)</h2>
+          <h2 className="font-bold mb-2">Direct lab tests (no doctor)</h2>
           {direct.map((s) => {
             const items = JSON.parse(s.items || "[]") as { name: string; price: number; result: string; params?: { name: string; unit: string; range: string; result: string }[] }[];
             return (
@@ -86,7 +86,7 @@ export default async function LabPage() {
 
       <div className="bg-white rounded-xl p-4 shadow">
         <h2 className="font-bold mb-2">Pending tests ({pending.length})</h2>
-        {pending.length === 0 && <p className="text-sm text-slate-500">No pending tests.</p>}
+        {pending.length === 0 && <p className="text-sm text-slate-500">No tests are waiting.</p>}
         {pending.map((o) => (
           <form key={o.id} action="/api/lab/save-result" method="post" className="border-b py-3 space-y-2">
             <input type="hidden" name="orderId" value={o.id} />
@@ -111,7 +111,7 @@ export default async function LabPage() {
 
       <div className="bg-white rounded-xl p-4 shadow">
         <h2 className="font-bold mb-2">Completed tests</h2>
-        {done.length === 0 ? <p className="text-sm text-slate-500">None yet.</p> : (
+        {done.length === 0 ? <p className="text-sm text-slate-500">No completed tests yet.</p> : (
           <div className="space-y-3">
             {Array.from(doneByVisit.entries()).map(([visitId, list]) => (
               <div key={visitId} className="border-b pb-2">

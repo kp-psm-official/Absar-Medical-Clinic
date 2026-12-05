@@ -32,11 +32,11 @@ export default async function AdminPage({ searchParams }: { searchParams: { q?: 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-extrabold text-amc-navy">Admin Portal</h1>
-      <p className="text-sm text-slate-600">Admin can add, remove or edit anything here: staff, doctors, lab tests, medicines, prices and all fees. Billing and Reception can be given in the same portal — tick “Reception + Billing access” on a staff account, and that staff member can use Reception and Billing.</p>
+      <p className="text-sm text-slate-600">This is where the admin manages the clinic: staff, doctors, lab tests, medicines, prices and all fees. To let a member of staff use Reception and Billing as well, tick “Reception + Billing access” on their staff account.</p>
 
-      {searchParams.error === "main-doctors" && <div className="bg-red-100 text-red-900 p-3 rounded font-bold">Only 2 main doctors are allowed. Unmark one main doctor in the Doctors list below first, then try again.</div>}
-      {searchParams.error === "confirm" && <div className="bg-red-100 text-red-900 p-3 rounded font-bold">Please tick the confirmation box to clear patients and doctors.</div>}
-      {searchParams.cleared && <div className="bg-emerald-100 text-emerald-900 p-3 rounded font-bold">Cleared. All patients, visits, bills, appointments and doctors are deleted. Medicines, lab tests and staff accounts are untouched — the clinic starts clean.</div>}
+      {searchParams.error === "main-doctors" && <div className="bg-red-100 text-red-900 p-3 rounded font-bold">Only two main doctors are allowed. Please unmark one main doctor in the Doctors list below first, then try again.</div>}
+      {searchParams.error === "confirm" && <div className="bg-red-100 text-red-900 p-3 rounded font-bold">Please tick the confirmation box to clear the patients and doctors.</div>}
+      {searchParams.cleared && <div className="bg-emerald-100 text-emerald-900 p-3 rounded font-bold">Done. All patients, visits, bills, appointments and doctors have been deleted. Medicines, lab tests and staff accounts are untouched — the clinic starts clean.</div>}
 
       {/* One clear place to add anyone: Main Doctor (exactly 2),
           other Doctors, Reception staff, or Other Staff. */}
@@ -51,7 +51,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { q?: 
           <label className="text-sm">Clinic address<input name="clinicAddress" defaultValue={get("clinicAddress", "")} className="w-full border rounded p-2" /></label>
           <label className="text-sm">Timings<input name="clinicTimings" defaultValue={get("clinicTimings", "")} className="w-full border rounded p-2" /></label>
         </div>
-        <p className="text-xs text-slate-500">Consultation fee is set per doctor below. Lab test prices and medicine prices are set on each test / medicine below.</p>
+        <p className="text-xs text-slate-500">The consultation fee is set for each doctor below. Lab test prices and medicine prices are set on each test and medicine below.</p>
         <button className="bg-amc-dark text-white px-4 py-2 rounded-lg font-bold">Save fees &amp; clinic details</button>
       </form>
 
@@ -80,7 +80,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { q?: 
       {/* Doctors */}
       <section className="bg-white rounded-xl p-4 shadow space-y-3">
         <h2 className="font-bold text-lg">Doctors ({doctors.length}) — photo, about, fee, main doctor (add above)</h2>
-        <p className="text-xs text-slate-500">Main doctors see ALL medicines and ALL lab tests in the Doctor portal. Other doctors see only their own speciality&apos;s medicines and tests. Tick “Main doctor” for the 2 main doctors.</p>
+        <p className="text-xs text-slate-500">Main doctors can see ALL medicines and ALL lab tests in the Doctor portal. Other doctors see only the medicines and tests of their own speciality. Tick “Main doctor” for the two main doctors.</p>
         {doctors.map((d) => (
           <form key={d.id} action="/api/admin/doctor/update" method="post" className="grid md:grid-cols-4 gap-2 border-b py-2 text-sm">
             <input type="hidden" name="id" value={d.id} />
@@ -127,7 +127,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { q?: 
       {/* Medicines */}
       <section className="bg-white rounded-xl p-4 shadow space-y-2">
         <h2 className="font-bold text-lg">Medicines ({totalMeds.toLocaleString()}) — add / edit price / remove</h2>
-        <p className="text-xs text-slate-500">Pakistan medicines with official DRAP prices (MedInfoBase, snapshot 5 December 2026) plus the AMC curated list. Prices are per pack as listed — check the MRP on the pack. All imported medicines start at stock 0; update quantities here. Admin can change any price here.</p>
+        <p className="text-xs text-slate-500">Pakistan medicines with official DRAP prices (MedInfoBase, snapshot 5 December 2026) plus the AMC curated list. Prices are per pack as listed — please check the MRP on the pack. All imported medicines start at stock 0; update quantities here. The admin can change any price here.</p>
         <form className="flex gap-2">
           <input name="q" defaultValue={q} placeholder="Search brand, formula or company…" className="flex-1 border rounded p-2" />
           <button className="bg-amc-navy text-white px-4 rounded font-bold">Search</button>
@@ -180,7 +180,7 @@ export default async function AdminPage({ searchParams }: { searchParams: { q?: 
           lab tests and staff accounts are NOT touched. */}
       <section className="bg-white rounded-xl p-4 shadow space-y-2 border-2 border-red-200">
         <h2 className="font-bold text-lg text-red-700">Start clean — clear all patients &amp; doctors</h2>
-        <p className="text-sm text-slate-600">Deletes every patient, visit, bill, appointment and doctor — including test patients and seeded doctors — so the live clinic starts clean. The medicine catalogue (20,000+ DRAP-priced packs), lab tests and their parameters, and all staff login accounts are <b>not</b> deleted. Use this once, after testing is done.</p>
+        <p className="text-sm text-slate-600">Deletes every patient, visit, bill, appointment and doctor — including test patients and seeded doctors — so the live clinic starts clean. The medicine catalogue (20,000+ DRAP-priced packs), lab tests and their parameters, and all staff login accounts are <b>not</b> deleted. Please use this once, after testing is finished.</p>
         <form action="/api/admin/clear-data" method="post" className="space-y-2">
           <label className="text-sm flex items-center gap-2 font-bold text-red-700"><input type="checkbox" name="confirm" /> Yes, delete ALL patients, visits, bills, appointments and doctors</label>
           <button className="bg-red-600 text-white px-4 py-2 rounded-lg font-bold">Clear patients &amp; doctors</button>

@@ -30,7 +30,7 @@ export default function AddStaffForm({
   return (
     <form action={isDoctor ? "/api/admin/doctor/add" : "/api/admin/staff/add"} method="post" className="bg-white rounded-xl p-4 shadow space-y-3">
       <h2 className="font-bold text-lg">Add a staff member</h2>
-      <p className="text-sm text-slate-600">Pick the type, fill the details, and save. Doctors and staff appear on the home page only if Admin ticks “Show on home page” and adds a photo.</p>
+      <p className="text-sm text-slate-600">Pick the type, fill in the details, and save. Doctors and staff appear on the home page only if Admin ticks “Show on home page” and adds a photo.</p>
 
       <label className="text-sm block">Type of staff member
         <select value={type} onChange={(e) => setType(e.target.value)} className="w-full border rounded p-2 mt-1">

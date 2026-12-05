@@ -34,9 +34,9 @@ export default async function Reception({
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold text-amc-navy">Reception</h1>
-      <p className="text-sm text-slate-600">Register a patient, search an old patient, then start a visit. A returning patient is never registered twice.</p>
+      <p className="text-sm text-slate-600">Register a patient, find a returning patient, then start their visit. A returning patient is registered only once — never twice.</p>
 
-      {searchParams.duplicate && <div className="bg-amber-100 text-amber-900 p-3 rounded font-bold">A patient with that CNIC or phone already exists — please use the existing patient below instead of registering again.</div>}
+      {searchParams.duplicate && <div className="bg-amber-100 text-amber-900 p-3 rounded font-bold">A patient with this CNIC or phone number is already registered. Please use the existing patient below instead of registering them again.</div>}
       <div className="grid md:grid-cols-2 gap-4">
         <PatientRegisterForm action="/api/reception/register-patient" />
 
@@ -62,7 +62,7 @@ export default async function Reception({
             <label className="text-sm block">Registration fee (PKR)
               <input name="registrationFee" type="number" defaultValue={200} className="w-full border rounded p-2" />
             </label>
-            <p className="text-xs text-slate-500">Consultation fee is taken from the doctor (Setup). It is added on the bill, not here.</p>
+            <p className="text-xs text-slate-500">The consultation fee is set for each doctor and added to the bill automatically — not here.</p>
             <button className="bg-amc-dark text-white px-4 py-2 rounded-lg font-bold w-full">Start visit - send to Doctor</button>
           </form>
           {patients.length === 0 && <p className="text-sm text-slate-500">No patients found.</p>}
@@ -70,9 +70,9 @@ export default async function Reception({
       </div>
 
       <div className="bg-white rounded-xl p-4 shadow">
-        <h2 className="font-bold mb-2">Lab reports — print all tests for a patient on one A4 page</h2>
+        <h2 className="font-bold mb-2">Lab reports — all of a patient&apos;s tests on one A4 page</h2>
         {labVisits.length === 0 ? (
-          <p className="text-sm text-slate-500">No completed lab tests yet. Completed tests appear here for printing.</p>
+          <p className="text-sm text-slate-500">No completed lab tests yet. Finished tests will appear here, ready to print.</p>
         ) : (
           <ul className="text-sm space-y-1">
             {labVisits.map((v) => (
@@ -86,9 +86,9 @@ export default async function Reception({
       </div>
 
       <div className="bg-white rounded-xl p-4 shadow">
-        <h2 className="font-bold mb-2">Today&apos;s booked appointments (check in from here)</h2>
+        <h2 className="font-bold mb-2">Today&apos;s booked appointments — check patients in from here</h2>
         {appointments.length === 0 ? (
-          <p className="text-sm text-slate-500">No booked appointments. Book one in Appointments.</p>
+          <p className="text-sm text-slate-500">No appointments booked yet. You can book one on the Appointments page.</p>
         ) : (
           <ul className="text-sm space-y-1">
             {appointments.map((a) => (
@@ -99,7 +99,7 @@ export default async function Reception({
             ))}
           </ul>
         )}
-        <p className="text-xs text-slate-500 mt-2">To check in an appointment patient: first register them if new, then start a visit and pick the same doctor.</p>
+        <p className="text-xs text-slate-500 mt-2">To check in a patient with an appointment: register them first if they are new, then start a visit and choose the same doctor.</p>
       </div>
     </div>
   );

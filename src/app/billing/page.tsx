@@ -30,14 +30,14 @@ export default async function BillingPage({ searchParams }: { searchParams: { q?
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold text-amc-navy">Billing - Reception</h1>
-      <p className="text-sm text-slate-600">One bill per visit: registration fee + consultation fee + lab charges + medicines, minus discount / concession. Take payment, then the patient goes to Pharmacy. Admin / Doctor can recall any receipt below and edit it.</p>
+      <p className="text-sm text-slate-600">One bill for each visit: registration fee, consultation fee, lab charges and medicines, less any discount or concession. Take the payment, then the patient collects their medicines from the Pharmacy. Admin and doctors can recall any receipt below and edit it.</p>
 
       <form className="bg-white rounded-xl p-4 shadow flex gap-2">
         <input name="q" defaultValue={q} placeholder="Recall a receipt — bill number, patient name or phone" className="flex-1 border rounded p-2" />
         <button className="bg-amc-navy text-white px-4 rounded font-bold">Recall receipt</button>
       </form>
 
-      {visits.length === 0 && <div className="bg-white rounded-xl p-4 shadow">No patients waiting for billing.</div>}
+      {visits.length === 0 && <div className="bg-white rounded-xl p-4 shadow">No patients are waiting for billing right now.</div>}
       {visits.map((v) => {
         const labTotal = v.labOrders.reduce((s, o) => s + o.price, 0);
         const medTotal = v.prescriptions.reduce((s, p) => s + p.price * p.qty, 0);
@@ -70,7 +70,7 @@ export default async function BillingPage({ searchParams }: { searchParams: { q?
         );
       })}
       <div className="bg-white rounded-xl p-4 shadow">
-        <h2 className="font-bold mb-2">{q ? `Recalled receipts for “${q}”` : "Recent bills — click to recall, edit and reprint"}</h2>
+        <h2 className="font-bold mb-2">{q ? `Recalled receipts for “${q}”` : "Recent bills — open one to recall, edit and reprint it"}</h2>
         {recalled.length === 0 ? <p className="text-sm text-slate-500">No bills found.</p> : (
           <ul className="text-sm space-y-1">
             {recalled.map((b) => (

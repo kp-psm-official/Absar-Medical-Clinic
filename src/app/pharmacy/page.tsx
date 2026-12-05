@@ -34,12 +34,12 @@ export default async function PharmacyPage({ searchParams }: { searchParams: { q
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold text-amc-navy">Pharmacy</h1>
-      <p className="text-sm text-slate-600">Dispense only after payment at Reception. Dispensing deducts stock automatically. Low-stock medicines are shown in red. You can also sell medicines directly, without a doctor — see below.</p>
+      <p className="text-sm text-slate-600">Please dispense medicines only after the patient has paid at Reception. Dispensing reduces the stock automatically. Medicines low in stock are shown in red. You can also sell medicines directly, without a doctor — see below.</p>
 
       {/* Direct pharmacy sale, no doctor */}
       <form action="/api/pharmacy/direct-sale" method="post" className="bg-white rounded-xl p-4 shadow space-y-2">
         <h2 className="font-bold">Direct pharmacy sale — no doctor needed</h2>
-        <p className="text-sm text-slate-600">Enter the patient&apos;s initial data, pick medicines (whole box or loose tablets), and print the pharmacy receipt. This is added to the patient&apos;s record with date and time, and shows to all staff.</p>
+        <p className="text-sm text-slate-600">Enter the patient&apos;s details, choose the medicines (a whole box or loose tablets), and print the pharmacy receipt. The sale is added to the patient&apos;s record with the date and time, and every member of staff can see it.</p>
         <div className="grid md:grid-cols-3 gap-2">
           <input name="name" required placeholder="Patient name *" className="border rounded p-2" />
           <input name="fatherName" placeholder="Father name" className="border rounded p-2" />
@@ -70,8 +70,8 @@ export default async function PharmacyPage({ searchParams }: { searchParams: { q
       )}
 
       <div className="bg-white rounded-xl p-4 shadow">
-        <h2 className="font-bold mb-2">Patients waiting for medicines ({visits.length})</h2>
-        {visits.length === 0 && <p className="text-sm text-slate-500">No patients waiting at Pharmacy. Pay a bill in Billing first.</p>}
+        <h2 className="font-bold mb-2">Patients waiting for their medicines ({visits.length})</h2>
+        {visits.length === 0 && <p className="text-sm text-slate-500">No patients are waiting at the Pharmacy. A bill must be paid at Billing first.</p>}
         {visits.map((v) => (
           <form key={v.id} action="/api/pharmacy/dispense" method="post" className="border-b py-3">
             <input type="hidden" name="visitId" value={v.id} />
@@ -87,7 +87,7 @@ export default async function PharmacyPage({ searchParams }: { searchParams: { q
 
       <div className="bg-white rounded-xl p-4 shadow">
         <h2 className="font-bold mb-2">Medicine catalogue ({totalMeds.toLocaleString()}) - {lowCount.toLocaleString()} low stock</h2>
-        <p className="text-xs text-slate-500 mb-2">Pakistan medicines with official DRAP prices (MedInfoBase price observatory, snapshot 5 December 2026, {totalMeds.toLocaleString()} priced packs) plus the AMC curated list. Prices are per pack as listed — always check the MRP on the pack. All imported medicines start at stock 0; Admin updates quantities in Admin. Formula = generic composition. Source: DRAP via MedInfoBase (medinfobase.com) — free for non-commercial use with attribution.</p>
+        <p className="text-xs text-slate-500 mb-2">Pakistan medicines with official DRAP prices (MedInfoBase price observatory, snapshot 5 December 2026, {totalMeds.toLocaleString()} priced packs) plus the AMC curated list. Prices are per pack as listed — please always check the MRP printed on the pack. All imported medicines start at stock 0; the admin updates quantities in Admin. Formula means the generic composition. Source: DRAP via MedInfoBase (medinfobase.com) — free for non-commercial use, with attribution.</p>
         <form className="flex gap-2 mb-3">
           <input name="q" defaultValue={q} placeholder="Search brand, formula or company…" className="flex-1 border rounded p-2" />
           <button className="bg-amc-navy text-white px-4 rounded font-bold">Search</button>

@@ -16,10 +16,10 @@ export default async function Appointments({
   });
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold text-amc-navy">Appointments - Online Booking</h1>
-      <p className="text-sm text-slate-600">Patients can book from here. Reception can also book for them. One doctor, one time slot - double booking is blocked.</p>
-      {searchParams.booked && <div className="bg-emerald-100 text-emerald-900 p-3 rounded font-bold">Appointment booked. Please come on time and bring your CNIC.</div>}
-      {searchParams.error === "slot-taken" && <div className="bg-red-100 text-red-900 p-3 rounded font-bold">That time slot is already booked for this doctor. Please pick another time.</div>}
+      <h1 className="text-2xl font-extrabold text-amc-navy">Book an Appointment</h1>
+      <p className="text-sm text-slate-600">Choose your doctor, pick a date and time, and your appointment is set. Each doctor sees one patient per time slot, so the time you choose is reserved for you.</p>
+      {searchParams.booked && <div className="bg-emerald-100 text-emerald-900 p-3 rounded font-bold">Your appointment is booked. Please arrive on time and bring your CNIC.</div>}
+      {searchParams.error === "slot-taken" && <div className="bg-red-100 text-red-900 p-3 rounded font-bold">That time is already taken for this doctor. Please choose another time.</div>}
 
       <form action="/api/appointments/book" method="post" className="bg-white rounded-xl p-4 shadow space-y-2 max-w-xl">
         <h2 className="font-bold">Book an appointment</h2>
@@ -42,9 +42,9 @@ export default async function Appointments({
       </form>
 
       <div className="bg-white rounded-xl p-4 shadow">
-        <h2 className="font-bold mb-2">All appointments</h2>
+        <h2 className="font-bold mb-2">Upcoming appointments</h2>
         {list.length === 0 ? (
-          <p className="text-sm text-slate-500">No appointments yet.</p>
+          <p className="text-sm text-slate-500">No appointments booked yet.</p>
         ) : (
           <table className="w-full text-sm">
             <thead><tr className="text-left border-b"><th className="py-1">Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th><th></th></tr></thead>

@@ -24,7 +24,7 @@ export default function StaffLoginPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
-        setError(data.error || "Incorrect username or password. Please try again or contact Admin.");
+        setError(data.error || "Incorrect username or password. Please try again, or speak to the admin.");
         setBusy(false);
         return;
       }
@@ -44,8 +44,7 @@ export default function StaffLoginPage() {
           </span>
           <h1 className="text-2xl font-extrabold text-amc-navy">Staff Login</h1>
           <p className="text-sm text-slate-600">
-            Sign in with your staff username and password to access your portal.
-            Your credentials are set by Admin. If you cannot sign in, please contact Admin.
+            Welcome back. Sign in with the username and password given to you by the clinic admin to open your staff portal. If you have trouble signing in, please speak to the admin.
           </p>
         </div>
         {error && (

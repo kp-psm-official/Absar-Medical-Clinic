@@ -72,7 +72,7 @@ export default async function HomePage() {
               Committed to providing quality healthcare to all our patients 24/7
             </p>
             <p className="text-slate-600 text-base md:text-lg">
-              Reception, doctor, laboratory, pharmacy and billing in one visit, with one clear A4 receipt and a printed lab report.
+              Everything you need in one visit — reception, doctor, laboratory, pharmacy and billing — with one clear A4 receipt and a printed lab report.
             </p>
             <p className="text-sm text-slate-600">Open: {timings} &middot; Phone: {phone}</p>
             <div className="flex flex-wrap gap-3">
@@ -110,22 +110,22 @@ export default async function HomePage() {
               </div>
               <div className="space-y-4">
                 <p className={eyebrow}>About Us</p>
-                <h2 className={heading}>A small clinic in Mardan, with complete care under one roof.</h2>
-                <p className="text-slate-600">At AMC, you are registered at Reception, checked by a doctor, tested in our laboratory if needed, billed clearly at Reception, and given your medicines at the Pharmacy — all in one visit.</p>
-                <p className="text-slate-600">Our doctors explain your illness and your medicine in simple words, and our staff keep your record so your next visit is quicker.</p>
+                <h2 className={heading}>Complete care under one roof, in the heart of Rustam, Mardan.</h2>
+                <p className="text-slate-600">At AMC, your visit is simple. Reception registers you, the doctor examines you, the laboratory runs your tests if needed, Reception prepares one clear bill, and the Pharmacy hands you your medicines — all in one visit.</p>
+                <p className="text-slate-600">Our doctors explain your illness and your medicines in plain, simple words, and our staff keep your record safe, so your next visit is quicker.</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-[#EAF6F1] rounded-xl p-3 hover:shadow-md transition">
                     <svg className="w-6 h-6 text-amc-dark mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 5v14M5 12h14" strokeLinecap="round" /></svg>
-                    <h3 className="font-bold text-amc-navy">Emergency Help</h3><p className="text-sm text-slate-600">Emergency care is available. Call the clinic first if you can.</p></div>
+                    <h3 className="font-bold text-amc-navy">Emergency Help</h3><p className="text-sm text-slate-600">Emergency care is available around the clock. If you can, please call the clinic first so we are ready for you.</p></div>
                   <div className="bg-[#EAF6F1] rounded-xl p-3 hover:shadow-md transition">
                     <svg className="w-6 h-6 text-amc-dark mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9C.9 8.9 2.5 5.5 5.7 5.5c2 0 3.6 1.1 4.3 2.6.5-1.5 2.3-2.6 4.3-2.6 3.2 0 4.8 3.4 3.2 6.5-2.5 4.5-9.5 9-9.5 9z" strokeLinejoin="round" /></svg>
-                    <h3 className="font-bold text-amc-navy">Qualified Doctors</h3><p className="text-sm text-slate-600">Experienced doctors in general medicine, child care, heart care and women&apos;s health.</p></div>
+                    <h3 className="font-bold text-amc-navy">Qualified Doctors</h3><p className="text-sm text-slate-600">Experienced doctors in general medicine, child care, heart care and women&apos;s health — doctors who listen first.</p></div>
                   <div className="bg-[#EAF6F1] rounded-xl p-3 hover:shadow-md transition">
                     <svg className="w-6 h-6 text-amc-dark mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6" strokeLinecap="round" /></svg>
-                    <h3 className="font-bold text-amc-navy">Best Healthcare Professionals</h3><p className="text-sm text-slate-600">Reception, laboratory and pharmacy staff who work together for every patient.</p></div>
+                    <h3 className="font-bold text-amc-navy">Best Healthcare Professionals</h3><p className="text-sm text-slate-600">A caring team — reception, laboratory and pharmacy staff who work together for every patient.</p></div>
                   <div className="bg-[#EAF6F1] rounded-xl p-3 hover:shadow-md transition">
                     <svg className="w-6 h-6 text-amc-dark mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13z" strokeLinejoin="round" /><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" strokeLinejoin="round" /></svg>
-                    <h3 className="font-bold text-amc-navy">Medical Treatment</h3><p className="text-sm text-slate-600">Checkups, prescriptions, lab tests and medicines — with a printed receipt for everything.</p></div>
+                    <h3 className="font-bold text-amc-navy">Medical Treatment</h3><p className="text-sm text-slate-600">Checkups, prescriptions, lab tests and medicines — with a printed receipt for everything, so you always know what you paid for.</p></div>
                 </div>
                 <Link href="/appointments" className="inline-block bg-amc-green text-white px-5 py-2.5 rounded-lg font-bold hover:bg-amc-dark transition">Read More &rarr;</Link>
               </div>
@@ -140,7 +140,7 @@ export default async function HomePage() {
           <Reveal>
             <h2 className="font-display text-2xl font-bold mb-2">Working Hours</h2>
             <p className="text-white/80 text-sm mb-4">Make an appointment</p>
-            <p className="text-white/90">Emergency care is available. For booking, please reach us at {phone}.</p>
+            <p className="text-white/90">If you need urgent care, we are here. To book an appointment, please call us at {phone}.</p>
             <Link href="/appointments" className="inline-block mt-4 bg-amc-green text-white px-5 py-2.5 rounded-lg font-bold hover:bg-emerald-500 transition">Appointment &rarr;</Link>
           </Reveal>
           <Reveal>
@@ -259,7 +259,7 @@ export default async function HomePage() {
             <div className="text-center space-y-2 mb-6">
               <p className={eyebrow}>Our Services</p>
               <h2 className={heading}>Comprehensive services at AMC</h2>
-              <p className="text-slate-600 max-w-2xl mx-auto">Checkups, tests and medicines, with modern care and clear prices.</p>
+              <p className="text-slate-600 max-w-2xl mx-auto">Checkups, tests and medicines — modern care at prices you can see before you pay.</p>
               <Link href="/appointments" className="inline-block text-amc-dark font-bold hover:underline">All Services &rarr;</Link>
             </div>
           </Reveal>
@@ -285,7 +285,7 @@ export default async function HomePage() {
             <div className="bg-white rounded-2xl p-5 shadow">
               <p className={eyebrow}>Patient Information</p>
               <h2 className={`${heading} mt-1 mb-2`}>How a visit works</h2>
-              <p className="text-sm text-slate-600">1. Reception registers you &nbsp;→&nbsp; 2. Doctor checks you and prescribes medicine / tests &nbsp;→&nbsp; 3. Laboratory does your tests &nbsp;→&nbsp; 4. Reception makes your bill and prints an A4 receipt &nbsp;→&nbsp; 5. Pharmacy gives you your medicines. You can also come straight to the Laboratory or Pharmacy without a doctor — just give your name and phone at the counter.</p>
+              <p className="text-sm text-slate-600">1. Reception registers you. 2. The doctor examines you and prescribes medicines or tests. 3. The laboratory runs your tests. 4. Reception prepares your bill and prints your A4 receipt. 5. The Pharmacy gives you your medicines. You can also come directly to the Laboratory or the Pharmacy without seeing a doctor first — just give your name and phone number at the counter.</p>
             </div>
           </Reveal>
           <Reveal>
@@ -311,7 +311,7 @@ export default async function HomePage() {
               <div className="space-y-4">
                 <p className={eyebrow}>AMC Patient App</p>
                 <h2 className={heading}>Your health, your way.</h2>
-                <p className="text-slate-600">Book appointments, see your visit record, and get updates on the go — from the AMC patient app.</p>
+                <p className="text-slate-600">Book an appointment, see your visit record, and stay updated — all from the AMC patient app.</p>
                 <div className="space-y-3">
                   <div className="bg-white rounded-xl p-4 shadow flex items-center gap-3">
                     <svg className="w-6 h-6 text-amc-navy shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm6 15.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zM7 5h10v11H7V5z" /></svg>
@@ -358,7 +358,7 @@ export default async function HomePage() {
             </div>
             <div className="bg-[#F4F8F6] rounded-2xl p-5">
               <h3 className="font-bold text-amc-navy text-lg">Medicines on the spot</h3>
-              <p className="text-sm text-slate-600 mt-1">Your prescribed medicines dispensed at the clinic pharmacy after billing — or bought directly at the counter, with or without a doctor.</p>
+              <p className="text-sm text-slate-600 mt-1">Your prescribed medicines are dispensed at the clinic pharmacy after billing — or bought directly at the counter, with or without a doctor.</p>
             </div>
           </div>
         </div>
@@ -371,7 +371,7 @@ export default async function HomePage() {
             <div className="text-center space-y-2 mb-6">
               <p className={eyebrow}>Latest News</p>
               <h2 className={heading}>Latest news &amp; articles</h2>
-              <p className="text-slate-600">Simple health advice from the AMC team.</p>
+              <p className="text-slate-600">Clear, simple health advice from the AMC team — written for you and your family.</p>
             </div>
           </Reveal>
           <div className="grid md:grid-cols-3 gap-4">
@@ -396,7 +396,7 @@ export default async function HomePage() {
           <Reveal>
             <p className={eyebrow}>Careers</p>
             <h2 className={heading}>Join the AMC team</h2>
-            <p className="text-slate-600 max-w-2xl mx-auto">If you are a doctor, nurse, lab technician or pharmacist who wants to serve patients in Mardan, send your CV through the contact form below or visit the clinic.</p>
+            <p className="text-slate-600 max-w-2xl mx-auto">If you are a doctor, nurse, lab technician or pharmacist who wants to care for patients in Mardan, please send your CV through the contact form below, or visit the clinic in person.</p>
             <Link href="/#about" className="inline-block bg-amc-green text-white px-5 py-2.5 rounded-lg font-bold hover:bg-amc-dark transition">Contact Us</Link>
           </Reveal>
         </div>

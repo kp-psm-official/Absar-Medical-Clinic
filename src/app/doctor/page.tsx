@@ -22,8 +22,8 @@ export default async function DoctorPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold text-amc-navy">Doctor</h1>
-      <p className="text-sm text-slate-600">Type a medicine name or formula to prescribe it — the price and pack are shown as you pick. Prescribe a whole box/pack, or a number of loose tablets — the bill calculates box price for a box, and pack price ÷ tablets per pack for loose tablets. Main doctors can prescribe any medicine and order any test. Other doctors see only their own speciality&apos;s medicines and tests.</p>
-      {visits.length === 0 && <div className="bg-white rounded-xl p-4 shadow">No patients waiting for the doctor. Start a visit in Reception.</div>}
+      <p className="text-sm text-slate-600">Search for a medicine by name or formula to prescribe it — the price and pack are shown as you choose. Prescribe a whole box or pack, or a number of loose tablets: the bill charges the box price for a box, and the pack price divided by tablets per pack for loose tablets. Main doctors can prescribe any medicine and order any test. Other doctors see only the medicines and tests of their own speciality.</p>
+      {visits.length === 0 && <div className="bg-white rounded-xl p-4 shadow">No patients are waiting to see the doctor right now. Please start a visit at Reception.</div>}
       {visits.map((v) => {
         const cats = SPECIALITY_CATEGORIES[v.doctor.department] || [];
         const labCats = SPECIALITY_LAB_CATEGORIES[v.doctor.department] || [];
@@ -73,7 +73,7 @@ export default async function DoctorPage() {
               <div className="flex flex-wrap gap-3 mt-1">
                 {relatedTests.map((t) => (<label key={t.id} className="text-sm border rounded px-2 py-1 bg-emerald-50"><input type="checkbox" name="labTestId" value={t.id} /> {t.name} - {pkr(t.price)}</label>))}
               </div>
-              {relatedTests.length === 0 && <p className="text-sm text-slate-500 mt-1">No tests for this speciality yet. Admin can add tests in the Admin portal.</p>}
+              {relatedTests.length === 0 && <p className="text-sm text-slate-500 mt-1">No tests have been added for this speciality yet. The admin can add them in the Admin portal.</p>}
               {!isMain && otherTests.length > 0 && (
                 <p className="text-xs text-slate-500 mt-2">Only your speciality&apos;s tests are shown here. Main doctors can order any test.</p>
               )}

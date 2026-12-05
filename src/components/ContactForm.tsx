@@ -21,7 +21,7 @@ export default function ContactForm() {
       <button type="submit" className="w-full bg-amc-green text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-amc-dark transition">
         Send Message
       </button>
-      {sent && <p className="text-xs text-emerald-300">Thank you. Your message has been noted. Please also call the clinic if it is urgent.</p>}
+      {sent && <p className="text-xs text-emerald-300">Thank you — your message has been noted. Please also call the clinic if it is urgent.</p>}
     </form>
   );
 }
