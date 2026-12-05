@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" role="img" aria-labelledby="title desc">
+<title id="title">Absar Medical Clinic</title><desc id="desc">AMC healthcare logo with medical cross and caring human symbol.</desc>
+
+<defs>
+  <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#18B66A"/>
+    <stop offset="1" stop-color="#087B59"/>
+  </linearGradient>
+  <linearGradient id="navy" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#123B57"/>
+    <stop offset="1" stop-color="#087B59"/>
+  </linearGradient>
+</defs>
+
+<g transform="translate(24 45) scale(1.02)">
+<g>
+  <path d="M100 14c-8 0-14 6-14 14v24H62c-8 0-14 6-14 14v30c0 8 6 14 14 14h24v24c0 8 6 14 14 14h30c8 0 14-6 14-14v-24h24c8 0 14-6 14-14V66c0-8-6-14-14-14h-24V28c0-8-6-14-14-14z" fill="url(#green)"/>
+  <circle cx="115" cy="68" r="10" fill="#fff"/>
+  <path d="M78 92c15 2 28 11 37 26 9-15 22-24 37-26-13 10-22 23-27 40l-10 20-10-20c-5-17-14-30-27-40z" fill="#fff"/>
+  <path d="M42 166c28-14 58-16 88-8 22 6 42 6 61-2" fill="none" stroke="#18A66B" stroke-width="7" stroke-linecap="round"/>
+</g>
+</g>
+<text x="270" y="137" font-family="Arial, Helvetica, sans-serif" font-size="76" font-weight="800" letter-spacing="2" fill="#123B57">ABSAR</text>
+<text x="270" y="207" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="700" letter-spacing="3" fill="#087B59">MEDICAL CLINIC</text>
+<path d="M270 230H925" stroke="#D8E7E1" stroke-width="3"/>
+<text x="272" y="270" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="500" letter-spacing="2" fill="#55716B">YOUR HEALTH, OUR PRIORITY</text>
+</svg>

@@ -1,0 +1,131 @@
+// ABSAR MEDICAL CLINIC (AMC) - Prisma schema
+// Localhost: SQLite (DATABASE_URL="file:./dev.db")
+// Vercel / production: change provider to "postgresql" and set a Postgres
+// DATABASE_URL (Neon / Supabase free tier), then run: npx prisma db push
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Doctor {
+  id           Int           @id @default(autoincrement())
+  name         String
+  department   String
+  fee          Int // consultation fee in PKR
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  visits       Visit[]
+  appointments Appointment[]
+}
+
+model Patient {
+  id         Int      @id @default(autoincrement())
+  name       String
+  fatherName String   @default("")
+  cnic       String   @default("")
+  phone      String
+  address    String   @default("")
+  age        Int      @default(0)
+  gender     String   @default("Male")
+  createdAt  DateTime @default(now())
+  visits     Visit[]
+}
+
+model Medicine {
+  id          Int      @id @default(autoincrement())
+  brandName   String
+  generic     String // formula / generic composition
+  strength    String   @default("")
+  category    String   @default("General")
+  dosageForm  String   @default("Tablet")
+  manufacturer String  @default("")
+  expiry      String   @default("")
+  stock       Int      @default(0)
+  lowStockAt  Int      @default(10)
+  price       Int // price in PKR (per unit / pack as listed)
+  createdAt   DateTime @default(now())
+  prescriptions PrescriptionItem[]
+}
+
+model LabTest {
+  id          Int      @id @default(autoincrement())
+  name        String
+  price       Int // price in PKR
+  normalRange String   @default("")
+  createdAt   DateTime @default(now())
+  orders      LabOrder[]
+}
+
+model Visit {
+  id              Int      @id @default(autoincrement())
+  patientId       Int
+  patient         Patient  @relation(fields: [patientId], references: [id])
+  doctorId        Int
+  doctor          Doctor   @relation(fields: [doctorId], references: [id])
+  status          String   @default("DOCTOR") // RECEPTION, DOCTOR, LAB, BILLING, PHARMACY, COMPLETED, CANCELLED
+  registrationFee Int      @default(200)
+  consultationFee Int      @default(500)
+  symptoms        String   @default("")
+  diagnosis       String   @default("")
+  bp              String   @default("")
+  hr              String   @default("")
+  temp            String   @default("")
+  spo2            String   @default("")
+  createdAt       DateTime @default(now())
+  prescriptions   PrescriptionItem[]
+  labOrders       LabOrder[]
+  bill            Bill?
+  appointmentId   Int?
+  appointment     Appointment? @relation(fields: [appointmentId], references: [id])
+}
+
+model PrescriptionItem {
+  id         Int      @id @default(autoincrement())
+  visitId    Int
+  visit      Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  medicineId Int
+  medicine   Medicine @relation(fields: [medicineId], references: [id])
+  qty        Int      @default(1)
+  price      Int // price in PKR at time of prescribing
+  dosage     String   @default("")
+  dispensed  Boolean  @default(false)
+}
+
+model LabOrder {
+  id        Int      @id @default(autoincrement())
+  visitId   Int
+  visit     Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  labTestId Int
+  labTest   LabTest  @relation(fields: [labTestId], references: [id])
+  price     Int // price in PKR at time of ordering
+  result    String   @default("")
+  status    String   @default("PENDING") // PENDING, COMPLETED
+}
+
+model Bill {
+  id            Int      @id @default(autoincrement())
+  visitId       Int      @unique
+  visit         Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  discount      Int      @default(0)
+  paymentMethod String   @default("Cash")
+  total         Int
+  paid          Boolean  @default(false)
+  createdAt     DateTime @default(now())
+}
+
+model Appointment {
+  id        Int      @id @default(autoincrement())
+  patientName String
+  phone     String
+  doctorId  Int
+  doctor    Doctor   @relation(fields: [doctorId], references: [id])
+  date      String // YYYY-MM-DD
+  time      String // e.g. 10:00
+  status    String   @default("SCHEDULED") // SCHEDULED, CHECKED_IN, CANCELLED
+  createdAt DateTime @default(now())
+  visits    Visit[]
+}

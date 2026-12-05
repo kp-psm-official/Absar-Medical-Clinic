@@ -1,0 +1,176 @@
+# ABSAR MEDICAL CLINIC (AMC) — Hospital Management System
+
+Free, fully manageable hospital management system for a small clinic in Pakistan.
+Built with Next.js 14 (App Router), TypeScript, Tailwind CSS and Prisma.
+
+![ABSAR MEDICAL CLINIC](public/logo.png)
+
+**Tagline:** YOUR HEALTH, OUR PRIORITY
+**Brand colours:** green `#18B66A` to `#087B59`, navy `#123B57`
+**Logo / favicon:** real files in `public/` — `logo.svg`, `logo.png`, `favicon.svg`, `favicon.png`, `favicon.ico`.
+To replace the logo later, replace those files in `public/` with the same names.
+Source zip from the clinic: `AMC_Medical_Clinic_Logo_and_Favicon`.
+
+## What it does — the exact clinic flow
+
+1. **Reception** — register a patient (name, father name, CNIC, phone, address, age, gender),
+   search an old patient, start a visit, select a doctor, registration fee.
+2. **Appointments (online)** — public booking page. Patient picks a doctor, date and time slot.
+   No double booking: one doctor, one slot.
+3. **Doctor** — queue of waiting patients, consultation form (symptoms, diagnosis,
+   vitals BP / heart rate / temperature / SpO2), prescribe medicines from the catalogue,
+   order lab tests.
+4. **Laboratory** — list of ordered tests, enter results, mark complete.
+   When all tests for a visit are complete, the visit moves to Billing automatically.
+5. **Billing at Reception** — one bill per visit: registration fee + consultation fee
+   + lab charges + medicine prices, minus discount, payment by Cash / JazzCash /
+   EasyPaisa / Card. Total is auto-calculated.
+   **Printable receipt** (thermal 80mm and A4, browser print) showing ABSAR MEDICAL
+   CLINIC, the logo, patient, visit, doctor, date/time, every fee and every medicine
+   with qty and amount, total, and payment method.
+6. **Pharmacy** — after payment, dispense medicines. Stock deducts automatically.
+   Low-stock warning when stock is 10 or less.
+   Medicine catalogue fields: brand name, generic formula / composition, strength,
+   category, dosage form, manufacturer, expiry date, stock, price in PKR.
+7. **Setup (Admin)** — manage doctors (name, department, consultation fee in PKR),
+   lab tests (name, price in PKR, normal range), medicines.
+8. **Dashboard** — counts by stage (Doctor, Lab, Billing, Pharmacy, Completed),
+   today's revenue, today's appointments, low-stock list, recent visits.
+
+## Ideas used
+
+- **ICTHospital workflow:** register patient, book them in, prescribe, order lab tests,
+  dispense, bill, read reports — end-to-end visit flow.
+- **HMTP architecture:** Next.js frontend, role-based dashboards for admin, doctor,
+  patient, nurse, lab technician and pharmacist, pharmacy medicines / prescriptions /
+  dispensing / stock, lab tests / results, billing invoices / payments.
+
+## Demo login (no real auth yet — for local testing only)
+
+There is no password in this version. Pick a demo role in the header:
+**Reception, Doctor, Lab, Pharmacy, Admin.**
+All pages are reachable for testing. Add real authentication before putting real
+patient data on the public internet.
+
+## Run on localhost (free, no paid service needed)
+
+Requirements: Node.js 18 or newer, npm.
+
+```bash
+git clone https://github.com/<your-github-user>/Absar-Medical-Clinic.git
+cd Absar-Medical-Clinic
+cp .env.example .env
+npm install
+npm run db:setup
+npm run dev
+```
+
+Open: **http://localhost:3000**
+
+`npm run db:setup` runs `prisma db push` (creates `prisma/dev.db`, SQLite)
+and seeds sample data:
+
+### If `prisma generate` fails with ECONNRESET (network / proxy)
+
+On some networks Node cannot download the Prisma engines, while `curl`
+can. The engines are for Prisma 5.22.0, commit
+`605197351a3c8bdd595af2d2a9bc3025bca48ea2`, platform
+`debian-openssl-3.0.x`. Download them with `curl`, then tell Prisma
+to use the local files instead of downloading:
+
+```bash
+# 1. Download the library engine (note the underscore name)
+curl -fL -o /tmp/libquery_engine.so.node.gz \
+  "https://binaries.prisma.sh/all_commits/605197351a3c8bdd595af2d2a9bc3025bca48ea2/debian-openssl-3.0.x/libquery_engine.so.node.gz"
+# 2. Also download query-engine.gz, schema-engine.gz and prisma-fmt.gz
+#    from the same base URL, gunzip each one.
+# 3. Place the four files in node_modules/@prisma/engines/ as:
+#    libquery_engine-debian-openssl-3.0.x.so.node
+#    query-engine-debian-openssl-3.0.x
+#    schema-engine-debian-openssl-3.0.x
+#    prisma-fmt-debian-openssl-3.0.x
+# 4. Run every Prisma / Next command with these variables set:
+export PRISMA_QUERY_ENGINE_LIBRARY="$PWD/node_modules/@prisma/engines/libquery_engine-debian-openssl-3.0.x.so.node"
+export PRISMA_SCHEMA_ENGINE_BINARY="$PWD/node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x"
+export PRISMA_QUERY_ENGINE_BINARY="$PWD/node_modules/@prisma/engines/query-engine-debian-openssl-3.0.x"
+export PRISMA_FMT_BINARY="$PWD/node_modules/@prisma/engines/prisma-fmt-debian-openssl-3.0.x"
+npm run db:setup
+npm run build
+npm run dev
+```
+
+This workaround was verified on 2026-12-05: with those variables set,
+`prisma generate`, `db:setup`, `build` and `dev` all succeed.
+- 4 doctors, 8 lab tests
+- 12 common Pakistan medicines — **SAMPLE data, clearly marked sample.**
+  Prices are sample PKR prices only. Edit them in Setup / Pharmacy to match
+  your real Pakistan price list before real use.
+
+Test the full flow locally:
+1. Setup — check doctors, lab tests, medicines are there.
+2. Reception — register a test patient, start a visit.
+3. Doctor — fill symptoms/diagnosis, prescribe Panadol x 1, order CBC, Save.
+4. Laboratory — enter a result, e.g. `Hb 13.2 g/dL - normal`, Save.
+5. Billing — check the bill, add discount if any, Make bill & print receipt, Print.
+6. Billing receipt page — Take payment.
+7. Pharmacy — Dispense medicines, visit becomes Completed. Check stock went down.
+8. Dashboard — Completed count goes up, today's revenue updates.
+
+## Deploy on Vercel (free Hobby tier)
+
+Vercel Hobby is free for personal / non-commercial use only, 2 GB memory and
+1 vCPU per function. For a real paid clinic, use localhost in the clinic or
+a paid plan — see the Vercel fair-use rules before commercial use.
+
+Vercel has no database of its own, so use a free Postgres database
+(Neon or Supabase free tier):
+
+1. Create a free Postgres database in Neon or Supabase, copy its connection string.
+2. In Vercel, import this repo from GitHub.
+3. Set the environment variable:
+   `DATABASE_URL=postgresql://user:password@host:5432/dbname?sslmode=require`
+4. In `prisma/schema.prisma`, change the datasource provider:
+   `provider = "postgresql"` (it is `sqlite` for localhost).
+5. Deploy, then run once (Vercel dashboard or locally with the production DATABASE_URL):
+   ```bash
+   npx prisma db push
+   npm run db:seed
+   ```
+
+Backblaze B2 (optional, for files): the app does not need file storage to run.
+If you later add report / X-ray uploads, store them in Backblaze B2 — first
+10 GB free, S3-compatible — and keep patient records in Postgres.
+
+## Project structure
+
+```
+Absar-Medical-Clinic/
+  public/               logo.svg, logo.png, favicon.svg, favicon.png, favicon.ico
+  prisma/
+    schema.prisma       Doctor, Patient, Medicine, LabTest, Visit, PrescriptionItem, LabOrder, Bill, Appointment
+    seed.ts             4 doctors, 8 lab tests, 12 SAMPLE Pakistan medicines
+  src/
+    app/
+      page.tsx          Dashboard
+      reception/        Register patient, search, start visit
+      appointments/     Online booking, no double booking
+      doctor/           Consultation, prescribe, order lab tests
+      lab/              Enter lab results
+      billing/          Make bill, printable receipt, take payment
+      pharmacy/         Dispense, stock, medicine catalogue
+      setup/            Doctors, lab tests, medicines
+    lib/
+      actions.ts        All server actions (register, visit, book, consult, lab, bill, pay, dispense)
+      prisma.ts         Prisma client
+      utils.ts          PKR formatting, time slots, payment methods
+    components/
+      RoleSwitcher.tsx  Demo role picker
+      PrintButton.tsx   Browser print for the receipt
+```
+
+## Licence
+
+Free to use and change for ABSAR MEDICAL CLINIC. The ideas come from the
+open-source ICTHospital (GPL-3.0) and HMTP projects; this code is a new,
+separate implementation written for this clinic — check those licences if
+you copy their code directly.
