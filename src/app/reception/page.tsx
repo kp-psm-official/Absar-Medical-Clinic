@@ -1,17 +1,18 @@
 import { prisma } from "@/lib/prisma";
 import { registerPatient, startVisit } from "@/lib/actions";
+import PatientRegisterForm from "@/components/PatientRegisterForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function Reception({
   searchParams,
 }: {
-  searchParams: { q?: string; patient?: string };
+  searchParams: { q?: string; patient?: string; duplicate?: string };
 }) {
   const q = searchParams.q || "";
   const patients = await prisma.patient.findMany({
     where: q
-      ? { OR: [{ name: { contains: q } }, { phone: { contains: q } }, { cnic: { contains: q } }] }
+      ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { fatherName: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }, { cnic: { contains: q } }, { address: { contains: q, mode: "insensitive" } }] }
       : undefined,
     orderBy: { createdAt: "desc" },
     take: 20,
@@ -30,29 +31,14 @@ export default async function Reception({
       <h1 className="text-2xl font-extrabold text-amc-navy">Reception</h1>
       <p className="text-sm text-slate-600">Register a patient, search an old patient, then start a visit. A returning patient is never registered twice.</p>
 
+      {searchParams.duplicate && <div className="bg-amber-100 text-amber-900 p-3 rounded font-bold">A patient with that CNIC or phone already exists — please use the existing patient below instead of registering again.</div>}
       <div className="grid md:grid-cols-2 gap-4">
-        <form action={registerPatient} className="bg-white rounded-xl p-4 shadow space-y-2">
-          <h2 className="font-bold">1. Register new patient</h2>
-          <input name="name" required placeholder="Full name *" className="w-full border rounded p-2" />
-          <input name="fatherName" placeholder="Father name" className="w-full border rounded p-2" />
-          <div className="grid grid-cols-2 gap-2">
-            <input name="cnic" placeholder="CNIC e.g. 16101-1234567-1" className="border rounded p-2" />
-            <input name="phone" required placeholder="Phone * e.g. 0312-1234567" className="border rounded p-2" />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <input name="age" type="number" placeholder="Age" className="border rounded p-2" />
-            <select name="gender" className="border rounded p-2">
-              <option>Male</option><option>Female</option><option>Other</option>
-            </select>
-          </div>
-          <input name="address" placeholder="Address" className="w-full border rounded p-2" />
-          <button className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold w-full">Register patient</button>
-        </form>
+        <PatientRegisterForm action={registerPatient} />
 
         <div className="bg-white rounded-xl p-4 shadow space-y-2">
           <h2 className="font-bold">2. Search patient / start a visit</h2>
           <form className="flex gap-2">
-            <input name="q" defaultValue={q} placeholder="Search name, phone or CNIC" className="flex-1 border rounded p-2" />
+            <input name="q" defaultValue={q} placeholder="Search name, father name, phone, CNIC or address" className="flex-1 border rounded p-2" />
             <button className="bg-amc-navy text-white px-3 rounded font-bold">Search</button>
           </form>
           <form action={startVisit} className="space-y-2">

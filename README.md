@@ -11,6 +11,23 @@ Built with Next.js 14 (App Router), TypeScript, Tailwind CSS and Prisma.
 To replace the logo later, replace those files in `public/` with the same names.
 Source zip from the clinic: `AMC_Medical_Clinic_Logo_and_Favicon`.
 
+## What it does — v2 (Dec 2026)
+
+- **Professional home page** (`/`) — hospital hero photo, services, doctors and staff with photos and about text (Admin can change them), top navigation with **Staff Login** and **Book Appointment Online**. The staff dashboard moved to `/dashboard`.
+- **Staff Login** (`/staff-login`) — lists ALL staff grouped by role: Admin, Doctor, Receptionist, Lab, Pharmacist, Nurse, Other. Pick your name, enter your PIN (Admin sets PINs, default 1234 for seeded staff). The demo role picker in the header still works for testing.
+- **Admin portal** (`/admin`) — Admin can add / remove / edit anything: staff (including Reception + Billing access in the same portal), doctors (photo, about, qualification, consultation fee), lab tests, medicines and prices, and all fees (registration fee, clinic phone, address, timings).
+- **Doctor speciality logic** — each doctor has a speciality / department. The Doctor portal shows that doctor's related medicines and tests first, with a “show all” search for the rest. Doctors can advise a concession / discount for Reception.
+- **Prescribing by box or tablets** — prescribe a whole box/pack (pack price) or a number of loose tablets (pack price ÷ tablets per pack), with dosage and duration. The bill calculates correctly for both.
+- **Billing edit & recall** — recall any paid or unpaid receipt by bill number, patient name or phone. Admin / Doctor can edit a bill: remove a medicine or test the patient does not want, add a medicine, change the discount — the total recalculates, then reprint.
+- **Pharmacy catalogue** — curated common Pakistan medicines (about 90 in the seed, up from 12), with brand, generic formula, strength, pack size, tablets per pack, price PKR, stock, manufacturer and category. Prices are Dec 2026, checked against DRAP's PharmaPrice Index (July 2026) and Pakistan online pharmacy listings where available — see `prisma/catalogue.ts`. This is NOT literally every medicine in Pakistan, and non-essential prices are deregulated, so check the MRP on the pack. Admin can add, remove or edit any medicine or price.
+- **Lab catalogue** — comprehensive common lab tests (about 65 in the seed, up from 8), by category (Blood, Urine, Stool, Hormones, Cardiac, Imaging, Other), with PKR price and normal range. Admin can add, remove or edit tests.
+- **Direct lab & direct pharmacy** — Lab can do a test, and Pharmacy can sell medicines, without a doctor, by entering the patient's initial data (name, father name, CNIC, phone, age, gender). The sale is added to the patient's record with date and time and shows to all staff (Dashboard, Lab, Pharmacy).
+- **Separate printing** — Lab can print its own receipt / report and Pharmacy its own receipt, separately, for direct sales (`/direct/[id]`), and both are added to the patient record.
+- **Receipt** — A4 size, 0.3 inch margin, AMC logo, all fees and medicines, and a small QR code for verification.
+- **Register New Patient suggestions** — typing in any box (name, father name, CNIC, phone, address) suggests matching previous patients; picking one fills the form. A warning appears if a patient with the same CNIC or phone already exists, and the server will not register a duplicate CNIC/phone.
+- **Database indexes** — Prisma indexes on Patient (CNIC, phone, name, father name), Visit, PrescriptionItem, LabOrder, Bill, Appointment, DirectSale, Medicine, LabTest and Staff, for fast patient search, duplicate detection and visit/billing/lab/pharmacy lookups.
+- **Favicon** — `favicon.ico` is also in `src/app/favicon.ico` (and `icon.png`) so Next.js serves it as the app icon, and the layout links use `?v=2` to bust the old cached 404. If the tab still shows the old icon, hard-refresh (Ctrl+Shift+R) — the server returns HTTP 200 for `/favicon.ico` and `/favicon.png`.
+
 ## What it does — the exact clinic flow
 
 1. **Reception** — register a patient (name, father name, CNIC, phone, address, age, gender),

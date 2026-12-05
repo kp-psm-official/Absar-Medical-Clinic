@@ -1,72 +1,76 @@
 import { PrismaClient } from "@prisma/client";
+import { MEDICINES, LAB_TESTS } from "./catalogue";
 
 const prisma = new PrismaClient();
 
-// SAMPLE DATA - clearly marked sample. The clinic must edit / replace
-// medicine prices with its own Pakistan price list before real use.
-// Prices below are sample PKR prices only.
+// AMC seed v2 - idempotent. Never wipes clinic data.
+// - Doctors: created only if none exist; existing doctors get about/photo
+//   filled in only when those fields are empty.
+// - Medicines / lab tests: added by name when missing, never duplicated,
+//   never deleted, never re-priced (admin prices win).
+// - Staff + clinic settings: created only when missing.
 async function main() {
-  console.log("Seeding ABSAR MEDICAL CLINIC (AMC) - SAMPLE data...");
+  console.log("Seeding ABSAR MEDICAL CLINIC (AMC) v2...");
 
-  // Idempotent: only seed a fresh/empty database. Never wipe existing
-  // clinic data on redeploy (the Vercel build runs this script).
-  const existingDoctors = await prisma.doctor.count();
-  const existingMedicines = await prisma.medicine.count();
-  const existingLabTests = await prisma.labTest.count();
-  if (existingDoctors > 0 || existingMedicines > 0 || existingLabTests > 0) {
-    console.log(
-      `Seed skipped: database already has ${existingDoctors} doctors, ${existingLabTests} lab tests, ${existingMedicines} medicines.`
-    );
-    return;
+  const doctorData = [
+    { name: "Dr. Ahmed Khan", department: "General Medicine", fee: 500, qualification: "MBBS, FCPS (Medicine)", about: "Senior general physician with 15 years of experience in general medicine, fever, diabetes and stomach problems. Head of the clinic.", photoUrl: "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=400&q=80" },
+    { name: "Dr. Fatima Noor", department: "Pediatrics", fee: 600, qualification: "MBBS, DCH (Child Health)", about: "Child specialist. Cares for newborns, children and vaccination, fever, cough and growth problems.", photoUrl: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=400&q=80" },
+    { name: "Dr. Bilal Ahmed", department: "Cardiology", fee: 800, qualification: "MBBS, FCPS (Cardiology)", about: "Heart specialist. Blood pressure, chest pain, ECG and heart disease care.", photoUrl: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=400&q=80" },
+    { name: "Dr. Ayesha Siddiqui", department: "Gynecology", fee: 700, qualification: "MBBS, FCPS (Obs & Gynae)", about: "Women's health specialist. Pregnancy care, delivery advice and women's health problems.", photoUrl: "https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=400&q=80" },
+  ];
+  if ((await prisma.doctor.count()) === 0) {
+    await prisma.doctor.createMany({ data: doctorData });
+    console.log("Doctors:", doctorData.length);
+  } else {
+    for (const d of doctorData) {
+      const ex = await prisma.doctor.findFirst({ where: { name: d.name } });
+      if (ex && (!ex.about || !ex.photoUrl)) {
+        await prisma.doctor.update({ where: { id: ex.id }, data: { about: ex.about || d.about, photoUrl: ex.photoUrl || d.photoUrl, qualification: ex.qualification || d.qualification } });
+      }
+    }
+    console.log("Doctors already present, profiles topped up.");
   }
 
-  const doctors = await Promise.all([
-    prisma.doctor.create({ data: { name: "Dr. Ahmed Khan", department: "General Medicine", fee: 500 } }),
-    prisma.doctor.create({ data: { name: "Dr. Fatima Noor", department: "Pediatrics", fee: 600 } }),
-    prisma.doctor.create({ data: { name: "Dr. Bilal Ahmed", department: "Cardiology", fee: 800 } }),
-    prisma.doctor.create({ data: { name: "Dr. Ayesha Siddiqui", department: "Gynecology", fee: 700 } }),
-  ]);
-  console.log("Doctors:", doctors.length);
+  let addedTests = 0;
+  for (const t of LAB_TESTS) {
+    const ex = await prisma.labTest.findFirst({ where: { name: t.name } });
+    if (!ex) { await prisma.labTest.create({ data: t }); addedTests++; }
+  }
+  console.log("Lab tests added:", addedTests, "total in catalogue:", LAB_TESTS.length);
 
-  const labTests = [
-    { name: "CBC (Complete Blood Count)", price: 600, normalRange: "Hb 12-16 g/dL" },
-    { name: "Blood Sugar Fasting", price: 300, normalRange: "70-99 mg/dL" },
-    { name: "HbA1c", price: 1200, normalRange: "Below 5.7%" },
-    { name: "Lipid Profile", price: 1500, normalRange: "Cholesterol < 200 mg/dL" },
-    { name: "Liver Function Test (LFT)", price: 1200, normalRange: "As per lab report" },
-    { name: "Urine Complete Examination", price: 400, normalRange: "Normal" },
-    { name: "X-Ray Chest", price: 1000, normalRange: "Normal" },
-    { name: "ECG", price: 800, normalRange: "Normal sinus rhythm" },
+  let addedMeds = 0;
+  for (const m of MEDICINES) {
+    const ex = await prisma.medicine.findFirst({ where: { brandName: m.brandName, strength: m.strength } });
+    if (!ex) {
+      await prisma.medicine.create({ data: { brandName: m.brandName, generic: m.generic, strength: m.strength, category: m.category, dosageForm: m.dosageForm, manufacturer: m.manufacturer, expiry: "2027-06", stock: m.stock, price: m.price, packSize: m.packSize, tabletsPerPack: m.tabletsPerPack } });
+      addedMeds++;
+    }
+  }
+  console.log("Medicines added:", addedMeds, "total in catalogue:", MEDICINES.length);
+
+  const staffData = [
+    { name: "Clinic Admin", role: "ADMIN", pin: "1234", department: "Administration", about: "Clinic administrator. Can add, remove or edit anything, including all fees.", photoUrl: "", canReceptionBilling: true },
+    { name: "Receptionist", role: "RECEPTIONIST", pin: "1234", department: "Reception", about: "Reception staff. Registers patients and handles billing.", photoUrl: "", canReceptionBilling: true },
+    { name: "Lab Technician", role: "LAB", pin: "1234", department: "Laboratory", about: "Laboratory technician. Runs tests and enters results.", photoUrl: "", canReceptionBilling: false },
+    { name: "Pharmacist", role: "PHARMACIST", pin: "1234", department: "Pharmacy", about: "Pharmacist. Dispenses medicines and manages stock.", photoUrl: "", canReceptionBilling: false },
+    { name: "Staff Nurse", role: "NURSE", pin: "1234", department: "Nursing", about: "Staff nurse. Assists doctors and cares for patients.", photoUrl: "", canReceptionBilling: false },
   ];
-  await prisma.labTest.createMany({ data: labTests });
-  console.log("Lab tests:", labTests.length);
+  for (const s of staffData) {
+    const ex = await prisma.staff.findFirst({ where: { name: s.name, role: s.role } });
+    if (!ex) await prisma.staff.create({ data: s });
+  }
+  console.log("Staff accounts checked.");
 
-  // 12 common Pakistan medicines - SAMPLE prices in PKR, edit in Pharmacy / Setup.
-  const medicines = [
-    { brandName: "Panadol", generic: "Paracetamol", strength: "500mg", category: "Pain / Fever", dosageForm: "Tablet", manufacturer: "GSK", expiry: "2027-06", stock: 200, price: 50 },
-    { brandName: "Panadol Extra", generic: "Paracetamol + Caffeine", strength: "500mg / 65mg", category: "Pain / Fever", dosageForm: "Tablet", manufacturer: "GSK", expiry: "2027-06", stock: 150, price: 80 },
-    { brandName: "Augmentin", generic: "Amoxicillin + Clavulanic Acid", strength: "625mg", category: "Antibiotic", dosageForm: "Tablet", manufacturer: "GSK", expiry: "2026-12", stock: 60, price: 850 },
-    { brandName: "Zithromax", generic: "Azithromycin", strength: "500mg", category: "Antibiotic", dosageForm: "Tablet", manufacturer: "Pfizer", expiry: "2027-03", stock: 80, price: 650 },
-    { brandName: "Flagyl", generic: "Metronidazole", strength: "400mg", category: "Antibiotic", dosageForm: "Tablet", manufacturer: "Sanofi", expiry: "2027-01", stock: 120, price: 120 },
-    { brandName: "Risek", generic: "Omeprazole", strength: "20mg", category: "Acidity / Gastric", dosageForm: "Capsule", manufacturer: "Getz Pharma", expiry: "2027-05", stock: 100, price: 350 },
-    { brandName: "Arinac", generic: "Ibuprofen + Paracetamol", strength: "400mg / 325mg", category: "Pain / Fever", dosageForm: "Tablet", manufacturer: "Abbott", expiry: "2026-11", stock: 90, price: 180 },
-    { brandName: "Brufen", generic: "Ibuprofen", strength: "400mg", category: "Pain / Fever", dosageForm: "Tablet", manufacturer: "Abbott", expiry: "2027-02", stock: 110, price: 150 },
-    { brandName: "Glucophage", generic: "Metformin", strength: "500mg", category: "Diabetes", dosageForm: "Tablet", manufacturer: "Merck", expiry: "2027-04", stock: 70, price: 220 },
-    { brandName: "Concor", generic: "Bisoprolol", strength: "5mg", category: "Heart / BP", dosageForm: "Tablet", manufacturer: "Merck", expiry: "2027-08", stock: 50, price: 420 },
-    { brandName: "Ventolin Inhaler", generic: "Salbutamol", strength: "100mcg", category: "Asthma", dosageForm: "Inhaler", manufacturer: "GSK", expiry: "2026-10", stock: 30, price: 550 },
-    { brandName: "ORS Sachet", generic: "Oral Rehydration Salts", strength: "1 sachet", category: "Rehydration", dosageForm: "Sachet", manufacturer: "Generic", expiry: "2027-09", stock: 300, price: 40 },
+  const settings = [
+    { key: "registrationFee", value: "200" },
+    { key: "clinicPhone", value: "0312-1234567" },
+    { key: "clinicAddress", value: "Mardan, Khyber Pakhtunkhwa, Pakistan" },
+    { key: "clinicTimings", value: "9:00 AM - 6:00 PM, Monday to Saturday" },
   ];
-  await prisma.medicine.createMany({ data: medicines });
-  console.log("Medicines (SAMPLE):", medicines.length);
-
-  console.log("Seed done. Start with: npm run dev  ->  http://localhost:3000");
+  for (const s of settings) {
+    await prisma.clinicSetting.upsert({ where: { key: s.key }, update: {}, create: s });
+  }
+  console.log("Seed done.");
 }
 
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+main().catch((e) => { console.error(e); process.exit(1); }).finally(async () => { await prisma.$disconnect(); });

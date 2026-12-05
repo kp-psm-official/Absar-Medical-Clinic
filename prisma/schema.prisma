@@ -1,4 +1,4 @@
-// ABSAR MEDICAL CLINIC (AMC) - Prisma schema
+// ABSAR MEDICAL CLINIC (AMC) - Prisma schema v2
 // Production / Vercel: Postgres (Neon, free tier, region Singapore / sin1)
 // DATABASE_URL is set in Vercel by the Neon integration (amc-clinic-db).
 // The Vercel build runs prisma db push + the seed (see scripts/vercel-db-setup.mjs).
@@ -16,8 +16,11 @@ datasource db {
 model Doctor {
   id           Int           @id @default(autoincrement())
   name         String
-  department   String
+  department   String // speciality / department, e.g. General Medicine
   fee          Int // consultation fee in PKR
+  qualification String       @default("")
+  about        String        @default("")
+  photoUrl     String        @default("")
   active       Boolean       @default(true)
   createdAt    DateTime      @default(now())
   visits       Visit[]
@@ -35,31 +38,42 @@ model Patient {
   gender     String   @default("Male")
   createdAt  DateTime @default(now())
   visits     Visit[]
+  directSales DirectSale[]
 }
 
 model Medicine {
-  id          Int      @id @default(autoincrement())
-  brandName   String
-  generic     String // formula / generic composition
-  strength    String   @default("")
-  category    String   @default("General")
-  dosageForm  String   @default("Tablet")
-  manufacturer String  @default("")
-  expiry      String   @default("")
-  stock       Int      @default(0)
-  lowStockAt  Int      @default(10)
-  price       Int // price in PKR (per unit / pack as listed)
-  createdAt   DateTime @default(now())
+  id           Int      @id @default(autoincrement())
+  brandName    String
+  generic      String // formula / generic composition
+  strength     String   @default("")
+  category     String   @default("General")
+  dosageForm   String   @default("Tablet")
+  manufacturer String   @default("")
+  expiry       String   @default("")
+  stock        Int      @default(0)
+  lowStockAt   Int      @default(10)
+  price        Int // price in PKR per packSize as listed
+  packSize     String   @default("10 tablets")
+  tabletsPerPack Int    @default(10)
+  createdAt    DateTime @default(now())
   prescriptions PrescriptionItem[]
+
+  @@index([brandName])
+  @@index([category])
+  @@index([generic])
 }
 
 model LabTest {
   id          Int      @id @default(autoincrement())
   name        String
+  category    String   @default("Blood")
   price       Int // price in PKR
   normalRange String   @default("")
   createdAt   DateTime @default(now())
   orders      LabOrder[]
+
+  @@index([category])
+  @@index([name])
 }
 
 model Visit {
@@ -77,12 +91,19 @@ model Visit {
   hr              String   @default("")
   temp            String   @default("")
   spo2            String   @default("")
+  concessionAdvice Int     @default(0) // doctor-advised concession in PKR, for Reception to apply
+  concessionNote  String   @default("")
   createdAt       DateTime @default(now())
   prescriptions   PrescriptionItem[]
   labOrders       LabOrder[]
   bill            Bill?
   appointmentId   Int?
   appointment     Appointment? @relation(fields: [appointmentId], references: [id])
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model PrescriptionItem {
@@ -92,9 +113,14 @@ model PrescriptionItem {
   medicineId Int
   medicine   Medicine @relation(fields: [medicineId], references: [id])
   qty        Int      @default(1)
-  price      Int // price in PKR at time of prescribing
+  unit       String   @default("TABLET") // TABLET = loose tablets, BOX = whole box/pack
+  price      Int // unit price in PKR at time of prescribing (per tablet, or per box)
   dosage     String   @default("")
+  duration   String   @default("")
   dispensed  Boolean  @default(false)
+
+  @@index([visitId])
+  @@index([medicineId])
 }
 
 model LabOrder {
@@ -106,6 +132,10 @@ model LabOrder {
   price     Int // price in PKR at time of ordering
   result    String   @default("")
   status    String   @default("PENDING") // PENDING, COMPLETED
+
+  @@index([visitId])
+  @@index([labTestId])
+  @@index([status])
 }
 
 model Bill {
@@ -117,6 +147,9 @@ model Bill {
   total         Int
   paid          Boolean  @default(false)
   createdAt     DateTime @default(now())
+
+  @@index([paid])
+  @@index([createdAt])
 }
 
 model Appointment {
@@ -130,4 +163,55 @@ model Appointment {
   status    String   @default("SCHEDULED") // SCHEDULED, CHECKED_IN, CANCELLED
   createdAt DateTime @default(now())
   visits    Visit[]
+
+  @@index([doctorId])
+  @@index([date])
+  @@index([status])
+}
+
+// Staff accounts for the Staff Login portal. PINs are simple 4-digit
+// demo PINs stored in the database (admin can change them in Admin).
+// This is not a replacement for real authentication on a public site.
+model Staff {
+  id                 Int      @id @default(autoincrement())
+  name               String
+  role               String // ADMIN, DOCTOR, RECEPTIONIST, LAB, PHARMACIST, NURSE, OTHER
+  pin                String   @default("1234")
+  department         String   @default("")
+  photoUrl           String   @default("")
+  about              String   @default("")
+  phone              String   @default("")
+  canReceptionBilling Boolean @default(false) // admin can grant Billing+Reception in the same portal
+  active             Boolean  @default(true)
+  createdAt          DateTime @default(now())
+
+  @@index([role])
+  @@index([name])
+}
+
+// Simple key/value clinic settings managed by admin (fees etc).
+model ClinicSetting {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String @default("")
+}
+
+// Direct lab / pharmacy sale without a doctor referral.
+// items is JSON text: [{name, qty, unit, price, result?}]
+// Visible to all staff on the Dashboard / Lab / Pharmacy pages and
+// added to the patient's record with date and time.
+model DirectSale {
+  id            Int      @id @default(autoincrement())
+  patientId     Int
+  patient       Patient  @relation(fields: [patientId], references: [id])
+  kind          String   // LAB or PHARMACY
+  items         String   @default("[]")
+  total         Int      @default(0)
+  paid          Boolean  @default(false)
+  paymentMethod String   @default("Cash")
+  createdAt     DateTime @default(now())
+
+  @@index([patientId])
+  @@index([kind])
+  @@index([createdAt])
 }

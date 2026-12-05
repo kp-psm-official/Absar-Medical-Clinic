@@ -25,6 +25,16 @@ export const TIME_SLOTS = [
 
 export const PAYMENT_METHODS = ["Cash", "JazzCash", "EasyPaisa", "Card"];
 
+export const STAFF_ROLES = ["ADMIN", "DOCTOR", "RECEPTIONIST", "LAB", "PHARMACIST", "NURSE", "OTHER"];
+
+// QR code for a receipt (public QR generator, no key needed).
+export function qrUrl(text: string): string {
+  return "https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=" + encodeURIComponent(text);
+}
+export function receiptVerifyText(kind: string, id: number, total: number): string {
+  return `AMC Receipt ${kind}-${id} - Total Rs ${total} - ABSAR MEDICAL CLINIC - Verify at absar-medical-clinic.vercel.app`;
+}
+
 export const STAGES = [
   { key: "DOCTOR", label: "Doctor" },
   { key: "LAB", label: "Laboratory" },
