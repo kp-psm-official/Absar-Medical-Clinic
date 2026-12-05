@@ -1,13 +1,15 @@
 // ABSAR MEDICAL CLINIC (AMC) - Prisma schema
-// Localhost: SQLite (DATABASE_URL="file:./dev.db")
-// Vercel / production: change provider to "postgresql" and set a Postgres
-// DATABASE_URL (Neon / Supabase free tier), then run: npx prisma db push
+// Production / Vercel: Postgres (Neon, free tier, region Singapore / sin1)
+// DATABASE_URL is set in Vercel by the Neon integration (amc-clinic-db).
+// The Vercel build runs prisma db push + the seed (see scripts/vercel-db-setup.mjs).
+// Localhost: set DATABASE_URL to the same Neon Postgres URL in .env
+// (the old local SQLite dev.db is no longer used by the app).
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

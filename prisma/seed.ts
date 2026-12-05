@@ -8,15 +8,17 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Seeding ABSAR MEDICAL CLINIC (AMC) - SAMPLE data...");
 
-  await prisma.bill.deleteMany();
-  await prisma.labOrder.deleteMany();
-  await prisma.prescriptionItem.deleteMany();
-  await prisma.visit.deleteMany();
-  await prisma.appointment.deleteMany();
-  await prisma.patient.deleteMany();
-  await prisma.medicine.deleteMany();
-  await prisma.labTest.deleteMany();
-  await prisma.doctor.deleteMany();
+  // Idempotent: only seed a fresh/empty database. Never wipe existing
+  // clinic data on redeploy (the Vercel build runs this script).
+  const existingDoctors = await prisma.doctor.count();
+  const existingMedicines = await prisma.medicine.count();
+  const existingLabTests = await prisma.labTest.count();
+  if (existingDoctors > 0 || existingMedicines > 0 || existingLabTests > 0) {
+    console.log(
+      `Seed skipped: database already has ${existingDoctors} doctors, ${existingLabTests} lab tests, ${existingMedicines} medicines.`
+    );
+    return;
+  }
 
   const doctors = await Promise.all([
     prisma.doctor.create({ data: { name: "Dr. Ahmed Khan", department: "General Medicine", fee: 500 } }),

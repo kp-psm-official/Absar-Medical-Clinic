@@ -60,6 +60,7 @@ Requirements: Node.js 18 or newer, npm.
 git clone https://github.com/<your-github-user>/Absar-Medical-Clinic.git
 cd Absar-Medical-Clinic
 cp .env.example .env
+# put the Neon Postgres DATABASE_URL in .env (same one Vercel uses)
 npm install
 npm run db:setup
 npm run dev
@@ -67,8 +68,10 @@ npm run dev
 
 Open: **http://localhost:3000**
 
-`npm run db:setup` runs `prisma db push` (creates `prisma/dev.db`, SQLite)
-and seeds sample data:
+`npm run db:setup` runs `prisma db push` (creates the tables in Neon
+Postgres) and seeds sample data. The old local SQLite file
+`prisma/dev.db` is no longer used — the app now uses Postgres
+everywhere, so localhost and Vercel share the same database.
 
 ### If `prisma generate` fails with ECONNRESET (network / proxy)
 
@@ -122,20 +125,19 @@ Vercel Hobby is free for personal / non-commercial use only, 2 GB memory and
 1 vCPU per function. For a real paid clinic, use localhost in the clinic or
 a paid plan — see the Vercel fair-use rules before commercial use.
 
-Vercel has no database of its own, so use a free Postgres database
-(Neon or Supabase free tier):
+Vercel has no database of its own, so the app uses a free Neon Postgres
+database (region Singapore — nearest to Pakistan):
 
-1. Create a free Postgres database in Neon or Supabase, copy its connection string.
+1. In Vercel Storage, create a free Neon Postgres database and connect it
+   to this project. Vercel sets `DATABASE_URL` (and
+   `DATABASE_URL_UNPOOLED`) automatically for Production and Preview.
 2. In Vercel, import this repo from GitHub.
-3. Set the environment variable:
-   `DATABASE_URL=postgresql://user:password@host:5432/dbname?sslmode=require`
-4. In `prisma/schema.prisma`, change the datasource provider:
-   `provider = "postgresql"` (it is `sqlite` for localhost).
-5. Deploy, then run once (Vercel dashboard or locally with the production DATABASE_URL):
-   ```bash
-   npx prisma db push
-   npm run db:seed
-   ```
+3. Deploy. The build (`npm run build`) runs `prisma db push` to create
+   the tables and then the seed script — the seed only runs on a fresh,
+   empty database, so redeploys never wipe clinic data. No manual
+   `db push` / `db:seed` step is needed after the first deploy.
+4. `prisma/schema.prisma` already uses `provider = "postgresql"`.
+   Do not switch it back to `sqlite` — SQLite does not work on Vercel.
 
 Backblaze B2 (optional, for files): the app does not need file storage to run.
 If you later add report / X-ray uploads, store them in Backblaze B2 — first
