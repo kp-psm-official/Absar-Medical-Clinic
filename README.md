@@ -15,8 +15,8 @@ Source zip from the clinic: `AMC_Medical_Clinic_Logo_and_Favicon`.
 
 - **All workflow forms run through JSON API routes, not server actions** (`src/app/api/*`, logic in `src/lib/handlers.ts`, session checks in `src/lib/session.ts`). Server actions failed live on Vercel with HTTP 500 "Connection closed"; the same work through JSON routes (like `/api/login`, which already worked) does not. Every form posts to its route and follows the returned redirect. Staff routes require a signed-in staff session; admin routes require the ADMIN role; online booking is public.
 - **Professional home page** (`/`) — redesigned: Fraunces serif display type + Inter body, navy utility bar (phone, hours, address) above a polished sticky white header, premium hero with the AMC logo 3D rotation and the exact slogan "Welcome to ABSAR MEDICAL CLINIC - Rustam Mardan. Committed to providing quality healthcare to all our patients 24/7". No emoji, no invented numbers (every count shown comes from the database), no stock-photo faces presented as patients. Sections: About, Working Hours, Our Team (only when Admin adds doctors/staff with a photo), Departments, Services, Patient App, Why AMC, News, Careers. Doctors and staff come from the database with photos and about text (Admin can change them). The home page shows NO doctors or staff until Admin adds them with a photo.
-- **Staff Login** (`/staff-login`) — a professional login form: staff sign in with the username and password set for them by Admin in the Admin portal. Passwords are stored only as a scrypt hash. Staff portals (Dashboard, Reception, Doctor, Lab, Billing, Pharmacy, Admin, Setup) require a staff login. Admin sets each staff member's username and password in the Admin portal, and should change passwords after first use. Login is one fast database query.
-- **Admin portal** (`/admin`) — one clear "Add a staff member" form at the top: pick the type — Main Doctor (exactly 2, enforced; the option is disabled while both slots are taken), Doctor (other, with department / speciality), Reception staff, or Other Staff (Lab, Pharmacy, Nurse, etc.) — and only the fields for that type are shown. Doctors get name, department, qualification, fee, photo and about (they do not sign in). Staff get a username and password for Staff Login, plus department, photo and about. Below it, Admin can edit or remove any staff member or doctor, lab tests, medicines and prices, and all fees (registration fee, clinic phone, address, timings). A "Start clean" section deletes ALL patients and doctors (never medicines, lab tests or staff accounts) once testing is done.
+- **Staff Login** (`/staff-login`) — a professional login form: staff sign in with the username and password set for them by Admin in the Admin portal. Passwords are stored only as a scrypt hash. The login page has no header, no footer links and no other links — only the login form and the developer credit ("Developed by Syed Abdur Rahman", photo + WhatsApp link). Staff portals (Dashboard, Reception, Doctor, Lab, Billing, Pharmacy, Admin, Setup) require a staff login. Login is one fast database query. The only staff account after the 2026-12-05 reset is the admin account, username `admin`, password `admin@123` (Admin can change it in the Admin portal; the one-time reset in the seed, guarded by `staff_reset_admin_only_v1`, never runs again, so an Admin-changed password is never reset by a redeploy).
+- **Admin portal** (`/admin`) — ADMIN ONLY. Only the admin account can open it or the Setup page, and only Admin can add staff or manage the whole website: staff add/edit/remove, doctors, lab tests, medicines, prices, fees and homepage content. This is enforced in the middleware (role check on the `amc-staff` cookie), in the Admin/Setup pages (non-admin staff are redirected to the Dashboard), in the Dashboard (Admin links are hidden from non-admin staff), and in every admin API route (ADMIN role required). The last admin account cannot be deleted or demoted. One clear "Add a staff member" form at the top: pick the type — Main Doctor (exactly 2, enforced; the option is disabled while both slots are taken), Doctor (other, with department / speciality), Reception staff, or Other Staff (Lab, Pharmacy, Nurse, etc.) — and only the fields for that type are shown. Doctors get name, department, qualification, fee, photo and about (they do not sign in). Staff get a username and password for Staff Login, plus department, photo and about. Every staff member and doctor can have a photo uploaded from the PC: pick a photo in the add/edit form and it is uploaded to Backblaze B2 photo storage (only its link is saved in the database), and it shows on the staff list, the doctor page and the home page when Admin features them with a photo. Below it, Admin can edit or remove any staff member or doctor, lab tests, medicines and prices, and all fees (registration fee, clinic phone, address, timings). Admin can also change the homepage hospital photo from the Fees & Clinic Details form (setting `homepagePhotoUrl`): paste a new image link and save, or upload a photo from the PC with the photo uploader: pick a size (Wide 16:9, Standard 4:3, Square 1:1, Tall 3:4), drag the photo inside the live crop preview and zoom to frame it, then upload — the photo is cropped to the chosen size before saving (images only, max 2 MB, stored in Backblaze B2, only its link is saved in the database). Uploading a new photo replaces the old one — the old photo is deleted from B2 and no longer shows anywhere. The home page hero photo updates at once, no code change needed. A "Start clean" section deletes ALL patients and doctors (never medicines, lab tests or staff accounts) once testing is done.
 - **Main doctors (exactly 2)** — Admin marks/unmarks them in the Admin portal. A main doctor sees ALL medicines and ALL lab tests in the Doctor portal and can select any. All other doctors see ONLY the medicines and tests for their own field/speciality (the "show all" list is hidden from them). The limit of 2 is enforced when adding or editing a doctor.
 - **Doctor speciality logic** — each doctor has a speciality / department. Medicines are picked through a search box (the catalogue is too big for a list); the search is limited to the doctor's speciality unless they are a main doctor. Doctors can advise a concession / discount for Reception.
 - **Prescribing by box or tablets** — prescribe a whole box/pack (pack price) or a number of loose tablets (pack price ÷ tablets per pack), with dosage and duration. The bill calculates correctly for both.
@@ -164,9 +164,40 @@ database (region Singapore — nearest to Pakistan):
 4. `prisma/schema.prisma` already uses `provider = "postgresql"`.
    Do not switch it back to `sqlite` — SQLite does not work on Vercel.
 
-Backblaze B2 (optional, for files): the app does not need file storage to run.
-If you later add report / X-ray uploads, store them in Backblaze B2 — first
-10 GB free, S3-compatible — and keep patient records in Postgres.
+Backblaze B2 photo storage (free tier: first 10 GB storage free).
+All photos — the homepage hospital photo and every doctor and staff
+photo — are stored in a Backblaze B2 bucket, and only their public
+URL is saved in the database. The database never holds image data,
+so it stays light. Uploads are Admin-only, images only, max 2 MB.
+When a photo is replaced or its staff member / doctor is removed,
+the old photo is deleted from B2 too.
+
+Set it up (free, no code change needed):
+1. Create a free Backblaze account at backblaze.com, open B2 Cloud
+   Storage, and create a bucket (for example `amc-clinic-photos`)
+   with Files in Bucket set to Public, so photos can be shown on the
+   website.
+2. On the bucket page, note the S3 endpoint for its region, for
+   example `https://s3.us-west-004.backblazeb2.com`, and the friendly
+   URL, for example `https://f005.backblazeb2.com/file/amc-clinic-photos`.
+3. App Keys -> Add a New Application Key: give it access to that
+   bucket only, with read and write. Copy the key ID and the
+   application key right away — the application key is shown only
+   once.
+4. In Vercel, project absar-medical-clinic -> Settings -> Environment
+   Variables, add for Production and Preview:
+   `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_NAME`,
+   `B2_ENDPOINT`, `B2_PUBLIC_URL`. Then redeploy.
+5. If the homepage photo is still stored in the database (a data
+   URL), open the Admin portal -> Fees & Clinic Details and click
+   "Move current photo to B2 storage". After that, no photo data is
+   left in the database.
+Until the B2 keys are set, PC photo uploads show "not set up yet"
+and pasted photo links still work. The code for this is in
+`src/lib/b2.ts` (dependency-free S3-compatible upload/delete);
+the upload routes are `POST /api/admin/homepage-photo/upload`,
+`POST /api/admin/photos/upload` and
+`POST /api/admin/homepage-photo/migrate`.
 
 ## Project structure
 

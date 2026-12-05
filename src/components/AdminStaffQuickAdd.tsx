@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import StaffPhotoUploader from "@/components/StaffPhotoUploader";
 
 type QuickRole = "" | "RECEPTIONIST" | "LAB" | "PHARMACIST" | "OTHER";
 
@@ -71,7 +72,7 @@ export default function AdminStaffQuickAdd({ staffCount }: { staffCount: number 
             <input name="phone" placeholder="Phone" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
             <input name="username" required placeholder="Login username *" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
             <input name="password" type="password" required placeholder="Login password *" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
-            <input name="photoUrl" placeholder="Photo URL (optional)" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+            <StaffPhotoUploader name="photoUrl" kind="staff" />
             <input name="about" placeholder="About this staff member" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white sm:col-span-2" />
             {role === "RECEPTIONIST" ? (
               <input type="hidden" name="canReceptionBilling" value="on" />

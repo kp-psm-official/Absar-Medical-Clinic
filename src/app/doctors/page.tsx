@@ -3,6 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { pkr } from "@/lib/utils";
+import { b2DisplayUrl } from "@/lib/b2";
+import { getDepartmentStatus, getDepartmentStatuses, isBookable } from "@/lib/departments";
 
 export const dynamic = "force-dynamic";
 
@@ -13,15 +15,13 @@ export const metadata: Metadata = {
 };
 
 export default async function DoctorsPage() {
-  const [doctors, gynSetting] = await Promise.all([
+  const [doctors, settings] = await Promise.all([
     prisma.doctor.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
-    prisma.clinicSetting.findUnique({ where: { key: "gynecologyActive" } }),
+    prisma.clinicSetting.findMany(),
   ]);
 
-  const gynActive = gynSetting?.value === "1";
-  const availableDoctors = gynActive
-    ? doctors
-    : doctors.filter((d) => !d.department.toLowerCase().includes("gyne"));
+  const statuses = getDepartmentStatuses(settings);
+  const availableDoctors = doctors.filter((d) => isBookable(getDepartmentStatus(d.department, statuses)));
 
   return (
     <div className="space-y-10 py-4">
@@ -67,11 +67,11 @@ export default async function DoctorsPage() {
               </li>
               <li>
                 <span className="font-semibold text-amc-navy block">Recognition</span>
-                Best Doctor Award recipient (awarding organization pending formal documentation)
+                Best Doctor Award recipient (awarding organization pending formal verification)
               </li>
               <li>
                 <span className="font-semibold text-amc-navy block">Qualification</span>
-                Medical degree details (MBBS/MD) verified at clinic registration desk
+                Exact MBBS/MD registration details verified directly at the clinic
               </li>
             </ul>
           </div>
@@ -98,38 +98,42 @@ export default async function DoctorsPage() {
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {availableDoctors.map((d) => (
-              <div key={d.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
-                {d.photoUrl ? (
-                  <Image
-                    src={d.photoUrl}
-                    alt={d.name}
-                    width={400}
-                    height={260}
-                    className="w-full h-52 object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-36 bg-amc-light flex items-center justify-center font-display text-3xl font-bold text-amc-green">
-                    {d.name.replace(/^Dr\.?\s+/i, "").slice(0, 1)}
-                  </div>
-                )}
-                <div className="p-5 space-y-2 flex-1 flex flex-col">
-                  <h3 className="font-bold text-lg text-amc-navy">{d.name}</h3>
-                  <p className="text-sm font-semibold text-amc-green">{d.department}</p>
-                  {d.qualification && <p className="text-xs text-slate-500">{d.qualification}</p>}
-                  {d.about && <p className="text-sm text-slate-600 leading-relaxed flex-1">{d.about}</p>}
-                  <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-sm font-bold text-amc-navy">Fee: {pkr(d.fee)}</span>
-                    <Link
-                      href={`/appointments?doctorId=${d.id}`}
-                      className="text-sm font-bold text-amc-green hover:underline"
-                    >
-                      Book Slot &rarr;
-                    </Link>
+            {availableDoctors.map((d) => {
+              const photo = d.photoUrl ? b2DisplayUrl(d.photoUrl) : "";
+              return (
+                <div key={d.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+                  {photo ? (
+                    <Image
+                      src={photo}
+                      alt={d.name}
+                      width={400}
+                      height={260}
+                      className="w-full h-52 object-cover"
+                      unoptimized={photo.startsWith("/api/photo")}
+                    />
+                  ) : (
+                    <div className="w-full h-36 bg-amc-light flex items-center justify-center font-display text-3xl font-bold text-amc-green">
+                      {d.name.replace(/^Dr\.?\s+/i, "").slice(0, 1)}
+                    </div>
+                  )}
+                  <div className="p-5 space-y-2 flex-1 flex flex-col">
+                    <h3 className="font-bold text-lg text-amc-navy">{d.name}</h3>
+                    <p className="text-sm font-semibold text-amc-green">{d.department}</p>
+                    {d.qualification && <p className="text-xs text-slate-500">{d.qualification}</p>}
+                    {d.about && <p className="text-sm text-slate-600 leading-relaxed flex-1">{d.about}</p>}
+                    <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between">
+                      <span className="text-sm font-bold text-amc-navy">Fee: {pkr(d.fee)}</span>
+                      <Link
+                        href={`/appointments?doctorId=${d.id}`}
+                        className="text-sm font-bold text-amc-green hover:underline"
+                      >
+                        Book Slot &rarr;
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

@@ -47,9 +47,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const session = getStaffSession();
   const staffName = session?.name || "";
 
-  let phone = "0312-1234567";
+  // Verified clinic phone / address / timings from Admin settings.
+  let phone = "0315-8306278";
   let address = "Shereen Khan Chowk, Rustam, District Mardan, Khyber Pakhtunkhwa";
-  let timings = "Mon – Sat: 9:00 AM – 6:00 PM (Sun Closed)";
+  let timings = "9:00 AM \u2013 6:00 PM, Monday to Saturday";
 
   try {
     const settings = await prisma.clinicSetting.findMany();
@@ -58,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     address = get("clinicAddress", address);
     timings = get("clinicTimings", timings);
   } catch {
-    // Safe fallback if DB is unreachable during build
+    // Database unavailable: fall back to verified defaults.
   }
 
   return (

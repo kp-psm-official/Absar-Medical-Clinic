@@ -12,6 +12,7 @@ export default async function DashboardPage() {
   const session = getStaffSession();
   if (!session) redirect("/staff-login");
 
+  const isAdmin = session.role === "ADMIN";
   const today = todayStr();
 
   const [
@@ -97,7 +98,7 @@ export default async function DashboardPage() {
           <Link href="/reception" className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-amc-dark transition">
             + New Patient
           </Link>
-          {session.role === "ADMIN" && (
+          {isAdmin && (
             <Link href="/admin#add-staff" className="bg-amc-navy text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-amc-dark transition">
               Admin &amp; Add Staff
             </Link>
@@ -108,7 +109,6 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {/* Live Queue Stages */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {stages.map((s) => (
           <Link key={s.label} href={s.href} className={`${s.color} border rounded-xl p-4 shadow-sm hover:shadow transition`}>
@@ -118,7 +118,6 @@ export default async function DashboardPage() {
         ))}
       </div>
 
-      {/* Key Database Metrics */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-white border border-slate-200 rounded-xl p-4">
           <div className="text-xs text-slate-500">Registered Patients</div>
@@ -144,7 +143,6 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {/* Low Stock & Direct Sales */}
       <div className="grid md:grid-cols-2 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-4">
           <div className="flex items-center justify-between mb-2">
@@ -186,7 +184,6 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {/* Recent Visits */}
       <div className="bg-white border border-slate-200 rounded-xl p-4">
         <h2 className="font-bold text-amc-navy mb-2">Recent Visits</h2>
         {recentVisits.length === 0 ? (

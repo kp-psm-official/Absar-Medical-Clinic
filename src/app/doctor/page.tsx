@@ -14,11 +14,21 @@ export const dynamic = "force-dynamic";
 // Other doctors see ONLY the medicines and tests of their own
 // speciality — the "show all" list is hidden from them. Admin marks
 // the main doctors in the Admin portal.
+//
+// A doctor who signs in with their own login (a Staff account linked
+// to their Doctor record) sees only their own waiting patients here.
+// Other signed-in staff (Reception, Admin, or an unlinked doctor
+// account) see all waiting patients, as before.
 export default async function DoctorPage() {
   const session = getStaffSession();
   if (!session) redirect("/staff-login");
+  let myDoctorId: number | null = null;
+  if (session.role === "DOCTOR") {
+    const me = await prisma.staff.findUnique({ where: { id: session.id }, select: { doctorId: true } });
+    myDoctorId = me?.doctorId ?? null;
+  }
   const visits = await prisma.visit.findMany({
-    where: { status: "DOCTOR" },
+    where: { status: "DOCTOR", ...(myDoctorId ? { doctorId: myDoctorId } : {}) },
     orderBy: { createdAt: "asc" },
     include: { patient: true, doctor: true },
   });

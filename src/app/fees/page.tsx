@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { pkr } from "@/lib/utils";
+import { getDepartmentStatus, getDepartmentStatuses, isBookable } from "@/lib/departments";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +20,8 @@ export default async function FeesPage() {
 
   const get = (k: string, d: string) => settings.find((s) => s.key === k)?.value || d;
   const regFee = get("registrationFee", "200");
-  const gynActive = get("gynecologyActive", "0") === "1";
-  const activeDoctors = gynActive
-    ? doctors
-    : doctors.filter((d) => !d.department.toLowerCase().includes("gyne"));
+  const statuses = getDepartmentStatuses(settings);
+  const activeDoctors = doctors.filter((d) => isBookable(getDepartmentStatus(d.department, statuses)));
 
   return (
     <div className="space-y-8 py-4">

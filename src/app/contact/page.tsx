@@ -15,7 +15,7 @@ export default async function ContactPage() {
   const settings = await prisma.clinicSetting.findMany();
   const get = (k: string, d: string) => settings.find((s) => s.key === k)?.value || d;
 
-  const phone = get("clinicPhone", "0312-1234567");
+  const phone = get("clinicPhone", "0315-8306278");
   const address = get("clinicAddress", "Shereen Khan Chowk, Rustam, District Mardan, Khyber Pakhtunkhwa, Pakistan");
   const timings = get("clinicTimings", "9:00 AM – 6:00 PM, Monday to Saturday");
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Shereen Khan Chowk, Rustam, Mardan, Pakistan")}`;

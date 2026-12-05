@@ -5,17 +5,33 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ContactForm from "@/components/ContactForm";
 
+const STAFF_PATHS = [
+  "/staff-login",
+  "/dashboard",
+  "/reception",
+  "/doctor",
+  "/lab",
+  "/lab-report",
+  "/billing",
+  "/pharmacy",
+  "/admin",
+  "/setup",
+  "/direct",
+];
+
 export default function SiteFooter({
-  phone = "0312-1234567",
+  phone = "0315-8306278",
   address = "Shereen Khan Chowk, Rustam, District Mardan, Khyber Pakhtunkhwa, Pakistan",
-  timings = "Mon – Sat: 9:00 AM – 6:00 PM (Sun Closed)",
+  timings = "9:00 AM \u2013 6:00 PM, Monday to Saturday",
 }: {
   phone?: string;
   address?: string;
   timings?: string;
 }) {
   const pathname = usePathname() || "";
-  const isLoginPage = pathname.startsWith("/staff-login") || pathname.includes("login");
+  const isStaffOrLoginPage =
+    pathname.includes("login") ||
+    STAFF_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
   const telHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
 
   const developerBar = (
@@ -54,7 +70,8 @@ export default function SiteFooter({
     </div>
   );
 
-  if (isLoginPage) {
+  // Login and internal staff pages get ONLY the developer credit bar.
+  if (isStaffOrLoginPage) {
     return <footer className="bg-amc-navy text-white no-print mt-auto">{developerBar}</footer>;
   }
 

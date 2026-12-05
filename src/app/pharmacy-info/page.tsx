@@ -22,7 +22,7 @@ export default async function PharmacyInfoPage() {
     prisma.clinicSetting.findMany(),
   ]);
 
-  const phone = settings.find((s) => s.key === "clinicPhone")?.value || "0312-1234567";
+  const phone = settings.find((s) => s.key === "clinicPhone")?.value || "0315-8306278";
   const address = settings.find((s) => s.key === "clinicAddress")?.value || "Shereen Khan Chowk, Rustam, District Mardan";
 
   return (

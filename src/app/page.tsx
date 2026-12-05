@@ -3,6 +3,8 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { pkr } from "@/lib/utils";
+import { b2DisplayUrl } from "@/lib/b2";
+import { DEPARTMENTS, getDepartmentStatus, getDepartmentStatuses, isBookable } from "@/lib/departments";
 import SplashScreen from "@/components/SplashScreen";
 import HealthGuides from "@/components/HealthGuides";
 
@@ -30,55 +32,21 @@ export default async function HomePage() {
   ]);
 
   const get = (k: string, d: string) => settings.find((s) => s.key === k)?.value || d;
-  const phone = get("clinicPhone", "0312-1234567");
+  const phone = get("clinicPhone", "0315-8306278");
   const telHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
   const address = get("clinicAddress", "Shereen Khan Chowk, Rustam, District Mardan, Khyber Pakhtunkhwa, Pakistan");
   const timings = get("clinicTimings", "9:00 AM – 6:00 PM, Monday to Saturday");
   const regFee = get("registrationFee", "200");
-  const gynActive = get("gynecologyActive", "0") === "1";
+  const heroPhoto = b2DisplayUrl(
+    get("homepagePhotoUrl", "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80")
+  );
+  const statuses = getDepartmentStatuses(settings);
+  const gynecologyDesc = get(
+    "departmentGynecologyDescription",
+    DEPARTMENTS.find((d) => d.name === "Gynecology")?.description || ""
+  );
 
-  const visibleDoctors = gynActive
-    ? doctors
-    : doctors.filter((d) => !d.department.toLowerCase().includes("gyne"));
-
-  const departments = [
-    {
-      name: "General Medicine",
-      status: "Operational",
-      text: "Consultations for fever, seasonal infections, diabetes, blood pressure, and everyday medical care.",
-      href: "/departments#general-medicine",
-    },
-    {
-      name: "Pediatrics",
-      status: "Operational",
-      text: "Infant and child checkups, childhood fever management, growth monitoring, and immunization guidance.",
-      href: "/departments#pediatrics",
-    },
-    {
-      name: "Cardiology",
-      status: "Operational",
-      text: "Blood pressure evaluation, chest discomfort screening, ECG checks, and long-term heart monitoring.",
-      href: "/departments#cardiology",
-    },
-    {
-      name: "Gynecology",
-      status: gynActive ? "Operational" : "COMING SOON",
-      text: "Absar Medical Clinic is preparing to introduce dedicated gynecology services to support women's healthcare needs in Tehsil Rustam and surrounding communities.",
-      href: "/departments#gynecology",
-    },
-    {
-      name: "Diagnostic Laboratory",
-      status: "Operational",
-      text: `${testCount} blood, urine, hormone, liver, kidney, and cardiac tests with printed A4 parameter reports.`,
-      href: "/laboratory",
-    },
-    {
-      name: "In-House Pharmacy",
-      status: "Operational",
-      text: `${medCount.toLocaleString()} catalogue medicines priced at official DRAP MRP, dispensed by box or loose tablets.`,
-      href: "/pharmacy-info",
-    },
-  ];
+  const visibleDoctors = doctors.filter((d) => isBookable(getDepartmentStatus(d.department, statuses)));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -168,12 +136,13 @@ export default async function HomePage() {
 
           <div className="lg:col-span-5 space-y-3">
             <Image
-              src="https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80"
+              src={heroPhoto}
               alt="Absar Medical Clinic in Rustam, Mardan"
               width={1000}
               height={720}
               className="w-full h-[240px] sm:h-[320px] md:h-[360px] object-cover rounded-xl border border-slate-200"
               priority
+              unoptimized={heroPhoto.startsWith("/api/photo")}
             />
             <p className="text-xs text-slate-500">
               Inaugurated on 18 October 2026 &middot; Shereen Khan Chowk, Rustam, District Mardan
@@ -195,7 +164,7 @@ export default async function HomePage() {
             <p className="text-slate-700 leading-relaxed">
               Our mission is to provide accessible, responsible, and compassionate healthcare while treating every patient with dignity and respect—and keeping digital visit records on file so follow-up care is continuous and accurate.
             </p>
-            <div className="flex flex-wrap gap-3 pt-1">
+            <div className="flex flex-wrap gap-4 pt-1">
               <Link href="/about" className="text-sm font-bold text-amc-green hover:underline">
                 Read Our Story &amp; Inauguration History &rarr;
               </Link>
@@ -240,29 +209,33 @@ export default async function HomePage() {
                   </Link>
                 </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {visibleDoctors.map((d) => (
-                    <div key={d.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
-                      <Image
-                        src={d.photoUrl}
-                        alt={d.name}
-                        width={400}
-                        height={280}
-                        className="w-full h-56 object-cover"
-                      />
-                      <div className="p-4 space-y-1.5 flex-1 flex flex-col">
-                        <h3 className="font-bold text-lg text-amc-navy">{d.name}</h3>
-                        <p className="text-sm font-semibold text-amc-green">{d.department}</p>
-                        {d.qualification && <p className="text-xs text-slate-500">{d.qualification}</p>}
-                        <p className="text-sm text-slate-600 flex-1">{d.about || "Physician at Absar Medical Clinic."}</p>
-                        <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between">
-                          <span className="text-sm font-bold text-amc-navy">Fee: {pkr(d.fee)}</span>
-                          <Link href={`/appointments?doctorId=${d.id}`} className="text-sm font-bold text-amc-green hover:underline">
-                            Book Slot &rarr;
-                          </Link>
+                  {visibleDoctors.map((d) => {
+                    const photo = b2DisplayUrl(d.photoUrl);
+                    return (
+                      <div key={d.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+                        <Image
+                          src={photo}
+                          alt={d.name}
+                          width={400}
+                          height={280}
+                          className="w-full h-56 object-cover"
+                          unoptimized={photo.startsWith("/api/photo")}
+                        />
+                        <div className="p-4 space-y-1.5 flex-1 flex flex-col">
+                          <h3 className="font-bold text-lg text-amc-navy">{d.name}</h3>
+                          <p className="text-sm font-semibold text-amc-green">{d.department}</p>
+                          {d.qualification && <p className="text-xs text-slate-500">{d.qualification}</p>}
+                          <p className="text-sm text-slate-600 flex-1">{d.about || "Physician at Absar Medical Clinic."}</p>
+                          <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between">
+                            <span className="text-sm font-bold text-amc-navy">Fee: {pkr(d.fee)}</span>
+                            <Link href={`/appointments?doctorId=${d.id}`} className="text-sm font-bold text-amc-green hover:underline">
+                              Book Slot &rarr;
+                            </Link>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -271,22 +244,26 @@ export default async function HomePage() {
               <div>
                 <h3 className="font-display text-xl font-bold text-amc-navy mb-4">Clinical &amp; Support Team</h3>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {staff.slice(0, 6).map((s) => (
-                    <div key={s.id} className="bg-amc-surface border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
-                      <Image
-                        src={s.photoUrl}
-                        alt={s.name}
-                        width={64}
-                        height={64}
-                        className="rounded-full w-16 h-16 object-cover shrink-0"
-                      />
-                      <div>
-                        <h4 className="font-bold text-amc-navy">{s.name}</h4>
-                        <p className="text-xs font-semibold text-amc-green">{s.role}{s.department ? ` · ${s.department}` : ""}</p>
-                        {s.about && <p className="text-xs text-slate-600 mt-1">{s.about}</p>}
+                  {staff.slice(0, 6).map((s) => {
+                    const photo = b2DisplayUrl(s.photoUrl);
+                    return (
+                      <div key={s.id} className="bg-amc-surface border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
+                        <Image
+                          src={photo}
+                          alt={s.name}
+                          width={64}
+                          height={64}
+                          className="rounded-full w-16 h-16 object-cover shrink-0"
+                          unoptimized={photo.startsWith("/api/photo")}
+                        />
+                        <div>
+                          <h4 className="font-bold text-amc-navy">{s.name}</h4>
+                          <p className="text-xs font-semibold text-amc-green">{s.role}{s.department ? ` · ${s.department}` : ""}</p>
+                          {s.about && <p className="text-xs text-slate-600 mt-1">{s.about}</p>}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -310,8 +287,30 @@ export default async function HomePage() {
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {departments.map((dep) => {
-              const isComingSoon = dep.status === "COMING SOON";
+            {DEPARTMENTS.map((dep) => {
+              const status = statuses[dep.name];
+              const isComingSoon = status === "COMING_SOON";
+              const isUnavailable = status === "TEMPORARILY_UNAVAILABLE";
+              const badge = isComingSoon
+                ? "COMING SOON"
+                : isUnavailable
+                  ? "TEMPORARILY UNAVAILABLE"
+                  : "Operational";
+              const href =
+                dep.name === "Diagnostic Laboratory"
+                  ? "/laboratory"
+                  : dep.name === "In-House Pharmacy"
+                    ? "/pharmacy-info"
+                    : `/departments#${dep.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+              const desc =
+                dep.name === "Gynecology"
+                  ? gynecologyDesc
+                  : dep.name === "Diagnostic Laboratory"
+                    ? `${testCount} blood, urine, hormone, liver, kidney, and cardiac tests with printed A4 parameter reports.`
+                    : dep.name === "In-House Pharmacy"
+                      ? `${medCount.toLocaleString()} catalogue medicines priced at official DRAP MRP, dispensed by box or loose tablets.`
+                      : dep.description;
+
               return (
                 <div
                   key={dep.name}
@@ -326,16 +325,18 @@ export default async function HomePage() {
                         className={`text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full shrink-0 ${
                           isComingSoon
                             ? "bg-amber-100 text-amber-900 border border-amber-300"
-                            : "bg-amc-light text-amc-green"
+                            : isUnavailable
+                              ? "bg-slate-200 text-slate-700"
+                              : "bg-amc-light text-amc-green"
                         }`}
                       >
-                        {dep.status}
+                        {badge}
                       </span>
                     </div>
-                    <p className="text-sm text-slate-600 leading-relaxed">{dep.text}</p>
+                    <p className="text-sm text-slate-600 leading-relaxed">{desc}</p>
                   </div>
                   <div className="pt-4 mt-4 border-t border-slate-100">
-                    <Link href={dep.href} className="text-sm font-bold text-amc-green hover:underline">
+                    <Link href={href} className="text-sm font-bold text-amc-green hover:underline">
                       {isComingSoon ? "View Upcoming Status" : "Learn More"} &rarr;
                     </Link>
                   </div>

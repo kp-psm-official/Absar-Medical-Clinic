@@ -27,7 +27,7 @@ export default async function LaboratoryInfoPage({
     prisma.clinicSetting.findMany(),
   ]);
 
-  const phone = settings.find((s) => s.key === "clinicPhone")?.value || "0312-1234567";
+  const phone = settings.find((s) => s.key === "clinicPhone")?.value || "0315-8306278";
   const categories = ["All", ...Array.from(new Set(allTests.map((t) => t.category)))];
 
   const filtered = allTests.filter((t) => {

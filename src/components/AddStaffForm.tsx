@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import StaffPhotoUploader from "@/components/StaffPhotoUploader";
 
 type StaffFormType = "reception" | "lab" | "main-doctor" | "doctor" | "pharmacy" | "other";
 
@@ -126,16 +127,26 @@ export default function AddStaffForm({
               placeholder="Qualification (e.g. MBBS, FCPS)"
               className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"
             />
-            <input
-              name="photoUrl"
-              placeholder="Photo URL (paste image link)"
-              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"
-            />
+            <StaffPhotoUploader name="photoUrl" kind="doctor" />
             <input
               name="about"
               placeholder="About this doctor"
               className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"
             />
+            <input
+              name="loginUsername"
+              placeholder="Doctor login username (optional)"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"
+            />
+            <input
+              name="loginPassword"
+              type="password"
+              placeholder="Doctor login password (optional)"
+              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"
+            />
+            <p className="text-xs text-slate-500 sm:col-span-2 md:col-span-3">
+              Set a username and password so this doctor can sign in at Staff Login and open the Doctor portal with their own account. Leave both blank to add the doctor without a login — Admin can set it later in the Doctors list below.
+            </p>
             <input type="hidden" name="mainDoctor" value={type === "main-doctor" ? "on" : ""} />
             <label className="text-sm flex items-center gap-2 py-1 sm:col-span-2 md:col-span-3">
               <input type="checkbox" name="showOnHome" className="w-4 h-4" />
@@ -177,11 +188,7 @@ export default function AddStaffForm({
               placeholder="Login password *"
               className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"
             />
-            <input
-              name="photoUrl"
-              placeholder="Photo URL (paste image link)"
-              className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm"
-            />
+            <StaffPhotoUploader name="photoUrl" kind="staff" />
             <input
               name="about"
               placeholder="About this staff member"

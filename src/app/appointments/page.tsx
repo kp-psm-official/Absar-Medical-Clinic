@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { pkr, TIME_SLOTS, todayStr } from "@/lib/utils";
 import { getStaffSession } from "@/lib/session";
+import { getDepartmentStatus, getDepartmentStatuses, isBookable } from "@/lib/departments";
 
 export const dynamic = "force-dynamic";
 
@@ -25,14 +26,13 @@ export default async function Appointments({
   ]);
 
   const get = (k: string, d: string) => settings.find((s) => s.key === k)?.value || d;
-  const phone = get("clinicPhone", "0312-1234567");
+  const phone = get("clinicPhone", "0315-8306278");
   const address = get("clinicAddress", "Shereen Khan Chowk, Rustam, District Mardan");
   const regFee = get("registrationFee", "200");
-  const gynActive = get("gynecologyActive", "0") === "1";
+  const statuses = getDepartmentStatuses(settings);
+  const gynActive = isBookable(statuses["Gynecology"]);
 
-  const bookableDoctors = gynActive
-    ? doctors
-    : doctors.filter((d) => !d.department.toLowerCase().includes("gyne"));
+  const bookableDoctors = doctors.filter((d) => isBookable(getDepartmentStatus(d.department, statuses)));
 
   const preselectedDoctorId =
     bookableDoctors.some((d) => String(d.id) === searchParams.doctorId)
@@ -83,9 +83,9 @@ export default async function Appointments({
         </div>
       )}
 
-      {searchParams.error === "gynecology-coming-soon" && (
+      {(searchParams.error === "unavailable" || searchParams.error === "gynecology-coming-soon") && (
         <div className="rounded-xl bg-amber-50 border border-amber-300 text-amber-950 p-4 text-sm font-semibold">
-          Gynecology services are Coming Soon and not yet open for booking.
+          That department or doctor is currently unavailable for online booking.
         </div>
       )}
 
@@ -95,7 +95,7 @@ export default async function Appointments({
         </div>
       )}
 
-      {searchParams.error === "cancel-mismatch" && (
+      {(searchParams.error === "cancel-mismatch" || searchParams.error === "not-found" || searchParams.error === "not-yours") && (
         <div className="rounded-xl bg-red-50 border border-red-200 text-red-950 p-4 text-sm font-semibold">
           Could not cancel: please enter both your exact Reference # and the phone number used when booking.
         </div>
