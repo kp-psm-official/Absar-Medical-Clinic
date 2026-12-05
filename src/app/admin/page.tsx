@@ -55,8 +55,11 @@ export default async function AdminPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href="#staff-section" className="bg-amc-green text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold hover:bg-amc-dark transition">
-            + Add Staff ({staff.length})
+          <a href="#add-staff" className="bg-amc-green text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold hover:bg-amc-dark transition">
+            + Add Staff / Doctor
+          </a>
+          <a href="#staff-section" className="border border-slate-300 bg-white text-amc-navy px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold hover:bg-slate-50 transition">
+            Staff ({staff.length})
           </a>
           <a href="#doctors-section" className="border border-slate-300 bg-white text-amc-navy px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold hover:bg-slate-50 transition">
             Doctors ({doctors.length})

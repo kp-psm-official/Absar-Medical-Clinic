@@ -56,10 +56,20 @@ export default async function DashboardPage() {
             Reception &rarr; Doctor &rarr; Laboratory &rarr; Billing &rarr; Pharmacy. One patient, one visit, one receipt.
           </p>
         </div>
-        <div className="ml-auto flex gap-2">
-          <Link href="/reception" className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold">New Patient</Link>
-          <Link href="/appointments" className="bg-amc-navy text-white px-4 py-2 rounded-lg font-bold">Book Appointment</Link>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <Link href="/reception" className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold text-sm">New Patient</Link>
+          <Link href="/admin#add-staff" className="bg-amc-dark text-white px-4 py-2 rounded-lg font-bold text-sm">Admin &amp; Add Staff</Link>
+          <Link href="/appointments" className="bg-amc-navy text-white px-4 py-2 rounded-lg font-bold text-sm">Book Appointment</Link>
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2 text-sm">
+        <Link href="/reception" className="bg-white border border-slate-200 px-3.5 py-2 rounded-lg font-bold text-amc-navy hover:bg-slate-50">Reception</Link>
+        <Link href="/doctor" className="bg-white border border-slate-200 px-3.5 py-2 rounded-lg font-bold text-amc-navy hover:bg-slate-50">Doctor</Link>
+        <Link href="/lab" className="bg-white border border-slate-200 px-3.5 py-2 rounded-lg font-bold text-amc-navy hover:bg-slate-50">Laboratory</Link>
+        <Link href="/billing" className="bg-white border border-slate-200 px-3.5 py-2 rounded-lg font-bold text-amc-navy hover:bg-slate-50">Billing</Link>
+        <Link href="/pharmacy" className="bg-white border border-slate-200 px-3.5 py-2 rounded-lg font-bold text-amc-navy hover:bg-slate-50">Pharmacy</Link>
+        <Link href="/admin" className="bg-white border border-slate-200 px-3.5 py-2 rounded-lg font-bold text-amc-dark hover:bg-slate-50">Admin Portal</Link>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">

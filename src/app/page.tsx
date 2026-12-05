@@ -119,6 +119,11 @@ export default async function HomePage() {
                 <div className="text-slate-600 text-xs">9 AM &ndash; 6 PM</div>
               </div>
             </div>
+
+            <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3 text-xs sm:text-sm text-emerald-950">
+              <strong className="text-amc-dark">Special Discounts Available:</strong> Fee concessions are offered for widows, senior-aged citizens, orphans, students of Madrassas, and poor patients.{" "}
+              <Link href="#why-amc" className="font-bold underline text-amc-dark">See details</Link>
+            </div>
           </div>
 
           <div className="lg:col-span-5">
@@ -379,9 +384,24 @@ export default async function HomePage() {
             </table>
           </div>
 
-          <p className="text-sm text-slate-600 mt-4">
-            If paying the full bill is difficult, please speak to the doctor during your consultation. Doctors can note a concession for Reception to apply directly on your receipt.
-          </p>
+          <div className="mt-6 bg-[#F7FAF8] border border-emerald-200 rounded-xl p-5 sm:p-6 space-y-3">
+            <h3 className="font-display text-xl font-bold text-amc-navy">
+              Special Discounts &amp; Fee Concessions
+            </h3>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Absar Medical Clinic provides special fee discounts on doctor consultations, laboratory tests, and medicines for patients who need support:
+            </p>
+            <ul className="grid sm:grid-cols-2 md:grid-cols-3 gap-2 text-sm font-semibold text-amc-navy">
+              <li className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5">Widows</li>
+              <li className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5">Senior-Aged Citizens</li>
+              <li className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5">Orphans</li>
+              <li className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5">Students of Madrassas</li>
+              <li className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 sm:col-span-2 md:col-span-2">Poor &amp; Deserving Patients</li>
+            </ul>
+            <p className="text-sm text-slate-600">
+              Please mention your situation at Reception or to your doctor during the consultation. The discount is noted directly on your visit and applied on your printed A4 receipt.
+            </p>
+          </div>
         </div>
       </section>
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import AmcLogo from "@/components/AmcLogo";
 
 const MENU = [
@@ -13,7 +14,12 @@ const MENU = [
 ];
 
 export default function SiteHeader({ staffName }: { staffName: string }) {
+  const pathname = usePathname() || "";
   const [menuOpen, setMenuOpen] = useState(false);
+
+  if (pathname.startsWith("/staff-login") || pathname.includes("login")) {
+    return null;
+  }
 
   return (
     <header className="sticky top-0 z-40 no-print">

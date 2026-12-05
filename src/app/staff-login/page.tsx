@@ -100,12 +100,19 @@ export default function StaffLoginPage() {
           </button>
         </form>
 
-        <p className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
-          Patients:{" "}
-          <Link href="/appointments" className="text-amc-dark font-bold hover:underline">
-            Book an appointment online
-          </Link>
-        </p>
+        <div className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100 space-y-1.5">
+          <p>
+            Patients:{" "}
+            <Link href="/appointments" className="text-amc-dark font-bold hover:underline">
+              Book an appointment online
+            </Link>
+          </p>
+          <p>
+            <Link href="/" className="text-slate-600 font-semibold hover:text-amc-navy hover:underline">
+              &larr; Back to Absar Medical Clinic Home
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );
