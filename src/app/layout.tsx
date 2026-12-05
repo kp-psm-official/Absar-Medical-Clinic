@@ -94,7 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="space-y-3">
               <p className="font-display text-xl font-bold text-white">ABSAR MEDICAL CLINIC <span className="text-emerald-300">(AMC)</span></p>
               <p className="text-sm text-white/80">
-                ABSAR MEDICAL CLINIC (AMC) — a clinic in Rustam, Mardan. Reception, doctor, laboratory, pharmacy and billing. One visit, one receipt.
+                Absar Medical Clinic serves the Rustam community in Mardan from Monday to Saturday, 9am to 6pm.
               </p>
               <p className="text-sm text-white/80">Mardan, Khyber Pakhtunkhwa, Pakistan</p>
               <p className="text-sm text-white/80">Phone: 0312-1234567</p>

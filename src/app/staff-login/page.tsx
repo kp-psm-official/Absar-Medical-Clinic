@@ -44,7 +44,7 @@ export default function StaffLoginPage() {
           </span>
           <h1 className="text-2xl font-extrabold text-amc-navy">Staff Login</h1>
           <p className="text-sm text-slate-600">
-            Welcome back. Sign in with the username and password given to you by the clinic admin to open your staff portal. If you have trouble signing in, please speak to the admin.
+            Enter your staff ID and password to access the internal clinic system.
           </p>
         </div>
         {error && (

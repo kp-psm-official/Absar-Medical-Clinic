@@ -26,12 +26,11 @@ export default async function HomePage() {
   const timings = get("clinicTimings", "9:00 AM - 6:00 PM, Monday to Saturday");
 
   const services = [
-    { title: "General Checkup", text: "Fever, cough, stomach, diabetes and blood pressure checkups by experienced doctors.", img: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80" },
-    { title: "Child Care", text: "Newborn and child care, vaccination advice and growth checkups.", img: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=800&q=80" },
-    { title: "Heart Care", text: "Blood pressure, ECG and heart disease checkups.", img: "https://images.unsplash.com/photo-1538108149393-fbbd81895907?auto=format&fit=crop&w=800&q=80" },
-    { title: "Women's Health", text: "Pregnancy care and women's health checkups.", img: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=800&q=80" },
-    { title: "Laboratory", text: `Blood, urine and hormone tests. ${testCount} tests. Reports printed.`, img: "https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=800&q=80" },
-    { title: "Pharmacy", text: `Medicines at Pakistan prices. ${medCount.toLocaleString()} in the catalogue, with formula and price.`, img: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=800&q=80" },
+    { title: "General Consultation", text: "General doctor consultation for all common illnesses.", img: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80" },
+    { title: "Laboratory", text: "Basic laboratory blood tests and diagnostic checks.", img: "https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=800&q=80" },
+    { title: "Pharmacy", text: "In-house pharmacy stocked with genuine medicines.", img: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=800&q=80" },
+    { title: "Emergency Care", text: "Emergency first aid and injury care.", img: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=800&q=80" },
+    { title: "Follow-up Checkups", text: "Follow-up checkups and routine health monitoring.", img: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=800&q=80" },
   ];
 
   const departments = [
@@ -66,10 +65,10 @@ export default async function HomePage() {
               <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC logo" width={220} height={66} priority />
             </div>
             <h1 className="font-display text-4xl md:text-5xl font-bold text-amc-navy leading-tight">
-              Committed to providing quality healthcare to all our patients 24/7
+              Healthcare for Rustam, right when you need it.
             </h1>
             <p className="text-slate-600 text-base md:text-lg">
-              One visit. Reception, doctor, lab, pharmacy, billing. One receipt at the end, with everything listed on it.
+              See the doctor, get your lab tests, and pick up your medicine under one roof. We keep our prices clear so you always know what you pay.
             </p>
             <p className="text-sm text-slate-600">Open: {timings} &middot; Phone: {phone}</p>
             <div className="flex flex-wrap gap-3">
@@ -285,35 +284,17 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- What it costs, and when we are open ----------
-          Plain facts, no "why choose us" cards. */}
-      <section id="costs" className={`${fullBleed} bg-white py-14 scroll-mt-24`}>
+      {/* ---------- Why AMC (Gemini copy, amc-copy-gemini.txt) ---------- */}
+      <section id="why-amc" className={`${fullBleed} bg-white py-14 scroll-mt-24`}>
         <div className={`${inner}`}>
           <Reveal>
-            <div className="grid md:grid-cols-5 gap-8">
-              <div className="md:col-span-3">
-                <p className={eyebrow}>Costs</p>
-                <h2 className={`${heading} mt-1 mb-3`}>What a visit costs</h2>
-                <p className="text-slate-600">No hidden charges. Everything is written on your receipt.</p>
-                <ul className="mt-4 space-y-2 text-sm text-slate-700">
-                  <li className="flex justify-between border-b border-slate-100 pb-2"><span>Registration</span><span className="font-bold text-amc-navy">Rs {get("registrationFee", "200")}</span></li>
-                  <li className="flex justify-between border-b border-slate-100 pb-2"><span>Doctor consultation</span><span className="font-bold text-amc-navy">Set per doctor, shown on your bill</span></li>
-                  <li className="flex justify-between border-b border-slate-100 pb-2"><span>Lab tests</span><span className="font-bold text-amc-navy">Priced per test, shown before you pay</span></li>
-                  <li className="flex justify-between border-b border-slate-100 pb-2"><span>Medicines</span><span className="font-bold text-amc-navy">Official DRAP prices, printed on the pack</span></li>
-                </ul>
-                <p className="text-sm text-slate-600 mt-3">If money is short, tell the doctor. The doctor can advise a discount, and Reception applies it on the bill.</p>
-              </div>
-              <div className="md:col-span-2 bg-[#F4F8F6] rounded-2xl p-5 h-fit">
-                <h3 className="font-bold text-amc-navy text-lg">When we are open</h3>
-                <ul className="mt-3 space-y-2 text-sm text-slate-700">
-                  <li className="flex justify-between border-b border-slate-200 pb-2"><span>Monday to Saturday</span><span className="font-bold">9:00 AM – 6:00 PM</span></li>
-                  <li className="flex justify-between border-b border-slate-200 pb-2"><span>Sunday</span><span className="font-bold">Closed</span></li>
-                  <li className="flex justify-between"><span>Emergency</span><span className="font-bold">Round the clock</span></li>
-                </ul>
-                <p className="text-sm text-slate-600 mt-3">Phone: {phone}</p>
-                <p className="text-sm text-slate-600">{address}</p>
-              </div>
-            </div>
+            <p className={eyebrow}>Why AMC</p>
+            <h2 className={`${heading} mt-1 mb-3`}>Why Families in Rustam Choose Us</h2>
+            <ul className="space-y-2 text-slate-600 max-w-2xl">
+              <li>Open Monday to Saturday from 9:00 AM to 6:00 PM.</li>
+              <li>Get consultation, lab work, and pharmacy in a single visit.</li>
+              <li>Straightforward pricing with no hidden charges.</li>
+            </ul>
           </Reveal>
         </div>
       </section>

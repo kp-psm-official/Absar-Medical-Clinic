@@ -17,7 +17,7 @@ export default async function Appointments({
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold text-amc-navy">Book an Appointment</h1>
-      <p className="text-sm text-slate-600">Choose your doctor, pick a date and time, and your appointment is set. Each doctor sees one patient per time slot, so the time you choose is reserved for you.</p>
+      <p className="text-sm text-slate-600">Walk into the clinic today or call us to reserve your time slot. Skip the long wait and see the doctor quickly.</p>
       {searchParams.booked && <div className="bg-emerald-100 text-emerald-900 p-3 rounded font-bold">Your appointment is booked. Please arrive on time and bring your CNIC.</div>}
       {searchParams.error === "slot-taken" && <div className="bg-red-100 text-red-900 p-3 rounded font-bold">That time is already taken for this doctor. Please choose another time.</div>}
 

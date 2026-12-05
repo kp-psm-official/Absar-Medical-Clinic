@@ -60,7 +60,13 @@ export default function SplashScreen() {
           className="mt-5 font-display text-2xl md:text-3xl font-bold text-amc-navy leading-snug"
           style={fade(stage >= 1)}
         >
-          Welcome to ABSAR MEDICAL CLINIC - Rustam Mardan
+          Welcome to ABSAR MEDICAL CLINIC - Rustam Mardan.
+        </p>
+        <p
+          className="mt-2 text-base md:text-lg font-semibold text-amc-dark"
+          style={fade(stage >= 1)}
+        >
+          Committed to providing quality healthcare to all our patients 24/7.
         </p>
         <p
           className="mt-2 text-xs md:text-sm font-extrabold tracking-widest text-amc-green uppercase"
