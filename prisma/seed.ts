@@ -181,10 +181,17 @@ function parseCsvLine(line: string): string[] {
 
 async function importMedInfoBase() {
   const flag = await prisma.clinicSetting.findUnique({ where: { key: "medinfobase_imported" } });
-  if (flag) { console.log("MedInfoBase DRAP list already imported, skipping."); return; }
+  // Skip only a real import. An earlier build set this flag to "0"
+  // because the CSV's first line is a "#" comment, so the header was
+  // misread and nothing imported — a "0" flag must re-run, not skip.
+  if (flag && parseInt(flag.value || "0", 10) > 0) { console.log("MedInfoBase DRAP list already imported, skipping."); return; }
+  if (flag) await prisma.clinicSetting.delete({ where: { key: "medinfobase_imported" } });
   const csvPath = join(process.cwd(), "prisma", "medinfobase-pakistan-prices.csv");
   if (!existsSync(csvPath)) { console.log("MedInfoBase CSV not found, skipping import."); return; }
-  const lines = readFileSync(csvPath, "utf-8").split(/\r?\n/).filter((l) => l.trim().length > 0);
+  const rawLines = readFileSync(csvPath, "utf-8").split(/\r?\n/).filter((l) => l.trim().length > 0);
+  // The file starts with a "#" comment line — the header is the first
+  // line that is not a comment.
+  const lines = rawLines.filter((l) => !l.trim().startsWith("#"));
   const header = parseCsvLine(lines[0]);
   const idx = (name: string) => header.indexOf(name);
   const existing = await prisma.medicine.findMany({ select: { brandName: true, strength: true, dosageForm: true, packSize: true, manufacturer: true } });
