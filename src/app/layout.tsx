@@ -48,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
           <div className="bg-white shadow-md border-b border-slate-100">
           <div className="max-w-6xl mx-auto px-3 py-2.5 flex flex-wrap items-center gap-3">
-            <Link href="/" className="flex items-center gap-2 amc-logo-anim" aria-label="ABSAR MEDICAL CLINIC home">
+            <Link href="/" className="flex items-center gap-2" aria-label="ABSAR MEDICAL CLINIC home">
               <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC logo" width={170} height={51} priority />
             </Link>
             <nav className="hidden lg:flex items-center gap-1 text-sm font-semibold text-amc-navy mx-auto">
@@ -92,7 +92,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="bg-amc-navy text-white no-print">
           <div className="max-w-6xl mx-auto px-3 py-10 grid md:grid-cols-4 gap-8">
             <div className="space-y-3">
-              <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC logo" width={180} height={54} className="bg-white rounded-lg p-1" />
+              <p className="font-display text-xl font-bold text-white">ABSAR MEDICAL CLINIC <span className="text-emerald-300">(AMC)</span></p>
               <p className="text-sm text-white/80">
                 ABSAR MEDICAL CLINIC (AMC) — a small, caring clinic in Mardan. Reception, doctor, laboratory, pharmacy and billing, one visit, one receipt, all in one place.
               </p>
@@ -130,6 +130,32 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="max-w-6xl mx-auto px-3 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-white/70">
               <span>© {new Date().getFullYear()} ABSAR MEDICAL CLINIC (AMC) · YOUR HEALTH, OUR PRIORITY</span>
               <span>Reception · Doctor · Laboratory · Pharmacy · Billing</span>
+            </div>
+          </div>
+          {/* Developer credit — the only developer credit on the site. */}
+          <div className="border-t border-white/10">
+            <div className="max-w-6xl mx-auto px-3 py-5 flex flex-col sm:flex-row items-center justify-center gap-4 text-center sm:text-left">
+              <a
+                href="https://api.whatsapp.com/send/?phone=923189423685&text=Assalam+o+Alaikum%2C+I+came+from+the+ABSAR+MEDICAL+CLINIC+website%2C+i+need+some+help&type=phone_number&app_absent=0"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat with Syed Abdur Rahman on WhatsApp"
+                className="shrink-0"
+              >
+                <Image src="/developer.jpg" alt="Syed Abdur Rahman" width={72} height={72} className="rounded-full w-[72px] h-[72px] object-cover ring-2 ring-emerald-300 hover:ring-white transition" />
+              </a>
+              <div>
+                <p className="text-xs font-extrabold tracking-widest text-emerald-300 uppercase">Developed by Syed Abdur Rahman</p>
+                <a
+                  href="https://api.whatsapp.com/send/?phone=923189423685&text=Assalam+o+Alaikum%2C+I+came+from+the+ABSAR+MEDICAL+CLINIC+website%2C+i+need+some+help&type=phone_number&app_absent=0"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-display text-lg font-bold text-white hover:text-emerald-300 transition"
+                >
+                  Syed Abdur Rahman
+                </a>
+                <p className="text-sm text-white/80 mt-0.5">Web Developer &amp; Designer — built the ABSAR MEDICAL CLINIC website, including reception, doctor, laboratory, pharmacy and billing.</p>
+              </div>
             </div>
           </div>
         </footer>

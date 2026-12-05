@@ -8,29 +8,6 @@ body {
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-/* AMC logo entrance: fade in and rise slightly, once, on first load.
-   No spinning, no continuous rotation, no repeated pulsing. */
-@keyframes amc-logo-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.9); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-.amc-logo-anim {
-  animation: amc-logo-in 0.7s ease-out both;
-}
-
-/* AMC logo 3D rotation, hero logo only: a full 360-degree turn around
-   the vertical axis, then a pause, repeating slowly. The header logo
-   stays still. */
-@keyframes amc-logo-3d {
-  0% { transform: perspective(700px) rotateY(0deg); }
-  30% { transform: perspective(700px) rotateY(360deg); }
-  100% { transform: perspective(700px) rotateY(360deg); }
-}
-.amc-logo-3d {
-  animation: amc-logo-3d 6s ease-in-out infinite;
-  transform-style: preserve-3d;
-}
-
 /* Hero content: gentle fade and short upward movement, once on load. */
 @keyframes amc-fade-up {
   from { opacity: 0; transform: translateY(14px); }

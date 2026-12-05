@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { pkr } from "@/lib/utils";
 import Reveal from "@/components/Reveal";
 import HomeCarousel from "@/components/HomeCarousel";
+import SplashScreen from "@/components/SplashScreen";
 
 export const dynamic = "force-dynamic";
 
@@ -55,12 +56,13 @@ export default async function HomePage() {
 
   return (
     <div>
+      <SplashScreen />
       {/* ---------- Hero ---------- */}
       <section className={`${fullBleed} bg-white overflow-hidden border-b border-slate-100`}>
         <div className={`${inner} relative grid md:grid-cols-2 gap-10 items-center py-12 md:py-16`}>
           <div className="space-y-5 amc-fade-up">
             <p className={eyebrow}>Rustam · Mardan · Khyber Pakhtunkhwa</p>
-            <div className="amc-logo-3d inline-block bg-white rounded-2xl p-3 shadow-lg border border-slate-100">
+            <div className="inline-block bg-white rounded-2xl p-3 shadow-lg border border-slate-100">
               <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC logo" width={220} height={66} priority />
             </div>
             <h1 className="font-display text-4xl md:text-5xl font-bold text-amc-navy leading-tight">
@@ -406,18 +408,6 @@ export default async function HomePage() {
           <span className="font-bold text-amc-navy">Staff?</span>
           <Link href="/staff-login" className="bg-amc-navy text-white px-5 py-2.5 rounded-lg font-bold hover:bg-amc-dark transition">Staff Login</Link>
           <Link href="/dashboard" className="bg-white text-amc-navy border border-slate-300 px-5 py-2.5 rounded-lg font-bold hover:bg-slate-50 transition">Staff Dashboard</Link>
-        </div>
-      </section>
-
-      {/* ---------- Developed by ---------- */}
-      <section className={`${fullBleed} bg-white py-10 border-t border-slate-100`}>
-        <div className={`${inner} flex flex-col sm:flex-row items-center justify-center gap-4 text-center sm:text-left`}>
-          <Image src="/developer.jpg" alt="Syed Abdur Rahman, developer of the ABSAR MEDICAL CLINIC website" width={96} height={96} className="rounded-full w-24 h-24 object-cover ring-4 ring-[#EAF6F1] shadow-md shrink-0" />
-          <div>
-            <p className={eyebrow}>Developed by Syed Abdur Rahman</p>
-            <h2 className="font-display text-2xl font-bold text-amc-navy mt-1">Syed Abdur Rahman</h2>
-            <p className="text-sm text-slate-600 mt-1">Web Developer &amp; Designer — built the ABSAR MEDICAL CLINIC website, including reception, doctor, laboratory, pharmacy and billing.</p>
-          </div>
         </div>
       </section>
     </div>
