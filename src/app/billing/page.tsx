@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { createBill } from "@/lib/actions";
 import { pkr, PAYMENT_METHODS } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +56,7 @@ export default async function BillingPage({ searchParams }: { searchParams: { q?
                 <tr className="font-bold"><td className="py-1">Subtotal</td><td className="text-right">{pkr(subtotal)}</td></tr>
               </tbody>
             </table>
-            <form action={createBill} className="flex flex-wrap gap-2 items-end">
+            <form action="/api/billing/create" method="post" className="flex flex-wrap gap-2 items-end">
               <input type="hidden" name="visitId" value={v.id} />
               <label className="text-sm">Discount / concession (PKR)
                 <input name="discount" type="number" defaultValue={v.concessionAdvice || 0} min={0} className="block border rounded p-2 w-32" />

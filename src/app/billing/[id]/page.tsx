@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { takePayment, removePrescriptionItem, removeLabOrder, updateBillDiscount, addMedicineToVisit } from "@/lib/actions";
+import MedicinePicker from "@/components/MedicinePicker";
 import { pkr, qrUrl, receiptVerifyText } from "@/lib/utils";
 import PrintButton from "@/components/PrintButton";
 
@@ -28,7 +28,6 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
   });
   if (!bill) return notFound();
   const v = bill.visit;
-  const medicines = await prisma.medicine.findMany({ orderBy: { brandName: "asc" } });
   const labTotal = v.labOrders.reduce((s, o) => s + o.price, 0);
   const medTotal = v.prescriptions.reduce((s, p) => s + p.price * p.qty, 0);
   const verifyText = receiptVerifyText("AMC", bill.id, bill.total);
@@ -85,31 +84,30 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
         <h2 className="font-bold">Edit this receipt (Admin / Doctor) — paid or unpaid</h2>
         <p className="text-sm text-slate-600">Remove a medicine or test the patient does not want, or add a medicine. The total recalculates automatically.</p>
         {v.prescriptions.map((p) => (
-          <form key={p.id} action={removePrescriptionItem} className="flex justify-between text-sm border-b py-1">
+          <form key={p.id} action="/api/billing/remove-prescription" method="post" className="flex justify-between text-sm border-b py-1">
             <input type="hidden" name="itemId" value={p.id} /><input type="hidden" name="billId" value={bill.id} />
             <span>Remove medicine: {p.medicine.brandName} x {p.qty} — {pkr(p.price * p.qty)}</span>
             <button className="text-red-600 font-bold">Remove</button>
           </form>
         ))}
         {v.labOrders.map((o) => (
-          <form key={o.id} action={removeLabOrder} className="flex justify-between text-sm border-b py-1">
+          <form key={o.id} action="/api/billing/remove-lab-order" method="post" className="flex justify-between text-sm border-b py-1">
             <input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="billId" value={bill.id} />
             <span>Remove test: {o.labTest.name} — {pkr(o.price)}</span>
             <button className="text-red-600 font-bold">Remove</button>
           </form>
         ))}
-        <form action={addMedicineToVisit} className="flex flex-wrap gap-2 items-end">
+        <form action="/api/doctor/add-medicine" method="post" className="flex flex-wrap gap-2 items-end">
           <input type="hidden" name="visitId" value={v.id} />
-          <select name="medicineId" required className="border rounded p-2 flex-1 min-w-[200px]">
-            <option value="">Add a medicine…</option>
-            {medicines.map((m) => (<option key={m.id} value={m.id}>{m.brandName} - {m.generic} {m.strength} - {pkr(m.price)} / {m.packSize}</option>))}
-          </select>
+          <div className="flex-1 min-w-[240px]">
+            <MedicinePicker name="medicineId" required placeholder="Add a medicine — type name or formula…" />
+          </div>
           <select name="unit" className="border rounded p-2"><option value="TABLET">Tablets</option><option value="BOX">Whole box</option></select>
           <input name="qty" type="number" defaultValue={1} min={1} className="border rounded p-2 w-20" />
           <input name="dosage" placeholder="Dosage" className="border rounded p-2" />
           <button className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold">Add medicine</button>
         </form>
-        <form action={updateBillDiscount} className="flex flex-wrap gap-2 items-end">
+        <form action="/api/billing/update-discount" method="post" className="flex flex-wrap gap-2 items-end">
           <input type="hidden" name="billId" value={bill.id} />
           <label className="text-sm">Discount / concession (PKR)<input name="discount" type="number" defaultValue={bill.discount} min={0} className="block border rounded p-2 w-32" /></label>
           <button className="bg-amc-dark text-white px-4 py-2 rounded-lg font-bold">Update discount</button>
@@ -117,7 +115,7 @@ export default async function ReceiptPage({ params }: { params: { id: string } }
       </div>
 
       {!bill.paid && (
-        <form action={takePayment} className="no-print bg-white rounded-xl p-4 shadow text-center">
+        <form action="/api/billing/take-payment" method="post" className="no-print bg-white rounded-xl p-4 shadow text-center">
           <input type="hidden" name="billId" value={bill.id} />
           <p className="text-sm mb-2">Take payment of <b>{pkr(bill.total)}</b> by {bill.paymentMethod}, then the patient goes to Pharmacy.</p>
           <button className="bg-amc-green text-white px-6 py-2 rounded-lg font-bold">Take payment - {pkr(bill.total)}</button>

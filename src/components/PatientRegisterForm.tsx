@@ -9,7 +9,7 @@ type Patient = { id: number; name: string; fatherName: string; cnic: string; pho
 // patients. Picking one fills the whole form. If a patient with the same
 // CNIC or phone already exists, a warning is shown so Reception does not
 // register the same patient twice.
-export default function PatientRegisterForm({ action }: { action: (formData: FormData) => Promise<void> }) {
+export default function PatientRegisterForm({ action }: { action: string }) {
   const [fields, setFields] = useState({ name: "", fatherName: "", cnic: "", phone: "", address: "", age: "", gender: "Male" });
   const [suggestions, setSuggestions] = useState<Patient[]>([]);
   const [activeField, setActiveField] = useState("");
@@ -43,7 +43,7 @@ export default function PatientRegisterForm({ action }: { action: (formData: For
 
   const inputCls = "w-full border rounded p-2";
   return (
-    <form action={action} className="bg-white rounded-xl p-4 shadow space-y-2">
+    <form action={action} method="post" className="bg-white rounded-xl p-4 shadow space-y-2">
       <h2 className="font-bold">1. Register new patient</h2>
       <p className="text-xs text-slate-500">Start typing in any box — matching previous patients appear below. Pick one to fill the form.</p>
       {warning && <div className="bg-amber-100 text-amber-900 p-2 rounded text-sm font-semibold">{warning}</div>}

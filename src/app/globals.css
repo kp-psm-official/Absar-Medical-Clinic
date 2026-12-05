@@ -5,7 +5,7 @@
 body {
   background: #ffffff;
   color: #123b57;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 /* AMC logo entrance: fade in and rise slightly, once, on first load.

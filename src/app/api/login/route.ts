@@ -15,9 +15,11 @@ export async function POST(request: Request) {
     if (!username || !password) {
       return NextResponse.json({ ok: false, error: "Incorrect username or password." }, { status: 401 });
     }
+    // One query: username match first; name match only as a fallback
+    // for old accounts that never had a username set.
     const staff =
-      (await prisma.staff.findFirst({ where: { username } })) ||
-      (await prisma.staff.findFirst({ where: { name: { equals: username, mode: "insensitive" } } }));
+      (await prisma.staff.findFirst({ where: { username }, orderBy: { id: "asc" } })) ||
+      (await prisma.staff.findFirst({ where: { username: "", name: { equals: username, mode: "insensitive" } } }));
     if (!staff || !staff.active || !staff.passwordHash || !verifyPassword(password, staff.passwordHash)) {
       return NextResponse.json({ ok: false, error: "Incorrect username or password." }, { status: 401 });
     }

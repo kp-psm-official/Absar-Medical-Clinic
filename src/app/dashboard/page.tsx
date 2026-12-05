@@ -17,10 +17,11 @@ export default async function DashboardPage() {
   const todaysAppointments = await prisma.appointment.count({
     where: { date: today, status: "SCHEDULED" },
   });
-  const paidBills = await prisma.bill.findMany({ where: { paid: true } });
-  const todaysRevenue = paidBills
-    .filter((b) => b.createdAt.toISOString().slice(0, 10) === today)
-    .reduce((s, b) => s + b.total, 0);
+  const revenueAgg = await prisma.bill.aggregate({
+    _sum: { total: true },
+    where: { paid: true, createdAt: { gte: new Date(`${today}T00:00:00+05:00`), lt: new Date(`${today}T23:59:59+05:00`) } },
+  });
+  const todaysRevenue = revenueAgg._sum.total || 0;
   const lowStock = await prisma.medicine.findMany({
     where: { stock: { lte: 10 } },
     orderBy: { stock: "asc" },

@@ -12,6 +12,10 @@ const config: Config = {
           light: "#EAF6F1",
         },
       },
+      fontFamily: {
+        sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["var(--font-fraunces)", "Georgia", "serif"],
+      },
     },
   },
   plugins: [],

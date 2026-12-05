@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/prisma";
-import { registerPatient, startVisit } from "@/lib/actions";
 import PatientRegisterForm from "@/components/PatientRegisterForm";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +17,12 @@ export default async function Reception({
     take: 20,
   });
   const doctors = await prisma.doctor.findMany({ where: { active: true } });
+  const labVisits = await prisma.visit.findMany({
+    where: { labOrders: { some: { status: "COMPLETED" } } },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    include: { patient: true, doctor: true, labOrders: true },
+  });
   const appointments = await prisma.appointment.findMany({
     where: { status: "SCHEDULED" },
     orderBy: [{ date: "asc" }, { time: "asc" }],
@@ -33,7 +38,7 @@ export default async function Reception({
 
       {searchParams.duplicate && <div className="bg-amber-100 text-amber-900 p-3 rounded font-bold">A patient with that CNIC or phone already exists — please use the existing patient below instead of registering again.</div>}
       <div className="grid md:grid-cols-2 gap-4">
-        <PatientRegisterForm action={registerPatient} />
+        <PatientRegisterForm action="/api/reception/register-patient" />
 
         <div className="bg-white rounded-xl p-4 shadow space-y-2">
           <h2 className="font-bold">2. Search patient / start a visit</h2>
@@ -41,7 +46,7 @@ export default async function Reception({
             <input name="q" defaultValue={q} placeholder="Search name, father name, phone, CNIC or address" className="flex-1 border rounded p-2" />
             <button className="bg-amc-navy text-white px-3 rounded font-bold">Search</button>
           </form>
-          <form action={startVisit} className="space-y-2">
+          <form action="/api/reception/start-visit" method="post" className="space-y-2">
             <select name="patientId" required defaultValue={selectedId || ""} className="w-full border rounded p-2">
               <option value="">Select patient</option>
               {patients.map((p) => (
@@ -62,6 +67,22 @@ export default async function Reception({
           </form>
           {patients.length === 0 && <p className="text-sm text-slate-500">No patients found.</p>}
         </div>
+      </div>
+
+      <div className="bg-white rounded-xl p-4 shadow">
+        <h2 className="font-bold mb-2">Lab reports — print all tests for a patient on one A4 page</h2>
+        {labVisits.length === 0 ? (
+          <p className="text-sm text-slate-500">No completed lab tests yet. Completed tests appear here for printing.</p>
+        ) : (
+          <ul className="text-sm space-y-1">
+            {labVisits.map((v) => (
+              <li key={v.id} className="flex flex-wrap gap-2 justify-between border-b py-1">
+                <span>{v.patient.name} — {v.doctor.name} &middot; {v.labOrders.length} test{v.labOrders.length === 1 ? "" : "s"}</span>
+                <a href={`/lab-report/${v.id}`} className="text-amc-dark font-bold underline">Print full lab report</a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="bg-white rounded-xl p-4 shadow">

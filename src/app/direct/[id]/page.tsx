@@ -14,7 +14,7 @@ export default async function DirectReceiptPage({ params }: { params: { id: stri
     include: { patient: true },
   });
   if (!sale) return notFound();
-  const items = JSON.parse(sale.items || "[]") as { name: string; qty: number; unit: string; price: number; result: string }[];
+  const items = JSON.parse(sale.items || "[]") as { name: string; qty: number; unit: string; price: number; result: string; params?: { name: string; unit: string; range: string; result: string }[] }[];
   const verifyText = receiptVerifyText(`DIRECT-${sale.kind}`, sale.id, sale.total);
   const title = sale.kind === "LAB" ? "Laboratory Receipt / Report" : "Pharmacy Receipt";
   return (
@@ -49,7 +49,18 @@ export default async function DirectReceiptPage({ params }: { params: { id: stri
           <tbody>
             {items.map((it, i) => (
               <tr key={i} className="border-b">
-                <td className="py-1">{it.name}</td>
+                <td className="py-1">{it.name}
+                  {sale.kind === "LAB" && it.params && it.params.length > 0 && (
+                    <table className="w-full text-xs mt-1">
+                      <thead><tr className="text-left text-slate-500"><th className="py-0.5">Parameter</th><th>Result</th><th>Unit</th><th>Normal Range</th></tr></thead>
+                      <tbody>
+                        {it.params.map((prm, j) => (
+                          <tr key={j} className="border-t"><td className="py-0.5 font-semibold">{prm.name}</td><td className="font-bold">{prm.result || "—"}</td><td>{prm.unit || "—"}</td><td>{prm.range || "—"}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </td>
                 <td className="text-center">{it.qty} {it.unit === "BOX" ? "box" : it.unit === "TEST" ? "test" : "tabs"}</td>
                 <td className="text-right">{pkr(it.price * it.qty)}</td>
                 {sale.kind === "LAB" && <td>{it.result || "—"}</td>}

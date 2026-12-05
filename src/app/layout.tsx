@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
 import ContactForm from "@/components/ContactForm";
 import BackToTop from "@/components/BackToTop";
-import { logoutStaff } from "@/lib/actions";
 import { cookies } from "next/headers";
+
+const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", weight: ["600", "700"], display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
   title: "ABSAR MEDICAL CLINIC (AMC) - Hospital Management System",
@@ -31,8 +34,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const staffName = staffCookie ? decodeURIComponent(staffCookie.split(":").slice(2).join(":")) : "";
   return (
     <html lang="en">
-      <body>
-        <header className="sticky top-0 z-40 bg-white shadow-md no-print">
+      <body className={`${fraunces.variable} ${inter.variable}`}>
+        <header className="sticky top-0 z-40 no-print">
+          {/* Navy utility bar: phone, hours, address — the details
+              patients look for first, above the main header. */}
+          <div className="bg-amc-navy text-white">
+            <div className="max-w-6xl mx-auto px-3 py-1.5 flex flex-wrap items-center gap-x-5 gap-y-0.5 text-xs font-semibold">
+              <span>Phone: 0312-1234567</span>
+              <span>Mon – Sat: 9:00 AM – 6:00 PM</span>
+              <span className="hidden sm:inline">Sunday: Closed</span>
+              <span className="hidden md:inline ml-auto">Rustam, Mardan, Khyber Pakhtunkhwa</span>
+            </div>
+          </div>
+          <div className="bg-white shadow-md border-b border-slate-100">
           <div className="max-w-6xl mx-auto px-3 py-2.5 flex flex-wrap items-center gap-3">
             <Link href="/" className="flex items-center gap-2 amc-logo-anim" aria-label="ABSAR MEDICAL CLINIC home">
               <Image src="/logo.png" alt="ABSAR MEDICAL CLINIC logo" width={170} height={51} priority />
@@ -47,7 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </nav>
             <div className="ml-auto flex flex-wrap items-center gap-2">
               {staffName ? (
-                <form action={logoutStaff}>
+                <form action="/api/logout" method="post">
                   <button className="text-sm font-bold text-amc-navy border border-slate-300 px-3 py-1.5 rounded-lg hover:bg-slate-50">
                     Sign Out ({staffName})
                   </button>
@@ -72,6 +86,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/dashboard" className="px-2 py-1">Dashboard</Link>
             </div>
           </nav>
+          </div>
         </header>
         <main className="max-w-6xl mx-auto px-3 py-4">{children}</main>
         <footer className="bg-amc-navy text-white no-print">

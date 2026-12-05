@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/prisma";
-import { bookAppointment, cancelAppointment } from "@/lib/actions";
 import { TIME_SLOTS } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +21,7 @@ export default async function Appointments({
       {searchParams.booked && <div className="bg-emerald-100 text-emerald-900 p-3 rounded font-bold">Appointment booked. Please come on time and bring your CNIC.</div>}
       {searchParams.error === "slot-taken" && <div className="bg-red-100 text-red-900 p-3 rounded font-bold">That time slot is already booked for this doctor. Please pick another time.</div>}
 
-      <form action={bookAppointment} className="bg-white rounded-xl p-4 shadow space-y-2 max-w-xl">
+      <form action="/api/appointments/book" method="post" className="bg-white rounded-xl p-4 shadow space-y-2 max-w-xl">
         <h2 className="font-bold">Book an appointment</h2>
         <input name="patientName" required placeholder="Patient full name *" className="w-full border rounded p-2" />
         <input name="phone" required placeholder="Phone *" className="w-full border rounded p-2" />
@@ -59,7 +58,7 @@ export default async function Appointments({
                   <td>{a.status}</td>
                   <td>
                     {a.status === "SCHEDULED" && (
-                      <form action={cancelAppointment}>
+                      <form action="/api/appointments/cancel" method="post">
                         <input type="hidden" name="id" value={a.id} />
                         <button className="text-red-600 font-bold">Cancel</button>
                       </form>
