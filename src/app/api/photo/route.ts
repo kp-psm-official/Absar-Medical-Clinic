@@ -43,6 +43,8 @@ export async function GET(req: Request) {
   headers.set("Content-Type", contentType);
   const len = res.headers.get("content-length");
   if (len) headers.set("Content-Length", len);
-  headers.set("Cache-Control", "public, max-age=86400, stale-while-revalidate=86400");
+  // One hour in the public cache: photos rarely change, but a
+  // deleted or replaced photo should stop showing the same day.
+  headers.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=3600");
   return new Response(res.body, { headers });
 }
