@@ -7,7 +7,7 @@ import AddStaffForm from "@/components/AddStaffForm";
 import AdminStaffQuickAdd from "@/components/AdminStaffQuickAdd";
 import PhotoCropUploader from "@/components/PhotoCropUploader";
 import StaffPhotoUploader from "@/components/StaffPhotoUploader";
-import { isB2Configured } from "@/lib/b2";
+import { b2DisplayUrl, isB2Configured } from "@/lib/b2";
 
 export const dynamic = "force-dynamic";
 
@@ -197,7 +197,7 @@ export default async function AdminPage({
           )}
           {get("homepagePhotoUrl", "") && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={get("homepagePhotoUrl", "")} alt="Current homepage hospital photo" className="mt-2 w-full max-w-sm h-32 object-cover rounded-lg border border-slate-200" />
+            <img src={b2DisplayUrl(get("homepagePhotoUrl", ""))} alt="Current homepage hospital photo" className="mt-2 w-full max-w-sm h-32 object-cover rounded-lg border border-slate-200" />
           )}
         </div>
         <div>

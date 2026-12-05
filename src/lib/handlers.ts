@@ -535,8 +535,9 @@ export async function clearClinicData(formData: FormData): Promise<HandlerResult
 // ---------- Admin / homepage photo upload ----------
 // Upload a homepage hospital photo from the Admin's PC. The image is
 // uploaded to Backblaze B2 photo storage (see src/lib/b2.ts) and only
-// its public URL is saved in ClinicSetting "homepagePhotoUrl" — no
+// its B2 URL is saved in ClinicSetting "homepagePhotoUrl" — no
 // image data is stored in the database, so the database stays light.
+// Visitors see it through /api/photo (the bucket is Private).
 // Uploading REPLACES the old photo: the old B2 object is deleted and
 // the old setting value is overwritten. Images only, max 2 MB.
 // Admin-only (enforced by the API route). If B2 is not set up yet
@@ -580,7 +581,8 @@ export async function uploadHomepagePhoto(formData: FormData) {
 // Used once, after B2 is set up, when the stored homepagePhotoUrl is
 // still a data URL (image data saved in the database before B2).
 // The data URL is decoded, uploaded to B2, and the setting is replaced
-// with the B2 public URL — after this, no image data remains in the DB.
+// with the B2 URL — after this, no image data remains in the DB.
+// Visitors see the photo through /api/photo (the bucket is Private).
 export async function migrateHomepagePhotoToB2() {
   if (!isB2Configured()) {
     return { redirect: "/admin?error=b2-not-configured" };

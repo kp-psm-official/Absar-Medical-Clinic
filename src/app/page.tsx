@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import { pkr } from "@/lib/utils";
+import { b2DisplayUrl } from "@/lib/b2";
 import SplashScreen from "@/components/SplashScreen";
 import HealthGuides from "@/components/HealthGuides";
 
@@ -33,7 +34,9 @@ export default async function HomePage() {
   const regFee = get("registrationFee", "200");
   // Homepage hospital photo: Admin changes this from the Admin portal
   // (Fees & Clinic Details), stored in ClinicSetting "homepagePhotoUrl".
-  const heroPhoto = get("homepagePhotoUrl", "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80");
+  // B2 photos are served through /api/photo (private bucket); pasted
+  // links and data URLs pass through unchanged.
+  const heroPhoto = b2DisplayUrl(get("homepagePhotoUrl", "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80"));
 
   const departments = [
     {
@@ -218,10 +221,11 @@ export default async function HomePage() {
                   {doctors.map((d) => (
                     <div key={d.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
                       <Image
-                        src={d.photoUrl}
+                        src={b2DisplayUrl(d.photoUrl)}
                         alt={d.name}
                         width={400}
                         height={280}
+                        unoptimized
                         className="w-full h-56 object-cover"
                       />
                       <div className="p-4 space-y-1.5 flex-1 flex flex-col">
@@ -254,10 +258,11 @@ export default async function HomePage() {
                   {staff.slice(0, 6).map((s) => (
                     <div key={s.id} className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
                       <Image
-                        src={s.photoUrl}
+                        src={b2DisplayUrl(s.photoUrl)}
                         alt={s.name}
                         width={64}
                         height={64}
+                        unoptimized
                         className="rounded-full w-16 h-16 object-cover shrink-0"
                       />
                       <div>

@@ -11,9 +11,14 @@
 // clear "not set up yet" message instead of failing silently or
 // falling back to storing image data in the database.
 //
-// Only the public URL is ever stored in the database (ClinicSetting
+// Only the B2 URL is ever stored in the database (ClinicSetting
 // homepagePhotoUrl, Doctor.photoUrl, Staff.photoUrl) — never the
 // image data itself, so the database stays light.
+//
+// The bucket is PRIVATE (no $1 public-bucket fee): a stored B2 URL
+// returns 401 if opened directly. Visitors see photos through
+// /api/photo instead — see b2DisplayUrl() below — which fetches the
+// photo server-side with a signed request and streams it back.
 import { createHash, createHmac, randomBytes } from "crypto";
 
 export type B2Config = {
@@ -55,9 +60,9 @@ function hmac(key: Buffer | string, data: string): Buffer {
   return createHmac("sha256", key).update(data).digest();
 }
 
-// Sign and send one S3 request (PUT or DELETE) to B2.
+// Sign and send one S3 request (GET, PUT or DELETE) to B2.
 async function b2Request(
-  method: "PUT" | "DELETE",
+  method: "GET" | "PUT" | "DELETE",
   key: string,
   body: Buffer | null,
   contentType: string,
@@ -126,11 +131,19 @@ export function b2PublicUrl(key: string, cfg?: B2Config | null): string {
   return `${c.endpoint}/${c.bucket}/${key}`;
 }
 
-// The B2 object key for a stored public URL, or null if the URL is
-// not a B2 URL from this bucket.
+// The B2 object key for a stored URL, or null if the URL is not a
+// B2 URL from this bucket. A /api/photo URL is also accepted, so a
+// photo can still be deleted when that is the value stored.
 export function b2KeyFromUrl(url: string): string | null {
   const cfg = getB2Config();
   if (!url || !cfg) return null;
+  if (url.startsWith("/api/photo?")) {
+    try {
+      return new URL(url, "https://amc.local").searchParams.get("key");
+    } catch {
+      return null;
+    }
+  }
   if (cfg.publicUrl && url.startsWith(cfg.publicUrl + "/")) {
     return url.slice(cfg.publicUrl.length + 1);
   }
@@ -144,6 +157,35 @@ export function b2KeyFromUrl(url: string): string | null {
 
 export function isB2Url(url: string): boolean {
   return b2KeyFromUrl(url) !== null;
+}
+
+// A photo key must be one our own uploads created:
+// amc/photos/<homepage|doctors|staff>/<yyyymmdd>-<16 hex>.<ext>
+// Anything else is refused by the photo route, so it can never be
+// used to fetch another bucket or an arbitrary B2 object.
+export const B2_PHOTO_KEY_RE = /^amc\/photos\/(homepage|doctors|staff)\/\d{8}-[0-9a-f]{16}\.(jpg|png|webp|gif)$/;
+
+export function isValidB2PhotoKey(key: string): boolean {
+  return B2_PHOTO_KEY_RE.test(key);
+}
+
+// Fetch a photo from the Private bucket, server-side, with a signed
+// S3 GET. The B2 keys never leave the server. Returns the B2 response
+// (or null when B2 is not set up) so the caller can stream it back.
+export async function downloadFromB2(key: string): Promise<Response | null> {
+  const cfg = getB2Config();
+  if (!cfg) return null;
+  return b2Request("GET", key, null, "", cfg);
+}
+
+// The URL visitors should use for a stored photo. A B2 photo in the
+// Private bucket is served through /api/photo (signed server-side
+// fetch, no key exposed); any other URL — a pasted link, a data URL —
+// is returned unchanged.
+export function b2DisplayUrl(url: string): string {
+  const key = b2KeyFromUrl(url);
+  if (!key || !isValidB2PhotoKey(key)) return url;
+  return `/api/photo?key=${encodeURIComponent(key)}`;
 }
 
 // Delete a photo from B2 by its public URL. Best effort: returns
