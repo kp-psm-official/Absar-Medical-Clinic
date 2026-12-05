@@ -7,7 +7,24 @@ import ContactForm from "@/components/ContactForm";
 
 export default function SiteFooter() {
   const pathname = usePathname() || "";
-  const isLoginPage = pathname.startsWith("/staff-login") || pathname.includes("login");
+  // Staff / logged-in pages get ONLY the developer credit, never the big
+  // public footer (Clinic Links, Departments, Message Reception form).
+  const STAFF_PATHS = [
+    "/staff-login",
+    "/dashboard",
+    "/reception",
+    "/doctor",
+    "/lab",
+    "/lab-report",
+    "/billing",
+    "/pharmacy",
+    "/admin",
+    "/setup",
+    "/direct",
+  ];
+  const isStaffPage =
+    pathname.includes("login") ||
+    STAFF_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
   const developerBar = (
     <div className="border-t border-white/10 bg-black/15">
@@ -45,7 +62,7 @@ export default function SiteFooter() {
     </div>
   );
 
-  if (isLoginPage) {
+  if (isStaffPage) {
     return <footer className="bg-amc-navy text-white no-print mt-auto">{developerBar}</footer>;
   }
 
