@@ -153,11 +153,20 @@ export default async function HomePage() {
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-amc-navy">
               About Absar Medical Clinic
             </h2>
+            <p className="font-semibold text-amc-dark">
+              Compassionate Care. Professional Excellence. Community Commitment.
+            </p>
             <p className="text-slate-700 leading-relaxed">
               Families in Rustam often have to visit a doctor in one building, walk to another street for a blood test, and visit a separate shop for medicine. We keep Reception, Doctor consultations, Laboratory, Billing, and Pharmacy together so one visit covers everything.
             </p>
             <p className="text-slate-700 leading-relaxed">
               Your details and past prescriptions stay in the clinic system. When you return for a follow-up, the doctor can see your earlier notes, blood pressure, and lab results right away.
+            </p>
+            <p className="text-slate-700 leading-relaxed">
+              Welcome to Absar Medical Clinic (AMC), a community-focused healthcare facility located at Shereen Khan Chowk, Rustam, District Mardan, Khyber Pakhtunkhwa, Pakistan.
+            </p>
+            <p className="text-slate-700 leading-relaxed">
+              Founded by Dr. Syed Absaar Ali, AMC was established with a vision to make quality medical consultation and essential healthcare services more accessible to the people of Tehsil Rustam and surrounding communities.
             </p>
             <div className="grid sm:grid-cols-2 gap-3 pt-2 text-sm text-slate-700">
               <div className="border-l-4 border-amc-green pl-3">
@@ -197,6 +206,83 @@ export default async function HomePage() {
               OPD schedule: {timings}. For urgent cases, please call before coming in so staff can prepare.
             </p>
           </div>
+        </div>
+
+        <div className={`${inner} mt-10 space-y-10`}>
+          <div className="grid md:grid-cols-2 gap-8">
+            <div className="space-y-3">
+              <h3 className="font-display text-xl font-bold text-amc-navy">Our Story</h3>
+              <p className="text-slate-700 leading-relaxed">
+                Absar Medical Clinic was officially inaugurated on 18 October 2026, marking an important milestone in local healthcare development. The inauguration ceremony was covered by Rustam News Network and featured a ribbon-cutting ceremony, traditional garlanding, and community prayers.
+              </p>
+              <p className="text-slate-700 leading-relaxed">
+                The clinic represents Dr. Syed Absaar Ali&rsquo;s professional commitment to serving the community and contributing to improved access to healthcare.
+              </p>
+            </div>
+
+            <div className="space-y-3 bg-[#F7FAF8] border border-slate-200 rounded-xl p-5 sm:p-6">
+              <h3 className="font-display text-xl font-bold text-amc-navy">Meet Our Doctor</h3>
+              <p className="text-slate-700 leading-relaxed">
+                <strong className="text-amc-navy">Dr. Syed Absaar Ali</strong>
+                <br />
+                <span className="text-slate-600">General Physician</span>
+              </p>
+              <p className="text-slate-700 leading-relaxed">
+                Dr. Syed Absaar Ali is a medical professional whose background includes:
+              </p>
+              <ul className="list-disc pl-5 space-y-1 text-slate-700">
+                <li>MBBS/MD &ndash; General Physician (as officially verified).</li>
+                <li>Former House Physician at MH/CMH Rawalpindi.</li>
+                <li>Professional recognition, including a Best Doctor Award.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-8">
+            <div className="space-y-3">
+              <h3 className="font-display text-xl font-bold text-amc-navy">Our Services &amp; Facilities</h3>
+              <p className="text-slate-700 leading-relaxed">
+                AMC aims to provide convenient access to essential healthcare services through:
+              </p>
+              <ul className="list-disc pl-5 space-y-1 text-slate-700">
+                <li>General medical consultations.</li>
+                <li>Primary healthcare services.</li>
+                <li>Medical assessment and guidance.</li>
+                <li>An in-house pharmacy with available medicines.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-6">
+              <div className="space-y-3">
+                <h3 className="font-display text-xl font-bold text-amc-navy">Our Mission</h3>
+                <p className="text-slate-700 leading-relaxed">
+                  Our mission is to provide accessible, responsible, and compassionate healthcare while treating every patient with dignity, respect, and professional care.
+                </p>
+              </div>
+              <div className="space-y-3">
+                <h3 className="font-display text-xl font-bold text-amc-navy">Our Vision</h3>
+                <p className="text-slate-700 leading-relaxed">
+                  We aspire to contribute to a healthier community by improving access to medical services and supporting affordable healthcare for individuals and families, particularly those from underprivileged backgrounds.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="font-display text-xl font-bold text-amc-navy">Community &amp; Recognition</h3>
+            <p className="text-slate-700 leading-relaxed">
+              The opening of AMC received a warm response from residents of Tehsil Rustam. Community members shared congratulations, appreciation, and prayers for Dr. Syed Absaar Ali, celebrating his achievement and professional journey.
+            </p>
+            <p className="text-slate-700 leading-relaxed">
+              Their encouragement reflects the community&rsquo;s hope for accessible and affordable healthcare services in the region.
+            </p>
+          </div>
+
+          <p className="text-slate-700 leading-relaxed border-t border-slate-200 pt-6">
+            <strong className="text-amc-navy">ABSAR MEDICAL CLINIC (AMC)</strong>
+            <br />
+            <em>Your Health, Our Priority.</em>
+          </p>
         </div>
       </section>
 
