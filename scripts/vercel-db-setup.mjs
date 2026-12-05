@@ -21,7 +21,7 @@ const pushUrl =
   process.env.DATABASE_URL_UNPOOLED || process.env.POSTGRES_URL_NON_POOLING || pooled;
 
 console.log("vercel-db-setup: running prisma db push...");
-execSync("npx prisma db push", {
+execSync("npx prisma db push --accept-data-loss", {
   stdio: "inherit",
   env: { ...process.env, DATABASE_URL: pushUrl },
 });
