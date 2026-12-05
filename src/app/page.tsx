@@ -135,6 +135,7 @@ export default async function HomePage() {
               alt="Absar Medical Clinic interior"
               width={1000}
               height={720}
+              unoptimized
               className="w-full h-[240px] sm:h-[320px] md:h-[370px] object-cover rounded-xl border border-slate-200"
               priority
             />

@@ -521,6 +521,36 @@ export async function clearClinicData(formData: FormData): Promise<HandlerResult
   return { redirect: "/admin?cleared=1" };
 }
 
+// ---------- Admin / homepage photo upload ----------
+// Upload a homepage hospital photo from the Admin's PC. The image is
+// stored as a data URL in ClinicSetting "homepagePhotoUrl", the same
+// setting the URL field uses, so uploading REPLACES the old photo:
+// the old value is overwritten in the one row, and nothing of the old
+// photo remains stored anywhere (no files on disk, no paid storage).
+// Images only, max 2 MB. Admin-only (enforced by the API route).
+export async function uploadHomepagePhoto(formData: FormData) {
+  const file = formData.get("photo");
+  if (!file || typeof file === "string" || file.size === 0) {
+    return { redirect: "/admin?error=photo" };
+  }
+  if (!file.type.startsWith("image/")) {
+    return { redirect: "/admin?error=photo" };
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    return { redirect: "/admin?error=photo-large" };
+  }
+  const buf = Buffer.from(await file.arrayBuffer());
+  const dataUrl = `data:${file.type};base64,${buf.toString("base64")}`;
+  await prisma.clinicSetting.upsert({
+    where: { key: "homepagePhotoUrl" },
+    update: { value: dataUrl },
+    create: { key: "homepagePhotoUrl", value: dataUrl },
+  });
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return { redirect: "/admin?photo=uploaded" };
+}
+
 export async function updateSettings(formData: FormData) {
   const pairs: [string, string][] = [
     ["registrationFee", str(formData.get("registrationFee"))],

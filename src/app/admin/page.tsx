@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: { q?: string; page?: string; error?: string; cleared?: string };
+  searchParams: { q?: string; page?: string; error?: string; cleared?: string; photo?: string };
 }) {
   const session = getStaffSession();
   if (!session) redirect("/staff-login");
@@ -102,6 +102,21 @@ export default async function AdminPage({
           Done. All patients, visits, bills, appointments, and doctors have been deleted. Medicines, lab tests, and staff accounts are untouched.
         </div>
       )}
+      {searchParams.photo === "uploaded" && (
+        <div className="bg-emerald-100 text-emerald-900 p-3 rounded-lg font-bold text-sm">
+          Done. The new homepage photo is uploaded and the old photo is deleted. The home page shows the new photo now.
+        </div>
+      )}
+      {searchParams.error === "photo" && (
+        <div className="bg-red-100 text-red-900 p-3 rounded-lg font-bold text-sm">
+          Please choose an image file to upload (JPG, PNG, or similar).
+        </div>
+      )}
+      {searchParams.error === "photo-large" && (
+        <div className="bg-red-100 text-red-900 p-3 rounded-lg font-bold text-sm">
+          That photo is too large. Please choose an image under 2 MB.
+        </div>
+      )}
 
       <AddStaffForm mainDoctors={mainDoctors} />
 
@@ -139,6 +154,16 @@ export default async function AdminPage({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={get("homepagePhotoUrl", "")} alt="Current homepage hospital photo" className="mt-2 w-full max-w-sm h-32 object-cover rounded-lg border border-slate-200" />
           )}
+        </div>
+        <div>
+          <p className="text-sm font-bold text-amc-navy">Or upload a photo from your PC</p>
+          <form action="/api/admin/homepage-photo/upload" method="post" encType="multipart/form-data" className="mt-1 flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+            <input type="file" name="photo" accept="image/*" required className="w-full sm:w-auto border border-slate-300 rounded-lg p-2 text-sm bg-white" />
+            <button className="bg-amc-green text-white px-4 py-2.5 rounded-lg font-bold text-sm">
+              Upload photo from PC
+            </button>
+          </form>
+          <p className="text-xs text-slate-500 mt-1">Images only, max 2 MB. Uploading a new photo replaces the old one — the old photo is deleted and no longer shows anywhere.</p>
         </div>
         <button className="w-full sm:w-auto bg-amc-dark text-white px-4 py-2.5 rounded-lg font-bold text-sm">
           Save fees, clinic details &amp; homepage photo
