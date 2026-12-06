@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   ANIMATION_BY_ID,
@@ -11,6 +11,15 @@ import {
   type MouthExpr,
 } from "@/lib/kochoo-pochoo-animations";
 import type { MusePortal } from "@/lib/muse-config";
+
+// The characters ARE the two photos — not drawings of them. Kochoo is the
+// doctor's own photo, Pochoo is the young man's own photo. Both photos live
+// in the clinic's private B2 photo storage and are served through /api/photo,
+// exactly like staff photos. They appear only as Kochoo & Pochoo on staff pages.
+const KOCHOO_PHOTO_URL =
+  "/api/photo?key=amc%2Fphotos%2Fdoctors%2F20261206-5c36842ca27baade.png";
+const POCHOO_PHOTO_URL =
+  "/api/photo?key=amc%2Fphotos%2Fstaff%2F20261206-a5bf0db4e3dc4df9.png";
 
 export interface DragWorldOffsets {
   kx: number;
@@ -302,73 +311,30 @@ function buildChairOrStool(
 }
 
 function DualFallbackSvg({ portal, animName }: { portal: MusePortal; animName: string }) {
-  const coatColor = portal === "reception" || portal === "billing" ? "#087F5B" : "#FFFFFF";
+  const clipId = useId();
   return (
     <svg viewBox="0 0 560 190" className="w-full h-full select-none bg-transparent" aria-label={`Kochoo and Pochoo — ${animName}`}>
-      {/* Work Base (Left): Kochoo the doctor (white coat, blue stethoscope, topi, short dark hair, trimmed beard) + Pochoo the patient (olive shirt, wavy hair, beard, cheeky grin) */}
+      <defs>
+        <clipPath id={`${clipId}-kochoo`}>
+          <rect x="58" y="26" width="74" height="116" rx="14" />
+        </clipPath>
+        <clipPath id={`${clipId}-pochoo`}>
+          <rect x="192" y="30" width="64" height="112" rx="14" />
+        </clipPath>
+      </defs>
+      {/* Work Base (Left): Kochoo is the doctor's photo, Pochoo is the young man's photo */}
       <g>
         <rect x="40" y="138" width="110" height="32" rx="8" fill="#15324B" />
-        {/* Kochoo: open white coat over a white kurta shirt, blue stethoscope, green AMC badge */}
-        <rect x="64" y="84" width="62" height="58" rx="28" fill={coatColor} stroke="#94a3b8" strokeWidth="1.5" />
-        <path d="M86 88 L95 104 L104 88 L104 142 L86 142 Z" fill="#FFFFFF" stroke="#94a3b8" strokeWidth="1" />
-        <path d="M78 88 Q95 112 112 88" fill="none" stroke="#15324B" strokeWidth="3" />
-        <circle cx="112" cy="112" r="4" fill="#cbd5e1" stroke="#64748b" strokeWidth="1" />
-        <rect x="112" y="100" width="10" height="8" rx="2" fill="#087F5B" />
-        <path d="M115 102 h4 M117 100 v4" stroke="#ffffff" strokeWidth="1.4" />
-        {/* Kochoo: big round fluffy head, short dark hair under the topi, trimmed beard, topi, headphones */}
-        <circle cx="95" cy="64" r="30" fill="#f3ebdc" stroke="#dfd3be" strokeWidth="1.5" />
-        <ellipse cx="95" cy="66" rx="20" ry="16" fill="#fbe5d2" />
-        <path d="M59 64 A36 36 0 0 1 131 64" fill="none" stroke="#1f2937" strokeWidth="5" strokeLinecap="round" />
-        <circle cx="59" cy="64" r="8" fill="#1f2937" />
-        <circle cx="131" cy="64" r="8" fill="#1f2937" />
-        <circle cx="59" cy="64" r="8" fill="none" stroke="#087F5B" strokeWidth="1.5" />
-        <circle cx="131" cy="64" r="8" fill="none" stroke="#087F5B" strokeWidth="1.5" />
-        <path d="M73 40 C75 23 115 23 117 40 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
-        <rect x="73" y="38" width="44" height="5" rx="2" fill="#f8fafc" stroke="#087F5B" strokeWidth="1.2" />
-        <path d="M75 45 Q95 38 115 45" fill="none" stroke="#23201d" strokeWidth="4" strokeLinecap="round" />
-        <path d="M82 52 L90 51" stroke="#3a2e2a" strokeWidth="2.4" strokeLinecap="round" />
-        <path d="M100 51 L108 52" stroke="#3a2e2a" strokeWidth="2.4" strokeLinecap="round" />
-        <ellipse cx="86" cy="62" rx="4" ry="5.5" fill="#111827" />
-        <ellipse cx="104" cy="62" rx="4" ry="5.5" fill="#111827" />
-        <circle cx="88" cy="60" r="1.4" fill="#ffffff" />
-        <circle cx="106" cy="60" r="1.4" fill="#ffffff" />
-        <circle cx="95" cy="66" r="1.8" fill="#fbe5d2" stroke="#d9a06b" strokeWidth="0.8" />
-        <ellipse cx="80" cy="70" rx="4" ry="2.5" fill="#f4a29e" opacity="0.8" />
-        <ellipse cx="110" cy="70" rx="4" ry="2.5" fill="#f4a29e" opacity="0.8" />
-        <path d="M87 68 Q95 65 103 68" fill="none" stroke="#241c18" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M89 71 Q95 76 101 71" fill="none" stroke="#3e2723" strokeWidth="2.2" strokeLinecap="round" />
-        <ellipse cx="95" cy="79" rx="2.5" ry="3" fill="#241c18" />
-        <path d="M79 72 Q95 94 111 72" fill="none" stroke="#241c18" strokeWidth="5" strokeLinecap="round" />
+        {/* Kochoo: his real photo on a navy photo card */}
+        <rect x="54" y="22" width="82" height="124" rx="16" fill="#15324B" />
+        <image href={KOCHOO_PHOTO_URL} x="58" y="26" width="74" height="116" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clipId}-kochoo)`} />
+        <rect x="58" y="26" width="74" height="116" rx="14" fill="none" stroke="#087F5B" strokeWidth="2" />
+        <text x="95" y="160" fontSize="10" fill="#15324B" fontWeight="bold" textAnchor="middle">Kochoo — Doctor</text>
 
         <rect x="195" y="96" width="58" height="54" rx="10" fill="#15324B" />
-        {/* Pochoo: olive-green kurta with placket + buttons, cream shalwar */}
-        <rect x="197" y="96" width="54" height="52" rx="24" fill="#8f9161" stroke="#6f7150" strokeWidth="1.5" />
-        <rect x="221" y="98" width="6" height="34" rx="3" fill="#f8fafc" />
-        <circle cx="224" cy="106" r="1.8" fill="#f8fafc" />
-        <circle cx="224" cy="116" r="1.8" fill="#f8fafc" />
-        {/* Pochoo: warm skin face, wavy side-swept hair, thick cheeky brows, beard, brown eyes, headphones */}
-        <circle cx="224" cy="74" r="30" fill="#eec096" stroke="#d9a06b" strokeWidth="1.5" />
-        <path d="M196 70 A30 30 0 0 1 252 70 L252 62 A30 30 0 0 0 196 62 Z" fill="#2a211c" />
-        <path d="M206 52 q6 -8 12 -2 q6 -8 12 0" fill="none" stroke="#2a211c" strokeWidth="3" strokeLinecap="round" />
-        <path d="M238 52 q4 10 -2 16" fill="none" stroke="#2a211c" strokeWidth="3" strokeLinecap="round" />
-        <path d="M190 74 A34 34 0 0 1 258 74" fill="none" stroke="#1f2937" strokeWidth="5" strokeLinecap="round" />
-        <circle cx="190" cy="74" r="7" fill="#1f2937" />
-        <circle cx="258" cy="74" r="7" fill="#1f2937" />
-        <circle cx="190" cy="74" r="7" fill="none" stroke="#087F5B" strokeWidth="1.5" />
-        <circle cx="258" cy="74" r="7" fill="none" stroke="#087F5B" strokeWidth="1.5" />
-        <path d="M209 58 L217 60" stroke="#2a211c" strokeWidth="3.4" strokeLinecap="round" />
-        <path d="M231 62 L239 60" stroke="#2a211c" strokeWidth="3.4" strokeLinecap="round" />
-        <ellipse cx="213" cy="70" rx="3.8" ry="5.2" fill="#3b2416" />
-        <ellipse cx="235" cy="70" rx="3.8" ry="5.2" fill="#3b2416" />
-        <circle cx="215" cy="68" r="1.3" fill="#ffffff" />
-        <circle cx="237" cy="68" r="1.3" fill="#ffffff" />
-        <circle cx="224" cy="75" r="1.7" fill="#eec096" stroke="#d9a06b" strokeWidth="0.8" />
-        <ellipse cx="206" cy="79" rx="3.6" ry="2.2" fill="#f4a29e" opacity="0.8" />
-        <ellipse cx="242" cy="79" rx="3.6" ry="2.2" fill="#f4a29e" opacity="0.8" />
-        <path d="M216 77 Q224 74 232 77" fill="none" stroke="#241c18" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M217 80 Q224 86 231 80" fill="none" stroke="#3e2723" strokeWidth="2.4" strokeLinecap="round" />
-        <ellipse cx="224" cy="88" rx="2.5" ry="3" fill="#241c18" />
-        <path d="M208 78 Q224 98 240 78" fill="none" stroke="#241c18" strokeWidth="5" strokeLinecap="round" />
+        {/* Pochoo: his real photo (a transparent cutout) */}
+        <image href={POCHOO_PHOTO_URL} x="192" y="30" width="64" height="112" preserveAspectRatio="xMidYMid meet" clipPath={`url(#${clipId}-pochoo)`} />
+        <text x="224" y="160" fontSize="10" fill="#15324B" fontWeight="bold" textAnchor="middle">Pochoo — Patient</text>
       </g>
 
       {/* Fun Base Platform (Right) */}
@@ -791,7 +757,12 @@ export default function ClinicDual3DScene({
     hidePropGroup.add(hideStar);
     funBase.add(hidePropGroup);
 
-    // ================= CHARACTER 1: FLUFFY PLUSH KOCHOO (+ White Muslim Topi + Open Jacket) =================
+    // ================= CHARACTER 1: KOCHOO'S HIDDEN ANIMATION RIG =================
+    // The 3D body built below is only the rig (it moves with the pose
+    // system). What the visitor sees is the doctor's real photo, added as a
+    // photo card just below. The white topi, coat and stethoscope are part
+    // of the hidden rig; the photo itself shows the doctor's white kurta
+    // and blue stethoscope. =================
     const kochooGroup = new THREE.Group();
     kochooGroup.position.set(KOCHOO_HOME_X, 0, 0);
     scene.add(kochooGroup);
@@ -1169,10 +1140,44 @@ export default function ClinicDual3DScene({
       }
     });
 
-    // ================= CHARACTER 2: POCHOO THE PATIENT (the reference person:
-    // wavy side-swept hair, thick cheeky brows, big brown eyes, trimmed beard
-    // with soul patch, olive shirt + cream shalwar, brown shoes) — clearly a
-    // person, clearly not the doctor, and no robot visor any more =================
+    // ================= KOCHOO IS HIS PHOTO =================
+    // The 3D cartoon body above is only the animation rig now: it still
+    // moves, turns and bobs with the pose system, but it is hidden, and the
+    // doctor's real photo is what the visitor sees. The photo rides on the
+    // group, so walking, running, dragging and sitting all move the photo.
+    const kochooPhoto = new THREE.Group();
+    kochooPhoto.position.set(0, 0.62, 0.02);
+    kochooGroup.add(kochooPhoto);
+    const kochooCard = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.0, 1.02),
+      new THREE.MeshStandardMaterial({ color: 0x15324b, roughness: 0.6, side: THREE.DoubleSide })
+    );
+    kochooCard.position.set(0, 0, -0.012);
+    kochooCard.userData.isPhoto = true;
+    kochooCard.castShadow = false;
+    kochooCard.receiveShadow = false;
+    kochooPhoto.add(kochooCard);
+    const kochooTex = new THREE.TextureLoader().load(KOCHOO_PHOTO_URL);
+    kochooTex.colorSpace = THREE.SRGBColorSpace;
+    kochooTex.anisotropy = 4;
+    const kochooPhotoMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.92, 0.94),
+      new THREE.MeshBasicMaterial({ map: kochooTex, side: THREE.DoubleSide })
+    );
+    kochooPhotoMesh.userData.isPhoto = true;
+    kochooPhotoMesh.castShadow = false;
+    kochooPhotoMesh.receiveShadow = false;
+    kochooPhoto.add(kochooPhotoMesh);
+    // Hide every 3D body mesh — only the photo (and its card) shows
+    kochooGroup.traverse((c) => {
+      const m = c as THREE.Mesh;
+      if (m.isMesh && !m.userData.isPhoto) m.visible = false;
+    });
+
+    // ================= CHARACTER 2: POCHOO THE PATIENT =================
+    // The 3D body built below is only the hidden animation rig (it moves
+    // with the pose system). What the visitor sees is the young man's real
+    // photo, added as a cutout plane just below. =================
     const pochooGroup = new THREE.Group();
     pochooGroup.position.set(POCHOO_HOME_X, 0, 0.04);
     scene.add(pochooGroup);
@@ -1399,6 +1404,31 @@ export default function ClinicDual3DScene({
       }
     });
 
+    // ================= POCHOO IS HIS PHOTO =================
+    // Same as Kochoo: the 3D cartoon body is only the hidden animation rig,
+    // and the young man's real photo (a transparent cutout, so no card
+    // behind it) is what the visitor sees. It rides on the group, so it
+    // walks, runs, hides and sits with the pose system.
+    const pochooPhoto = new THREE.Group();
+    pochooPhoto.position.set(0, 0.60, 0.02);
+    pochooGroup.add(pochooPhoto);
+    const pochooTex = new THREE.TextureLoader().load(POCHOO_PHOTO_URL);
+    pochooTex.colorSpace = THREE.SRGBColorSpace;
+    pochooTex.anisotropy = 4;
+    const pochooPhotoMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.02, 1.02),
+      new THREE.MeshBasicMaterial({ map: pochooTex, transparent: true, side: THREE.DoubleSide })
+    );
+    pochooPhotoMesh.userData.isPhoto = true;
+    pochooPhotoMesh.castShadow = false;
+    pochooPhotoMesh.receiveShadow = false;
+    pochooPhoto.add(pochooPhotoMesh);
+    // Hide every 3D body mesh — only the photo shows
+    pochooGroup.traverse((c) => {
+      const m = c as THREE.Mesh;
+      if (m.isMesh && !m.userData.isPhoto) m.visible = false;
+    });
+
     // Floating 3D Sparkles Pool
     const sparkles: THREE.Mesh[] = [];
     for (let i = 0; i < 8; i++) {
@@ -1517,10 +1547,13 @@ export default function ClinicDual3DScene({
       const pp = frame.pochoo;
       const d = st.dragOffsets;
 
-      for (const [k, obj] of Object.entries(propMap)) {
-        obj.visible = k === frame.prop;
+      // Handheld props belong to the hidden 3D rig, so they stay hidden —
+      // the photos are the characters now, and a floating clipboard would
+      // look wrong. (The doctor's photo already shows him holding a laptop.)
+      for (const obj of Object.values(propMap)) {
+        obj.visible = false;
       }
-      kThumb.visible = Boolean(kp.thumbUp);
+      kThumb.visible = false;
       topiGroup.position.y += ((0.235 + (kp.topiLift || 0)) - topiGroup.position.y) * 0.22;
 
       starBall.position.y = 0.18 + Math.abs(Math.sin(t * 2.5)) * 0.05;
@@ -1543,6 +1576,18 @@ export default function ClinicDual3DScene({
       kochooHead.rotation.x += (kp.headRotX - kochooHead.rotation.x) * 0.2;
       kochooHead.rotation.y += (kp.headRotY - kochooHead.rotation.y) * 0.2;
       kochooHead.rotation.z += (kp.headRotZ - kochooHead.rotation.z) * 0.2;
+
+      // The photo is the character: it turns, nods and tilts with the head,
+      // breathes gently, laughs a little bigger, and dips down when he sits.
+      kochooPhoto.rotation.y += (kp.headRotY * 0.6 - kochooPhoto.rotation.y) * 0.2;
+      kochooPhoto.rotation.x += (kp.headRotX * 0.6 - kochooPhoto.rotation.x) * 0.2;
+      kochooPhoto.rotation.z += (kp.headRotZ * 0.6 - kochooPhoto.rotation.z) * 0.2;
+      const kPhotoScale =
+        (1 + Math.sin(t * 2.6) * 0.008) *
+        (kp.mouth === "openLaugh" ? 1.05 : kp.mouth === "surprisedO" ? 1.03 : 1.0);
+      const kS = kochooPhoto.scale.x + (kPhotoScale - kochooPhoto.scale.x) * 0.2;
+      kochooPhoto.scale.setScalar(kS);
+      kochooPhoto.position.y += ((0.62 - (kp.seated ? 0.1 : 0)) - kochooPhoto.position.y) * 0.2;
 
       kochooLeftArm.rotation.x += (kp.leftArmX - kochooLeftArm.rotation.x) * 0.22;
       kochooLeftArm.rotation.z += (kp.leftArmZ - kochooLeftArm.rotation.z) * 0.22;
@@ -1573,6 +1618,19 @@ export default function ClinicDual3DScene({
       pochooHead.rotation.x += (pp.headRotX - pochooHead.rotation.x) * 0.18;
       pochooHead.rotation.y += (pp.headRotY - pochooHead.rotation.y) * 0.18;
       pochooHead.rotation.z += (pp.headRotZ - pochooHead.rotation.z) * 0.18;
+
+      // The photo is the character: it turns, nods and tilts with the head,
+      // breathes gently, laughs a little bigger, and dips down when he sits
+      // on the exam chair.
+      pochooPhoto.rotation.y += (pp.headRotY * 0.6 - pochooPhoto.rotation.y) * 0.18;
+      pochooPhoto.rotation.x += (pp.headRotX * 0.6 - pochooPhoto.rotation.x) * 0.18;
+      pochooPhoto.rotation.z += (pp.headRotZ * 0.6 - pochooPhoto.rotation.z) * 0.18;
+      const pPhotoScale =
+        (1 + Math.sin(t * 1.8 + 1.0) * 0.008) *
+        (pp.mouth === "openLaugh" ? 1.05 : pp.mouth === "surprisedO" ? 1.03 : 1.0);
+      const pS = pochooPhoto.scale.x + (pPhotoScale - pochooPhoto.scale.x) * 0.18;
+      pochooPhoto.scale.setScalar(pS);
+      pochooPhoto.position.y += ((0.6 - (pp.seated ? 0.08 : 0)) - pochooPhoto.position.y) * 0.18;
 
       pochooLeftArm.rotation.x += (pp.leftArmX - pochooLeftArm.rotation.x) * 0.18;
       pochooLeftArm.rotation.z += (pp.leftArmZ - pochooLeftArm.rotation.z) * 0.18;
