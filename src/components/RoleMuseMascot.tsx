@@ -676,7 +676,7 @@ export default function RoleMuseMascot({
           animated={animationsOn}
           dragOffsets={dragOffsets}
           draggingTarget={draggingTarget}
-          staffPhotoUrl={staffOnDuty.photoUrl}
+          staffRole={staffOnDuty.id}
           staffName={staffOnDuty.name}
           onStartDragKochoo={(e) => startDragInteraction("kochoo", e)}
           onStartDragPochoo={(e) => startDragInteraction("pochoo", e)}
