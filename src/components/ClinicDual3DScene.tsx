@@ -2,7 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import type { MusePortal, MuseReactionId, PatientReactionId } from "@/lib/muse-config";
+import type {
+  DuoSequenceId,
+  MusePortal,
+  MuseReactionId,
+  PatientReactionId,
+} from "@/lib/muse-config";
+
+export interface CharacterScreenCoords {
+  kx: number;
+  ky: number;
+  px: number;
+  py: number;
+}
 
 function makeEcgScreenTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -44,10 +56,10 @@ function makeLaptopScreenTexture(title: string): THREE.CanvasTexture {
     ctx.fillStyle = "#e8f5ef";
     ctx.fillRect(0, 0, 256, 160);
     ctx.fillStyle = "#15324b";
-    ctx.fillRect(0, 0, 256, 30);
+    ctx.fillRect(0, 0, 256, 32);
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 16px sans-serif";
-    ctx.fillText(title, 14, 21);
+    ctx.fillText(title, 14, 22);
     ctx.fillStyle = "#087f5b";
     ctx.fillRect(16, 48, 110, 14);
     ctx.fillStyle = "#94a3b8";
@@ -57,6 +69,20 @@ function makeLaptopScreenTexture(title: string): THREE.CanvasTexture {
     ctx.fillRect(16, 120, 84, 20);
   }
   return new THREE.CanvasTexture(c);
+}
+
+function makePlushPearGeometry(scaleRadius = 1): THREE.LatheGeometry {
+  // Smooth plump plush toy torso profile
+  const pts: THREE.Vector2[] = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.22 * scaleRadius, 0.03),
+    new THREE.Vector2(0.28 * scaleRadius, 0.16),
+    new THREE.Vector2(0.26 * scaleRadius, 0.34),
+    new THREE.Vector2(0.20 * scaleRadius, 0.50),
+    new THREE.Vector2(0.11 * scaleRadius, 0.56),
+    new THREE.Vector2(0.0, 0.57),
+  ];
+  return new THREE.LatheGeometry(pts, 28);
 }
 
 function disposeObject3D(root: THREE.Object3D) {
@@ -81,54 +107,53 @@ function buildCompactChairOrStool(
 ): THREE.Group {
   const g = new THREE.Group();
   if (kind === "stool") {
-    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.075, 28), seatMat);
-    seat.position.y = 0.34;
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.08, 28), seatMat);
+    seat.position.y = 0.35;
     g.add(seat);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.30, 14), frameMat);
-    stem.position.y = 0.17;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.31, 14), frameMat);
+    stem.position.y = 0.175;
     g.add(stem);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.04, 20), frameMat);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.25, 0.04, 20), frameMat);
     base.position.y = 0.02;
     g.add(base);
     return g;
   }
 
   if (kind === "swivel") {
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.44), seatMat);
-    seat.position.set(0, 0.34, 0);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.08, 0.46), seatMat);
+    seat.position.set(0, 0.35, 0);
     g.add(seat);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.07), seatMat);
-    back.position.set(0, 0.60, -0.20);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.08), seatMat);
+    back.position.set(0, 0.62, -0.21);
     g.add(back);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.30, 14), frameMat);
-    stem.position.y = 0.17;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.31, 14), frameMat);
+    stem.position.y = 0.175;
     g.add(stem);
-    const star = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.04, 5), frameMat);
+    const star = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.27, 0.04, 5), frameMat);
     star.position.y = 0.02;
     g.add(star);
     return g;
   }
 
-  // waiting or exam chair
-  const seatWidth = kind === "exam" ? 0.58 : 0.52;
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(seatWidth, 0.08, 0.48), seatMat);
-  seat.position.set(0, 0.34, -0.02);
+  const seatWidth = kind === "exam" ? 0.62 : 0.56;
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(seatWidth, 0.09, 0.50), seatMat);
+  seat.position.set(0, 0.35, -0.02);
   g.add(seat);
   const back = new THREE.Mesh(
-    new THREE.BoxGeometry(seatWidth - 0.02, kind === "exam" ? 0.58 : 0.50, 0.07),
+    new THREE.BoxGeometry(seatWidth - 0.02, kind === "exam" ? 0.60 : 0.52, 0.08),
     seatMat
   );
-  back.position.set(0, kind === "exam" ? 0.66 : 0.62, -0.24);
+  back.position.set(0, kind === "exam" ? 0.68 : 0.64, -0.25);
   g.add(back);
 
   for (const [lx, lz] of [
-    [-0.21, -0.22],
-    [0.21, -0.22],
-    [-0.21, 0.18],
-    [0.21, 0.18],
+    [-0.22, -0.23],
+    [0.22, -0.23],
+    [-0.22, 0.19],
+    [0.22, 0.19],
   ]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.02, 0.34, 12), frameMat);
-    leg.position.set(lx, 0.17, lz);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.35, 12), frameMat);
+    leg.position.set(lx, 0.175, lz);
     g.add(leg);
   }
   return g;
@@ -136,43 +161,39 @@ function buildCompactChairOrStool(
 
 function DualCharacterFallbackSvg({
   portal,
-  museReaction,
-  patientReaction,
+  kochooReaction,
+  pochooReaction,
 }: {
   portal: MusePortal;
-  museReaction: MuseReactionId;
-  patientReaction: PatientReactionId;
+  kochooReaction: MuseReactionId;
+  pochooReaction: PatientReactionId;
 }) {
   const coatColor = portal === "reception" || portal === "billing" ? "#087F5B" : "#FFFFFF";
   return (
-    <svg
-      viewBox="0 0 280 180"
-      className="w-full h-full select-none bg-transparent"
-      aria-label="Staff Muse and Patient Muse"
-    >
-      {/* Staff Muse on chair/stool at desk */}
+    <svg viewBox="0 0 280 180" className="w-full h-full select-none bg-transparent" aria-label="Kochoo and Pochoo">
+      {/* Kochoo */}
       <g>
-        <rect x="34" y="128" width="76" height="32" rx="6" fill="#15324B" />
-        <rect x="44" y="84" width="52" height="52" rx="22" fill={coatColor} stroke="#94a3b8" strokeWidth="1.5" />
-        <circle cx="70" cy="58" r="24" fill="#fde2cc" stroke="#e2b494" strokeWidth="1.5" />
-        {/* White Muslim Topi */}
-        <path d="M48 43 C48 23 92 23 92 43 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
-        <rect x="48" y="40" width="44" height="6" rx="2" fill="#f8fafc" stroke="#087F5B" strokeWidth="1" />
-        <circle cx="62" cy="57" r="3.4" fill="#15324B" />
-        <circle cx="78" cy="57" r="3.4" fill="#15324B" />
-        <path d="M62 68 Q70 75 78 68" fill="none" stroke="#087F5B" strokeWidth="2.5" strokeLinecap="round" />
-        {museReaction !== "idle" && <text x="98" y="34" fontSize="14" fill="#087F5B">★</text>}
+        <rect x="34" y="128" width="76" height="32" rx="8" fill="#15324B" />
+        <rect x="42" y="80" width="58" height="58" rx="26" fill={coatColor} stroke="#94a3b8" strokeWidth="1.5" />
+        <circle cx="71" cy="56" r="28" fill="#fde2cc" stroke="#e2b494" strokeWidth="1.5" />
+        <path d="M47 40 C47 19 95 19 95 40 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
+        <rect x="47" y="37" width="48" height="6" rx="2" fill="#f8fafc" stroke="#087F5B" strokeWidth="1.2" />
+        <circle cx="61" cy="55" r="4.2" fill="#15324B" />
+        <circle cx="81" cy="55" r="4.2" fill="#15324B" />
+        <circle cx="62.5" cy="53.5" r="1.4" fill="#ffffff" />
+        <circle cx="82.5" cy="53.5" r="1.4" fill="#ffffff" />
+        <path d="M62 67 Q71 75 80 67" fill="none" stroke="#087F5B" strokeWidth="2.8" strokeLinecap="round" />
+        {kochooReaction !== "idle" && <text x="102" y="30" fontSize="15" fill="#087F5B">★</text>}
       </g>
-
-      {/* Patient Muse seated on separate chair */}
+      {/* Pochoo */}
       <g>
-        <rect x="172" y="90" width="56" height="58" rx="8" fill="#15324B" />
-        <rect x="176" y="102" width="48" height="44" rx="20" fill="#bfdbfe" stroke="#94a3b8" strokeWidth="1.5" />
-        <circle cx="200" cy={patientReaction === "waiting" ? "76" : "70"} r="22" fill="#fbd9bf" stroke="#ddb08f" strokeWidth="1.5" />
-        <path d="M180 68 C182 52 218 52 220 68 Z" fill="#334155" />
-        <line x1="189" y1={patientReaction === "waiting" ? "78" : "70"} x2="195" y2={patientReaction === "waiting" ? "79" : "70"} stroke="#1e293b" strokeWidth="2.4" strokeLinecap="round" />
-        <line x1="205" y1={patientReaction === "waiting" ? "78" : "70"} x2="211" y2={patientReaction === "waiting" ? "79" : "70"} stroke="#1e293b" strokeWidth="2.4" strokeLinecap="round" />
-        <path d={patientReaction === "waiting" ? "M194 87 Q200 86 206 87" : "M193 81 Q200 86 207 81"} fill="none" stroke="#475569" strokeWidth="2" strokeLinecap="round" />
+        <rect x="172" y="90" width="58" height="58" rx="9" fill="#15324B" />
+        <rect x="174" y="98" width="54" height="50" rx="24" fill="#bfdbfe" stroke="#94a3b8" strokeWidth="1.5" />
+        <circle cx="201" cy={pochooReaction === "waiting" ? "74" : "68"} r="26" fill="#fbd9bf" stroke="#ddb08f" strokeWidth="1.5" />
+        <path d="M179 65 C181 48 221 48 223 65 Z" fill="#3f2e26" />
+        <circle cx="192" cy={pochooReaction === "waiting" ? "74" : "67"} r="3.6" fill="#15324B" />
+        <circle cx="210" cy={pochooReaction === "waiting" ? "74" : "67"} r="3.6" fill="#15324B" />
+        <path d={pochooReaction === "waiting" ? "M195 85 Q201 84 207 85" : "M193 79 Q201 85 209 79"} fill="none" stroke="#475569" strokeWidth="2.2" strokeLinecap="round" />
       </g>
     </svg>
   );
@@ -180,35 +201,72 @@ function DualCharacterFallbackSvg({
 
 export default function ClinicDual3DScene({
   portal,
-  museReaction,
-  patientReaction,
+  kochooReaction,
+  pochooReaction,
+  duoSequence,
+  duoStartedAt,
   animated,
-  onClickMuse,
-  onClickPatient,
+  viewportMode = false,
+  coords,
+  draggingTarget,
+  onStartDragKochoo,
+  onStartDragPochoo,
+  onTapKochoo,
+  onDoubleTapKochoo,
+  onTapPochoo,
+  onDoubleTapPochoo,
+  onDoubleTapDuo,
 }: {
   portal: MusePortal;
-  museReaction: MuseReactionId;
-  patientReaction: PatientReactionId;
+  kochooReaction: MuseReactionId;
+  pochooReaction: PatientReactionId;
+  duoSequence: DuoSequenceId | null;
+  duoStartedAt: number;
   animated: boolean;
-  onClickMuse: () => void;
-  onClickPatient: () => void;
+  viewportMode?: boolean;
+  coords?: CharacterScreenCoords;
+  draggingTarget?: "kochoo" | "pochoo" | "duo" | null;
+  onStartDragKochoo?: (e: React.PointerEvent) => void;
+  onStartDragPochoo?: (e: React.PointerEvent) => void;
+  onTapKochoo: () => void;
+  onDoubleTapKochoo?: () => void;
+  onTapPochoo: () => void;
+  onDoubleTapPochoo?: () => void;
+  onDoubleTapDuo?: () => void;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const kochooHitRef = useRef<HTMLDivElement | null>(null);
+  const pochooHitRef = useRef<HTMLDivElement | null>(null);
+  const duoHitRef = useRef<HTMLDivElement | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
 
   const stateRef = useRef({
-    museReaction,
-    patientReaction,
+    kochooReaction,
+    pochooReaction,
+    duoSequence,
+    duoStartedAt,
     animated,
-    onClickMuse,
-    onClickPatient,
+    viewportMode,
+    coords,
+    onTapKochoo,
+    onDoubleTapKochoo,
+    onTapPochoo,
+    onDoubleTapPochoo,
+    onDoubleTapDuo,
   });
   stateRef.current = {
-    museReaction,
-    patientReaction,
+    kochooReaction,
+    pochooReaction,
+    duoSequence,
+    duoStartedAt,
     animated,
-    onClickMuse,
-    onClickPatient,
+    viewportMode,
+    coords,
+    onTapKochoo,
+    onDoubleTapKochoo,
+    onTapPochoo,
+    onDoubleTapPochoo,
+    onDoubleTapDuo,
   };
 
   useEffect(() => {
@@ -228,13 +286,12 @@ export default function ClinicDual3DScene({
       return;
     }
 
-    // Genuinely transparent RGBA background — zero opaque backdrop fill
     renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, stateRef.current.viewportMode ? 1.35 : 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.08;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
@@ -245,61 +302,100 @@ export default function ClinicDual3DScene({
     const scene = new THREE.Scene();
     scene.background = null;
 
-    // Camera framed cleanly around both seated characters + attached furniture
-    const camera = new THREE.PerspectiveCamera(34, 1.6, 0.1, 30);
-    camera.position.set(0.0, 1.44, 4.42);
-    camera.lookAt(0.0, 0.72, 0.05);
+    // Narrow-FOV cinematic camera keeps both plush characters big and undistorted across screen
+    const camera = new THREE.PerspectiveCamera(
+      stateRef.current.viewportMode ? 22 : 30,
+      1.6,
+      0.1,
+      40
+    );
+    if (stateRef.current.viewportMode) {
+      camera.position.set(0, 1.0, 11.5);
+      camera.lookAt(0, 0.72, 0);
+    } else {
+      camera.position.set(0, 1.38, 3.85);
+      camera.lookAt(0, 0.72, 0);
+    }
 
-    // Warm plush lighting
-    const hemi = new THREE.HemisphereLight(0xfffbeb, 0x334155, 1.05);
+    // Soft Cinematic 3-Point Plush Lighting
+    const hemi = new THREE.HemisphereLight(0xfffbeb, 0x334155, 1.12);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.35);
-    keyLight.position.set(2.3, 4.2, 3.4);
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.4);
+    keyLight.position.set(2.5, 4.6, 3.8);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.mapSize.set(512, 512);
     keyLight.shadow.camera.near = 0.5;
-    keyLight.shadow.camera.far = 12;
-    keyLight.shadow.camera.left = -2.6;
-    keyLight.shadow.camera.right = 2.6;
-    keyLight.shadow.camera.top = 2.4;
-    keyLight.shadow.camera.bottom = -2.4;
-    keyLight.shadow.bias = -0.0008;
+    keyLight.shadow.camera.far = 16;
+    keyLight.shadow.camera.left = -5.5;
+    keyLight.shadow.camera.right = 5.5;
+    keyLight.shadow.camera.top = 4.5;
+    keyLight.shadow.camera.bottom = -4.5;
+    keyLight.shadow.bias = -0.001;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x6ee7b7, 0.5);
-    rimLight.position.set(-2.6, 2.0, -2.0);
+    const rimLight = new THREE.DirectionalLight(0x6ee7b7, 0.65);
+    rimLight.position.set(-2.8, 2.2, -2.5);
     scene.add(rimLight);
 
-    // Transparent shadow-only catcher (NO colored floor disk or room box)
-    const shadowCatcher = new THREE.Mesh(
-      new THREE.PlaneGeometry(6, 6),
-      new THREE.ShadowMaterial({ opacity: 0.18 })
-    );
-    shadowCatcher.rotation.x = -Math.PI / 2;
-    shadowCatcher.position.y = 0;
-    shadowCatcher.receiveShadow = true;
-    scene.add(shadowCatcher);
-
-    // Soft plush / clay-like matte PBR materials (matching rounded plush aesthetic)
-    const skinWarm = new THREE.MeshStandardMaterial({ color: 0xfde2cc, roughness: 0.85, metalness: 0.02 });
-    const skinPatient = new THREE.MeshStandardMaterial({ color: 0xfad7bc, roughness: 0.86, metalness: 0.02 });
-    const whitePlush = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.02 });
-    const topiEmbroiderMat = new THREE.MeshStandardMaterial({ color: 0xd1fae5, roughness: 0.65, metalness: 0.05 });
-    const amcGreenPlush = new THREE.MeshStandardMaterial({ color: 0x087f5b, roughness: 0.76, metalness: 0.04 });
-    const amcNavyMat = new THREE.MeshStandardMaterial({ color: 0x15324b, roughness: 0.65, metalness: 0.08 });
-    const deskWoodMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55, metalness: 0.05 });
-    const examPadMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.7 });
-    const cheekMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.85, transparent: true, opacity: 0.62 });
-    const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15 });
-    const irisMat = new THREE.MeshStandardMaterial({ color: 0x15324b, roughness: 0.1, metalness: 0.15 });
-    const gloveMat = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.55 });
-    const patientShirtMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.86 });
-    const patientTrouserMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.86 });
-    const patientHairMat = new THREE.MeshStandardMaterial({ color: 0x3f2e26, roughness: 0.82 });
+    // Rich Velvet Plush Materials (MeshPhysicalMaterial with soft sheen)
+    const skinKochoo = new THREE.MeshPhysicalMaterial({
+      color: 0xfde2cc,
+      roughness: 0.82,
+      sheen: 0.55,
+      sheenRoughness: 0.75,
+      sheenColor: new THREE.Color(0xfff1e6),
+    });
+    const skinPochoo = new THREE.MeshPhysicalMaterial({
+      color: 0xfbd8be,
+      roughness: 0.84,
+      sheen: 0.55,
+      sheenRoughness: 0.75,
+      sheenColor: new THREE.Color(0xfff1e6),
+    });
+    const whitePlush = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      roughness: 0.78,
+      sheen: 0.75,
+      sheenRoughness: 0.6,
+      sheenColor: new THREE.Color(0xe8f5ef),
+    });
+    const topiTrimMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd1fae5,
+      roughness: 0.6,
+      metalness: 0.08,
+      sheen: 0.6,
+    });
+    const amcGreenPlush = new THREE.MeshPhysicalMaterial({
+      color: 0x087f5b,
+      roughness: 0.75,
+      sheen: 0.65,
+      sheenRoughness: 0.6,
+      sheenColor: new THREE.Color(0x6ee7b7),
+    });
+    const amcNavyMat = new THREE.MeshStandardMaterial({ color: 0x15324b, roughness: 0.58, metalness: 0.08 });
+    const deskWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5, metalness: 0.05 });
+    const examPadMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.68 });
+    const cheekMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.85, transparent: true, opacity: 0.65 });
+    const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12 });
+    const irisEmeraldMat = new THREE.MeshStandardMaterial({ color: 0x064e3b, roughness: 0.08, metalness: 0.15 });
+    const irisNavyMat = new THREE.MeshStandardMaterial({ color: 0x15324b, roughness: 0.08, metalness: 0.15 });
+    const pupilMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.05 });
+    const mouthPinkMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.55 });
+    const gloveMat = new THREE.MeshPhysicalMaterial({ color: 0x34d399, roughness: 0.5, sheen: 0.4 });
+    const pochooSweaterMat = new THREE.MeshPhysicalMaterial({
+      color: 0x93c5fd,
+      roughness: 0.82,
+      sheen: 0.75,
+      sheenRoughness: 0.65,
+      sheenColor: new THREE.Color(0xe0f2fe),
+    });
+    const pochooTrouserMat = new THREE.MeshPhysicalMaterial({ color: 0x475569, roughness: 0.82, sheen: 0.35 });
+    const pochooHairMat = new THREE.MeshPhysicalMaterial({ color: 0x3b2a22, roughness: 0.78, sheen: 0.4 });
     const metalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.65 });
+    const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.22 });
 
-    function tagCharacter(group: THREE.Object3D, who: "muse" | "patient") {
+    function tagGroup(group: THREE.Object3D, who: "kochoo" | "pochoo") {
       group.userData.character = who;
       group.traverse((c) => {
         c.userData.character = who;
@@ -310,433 +406,131 @@ export default function ClinicDual3DScene({
       });
     }
 
-    // ================= CHARACTER 1: SEATED PLUSH STAFF MUSE (+ White Muslim Topi) =================
-    const museGroup = new THREE.Group();
-    museGroup.position.set(-0.82, 0, -0.02);
-    museGroup.rotation.y = 0.22;
+    // ================= ANCHOR 1: KOCHOO + STAFF FURNITURE =================
+    const kochooAnchor = new THREE.Group();
+    scene.add(kochooAnchor);
 
-    // Role-specific Seat / Stool for Staff Muse
-    const museChairKind = portal === "lab" || portal === "pharmacy" ? "stool" : "swivel";
-    const museChair = buildCompactChairOrStool(
-      museChairKind,
+    // Local transparent shadow catcher directly beneath Kochoo's chair & desk
+    const kochooShadow = new THREE.Mesh(new THREE.CircleGeometry(1.05, 28), shadowPlaneMat);
+    kochooShadow.rotation.x = -Math.PI / 2;
+    kochooShadow.position.set(0, 0.002, 0.12);
+    kochooShadow.receiveShadow = true;
+    kochooAnchor.add(kochooShadow);
+
+    const kochooFurniture = new THREE.Group();
+    kochooAnchor.add(kochooFurniture);
+
+    const kochooChairKind = portal === "lab" || portal === "pharmacy" ? "stool" : "swivel";
+    const kochooChair = buildCompactChairOrStool(
+      kochooChairKind,
       portal === "reception" ? amcGreenPlush : amcNavyMat,
       metalMat
     );
-    museGroup.add(museChair);
-
-    // Seated Legs (rounded plush thighs + calves tucked at desk/stool)
-    for (const sx of [-0.11, 0.11]) {
-      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.20, 10, 16), amcNavyMat);
-      thigh.rotation.x = Math.PI / 2;
-      thigh.position.set(sx, 0.42, 0.12);
-      museGroup.add(thigh);
-
-      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.22, 10, 16), amcNavyMat);
-      shin.position.set(sx, 0.21, 0.24);
-      museGroup.add(shin);
-
-      const boot = new THREE.Mesh(new THREE.SphereGeometry(0.082, 16, 12), amcNavyMat);
-      boot.scale.set(0.95, 0.65, 1.3);
-      boot.position.set(sx, 0.048, 0.28);
-      museGroup.add(boot);
-    }
-
-    // Torso / Plush Rounded Uniform Coat
-    const museTorsoPivot = new THREE.Group();
-    museTorsoPivot.position.set(0, 0.43, -0.02);
-    museGroup.add(museTorsoPivot);
-
-    const coatMat = portal === "reception" || portal === "billing" ? amcGreenPlush : whitePlush;
-    const coatMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.24, 14, 24), coatMat);
-    coatMesh.scale.set(1.05, 1.0, 0.92);
-    coatMesh.position.y = 0.26;
-    museTorsoPivot.add(coatMesh);
-
-    // AMC Badge on chest
-    const crest = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.025), amcGreenPlush);
-    crest.position.set(0.11, 0.34, 0.21);
-    museTorsoPivot.add(crest);
-
-    // Doctor Stethoscope around neck
-    if (portal === "doctor") {
-      const tube = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.022, 12, 28, Math.PI * 1.15), amcNavyMat);
-      tube.position.set(0, 0.47, 0.09);
-      tube.rotation.x = 0.85;
-      tube.rotation.z = Math.PI + 0.1;
-      museTorsoPivot.add(tube);
-
-      const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.025, 20), metalMat);
-      bell.rotation.x = Math.PI / 2;
-      bell.position.set(0, 0.27, 0.235);
-      museTorsoPivot.add(bell);
-    }
-
-    // Chubby Rounded Plush Arms + Gloves in Lab
-    const handMat = portal === "lab" ? gloveMat : skinWarm;
-
-    const museLeftArm = new THREE.Group();
-    museLeftArm.position.set(-0.25, 0.40, 0.03);
-    const leftUpper = new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.19, 10, 16), coatMat);
-    leftUpper.position.y = -0.12;
-    museLeftArm.add(leftUpper);
-    const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.066, 16, 14), handMat);
-    leftHand.position.set(0, -0.25, 0.04);
-    museLeftArm.add(leftHand);
-    museTorsoPivot.add(museLeftArm);
-
-    const museRightArm = new THREE.Group();
-    museRightArm.position.set(0.25, 0.40, 0.03);
-    const rightUpper = new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.19, 10, 16), coatMat);
-    rightUpper.position.y = -0.12;
-    museRightArm.add(rightUpper);
-    const rightHand = new THREE.Mesh(new THREE.SphereGeometry(0.066, 16, 14), handMat);
-    rightHand.position.set(0, -0.25, 0.04);
-    museRightArm.add(rightHand);
-
-    const museThumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.055, 8, 12), handMat);
-    museThumb.position.set(0.045, -0.20, 0.06);
-    museThumb.visible = false;
-    museRightArm.add(museThumb);
-    museTorsoPivot.add(museRightArm);
-
-    // Plush Oversized Adorable Head + White Muslim Topi
-    const museHeadGroup = new THREE.Group();
-    museHeadGroup.position.set(0, 0.72, 0);
-    museTorsoPivot.add(museHeadGroup);
-
-    const museHeadMesh = new THREE.Mesh(new THREE.SphereGeometry(0.31, 32, 24), skinWarm);
-    museHeadMesh.scale.set(1.04, 0.96, 1.0);
-    museHeadGroup.add(museHeadMesh);
-
-    for (const sx of [-0.30, 0.30]) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.060, 16, 12), skinWarm);
-      ear.position.set(sx, 0, 0);
-      museHeadGroup.add(ear);
-    }
-
-    // Traditional White Muslim Topi (preserved in every portal)
-    const topiGroup = new THREE.Group();
-    topiGroup.position.set(0, 0.22, -0.01);
-    const topiBand = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.268, 0.125, 32), whitePlush);
-    topiGroup.add(topiBand);
-    const topiDome = new THREE.Mesh(
-      new THREE.SphereGeometry(0.255, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-      whitePlush
-    );
-    topiDome.position.y = 0.055;
-    topiGroup.add(topiDome);
-    const topiTrim = new THREE.Mesh(new THREE.TorusGeometry(0.266, 0.018, 12, 36), topiEmbroiderMat);
-    topiTrim.rotation.x = Math.PI / 2;
-    topiTrim.position.y = -0.048;
-    topiGroup.add(topiTrim);
-    museHeadGroup.add(topiGroup);
-
-    const museNose = new THREE.Mesh(new THREE.SphereGeometry(0.036, 16, 12), skinWarm);
-    museNose.position.set(0, -0.025, 0.31);
-    museHeadGroup.add(museNose);
-
-    for (const sx of [-0.155, 0.155]) {
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.052, 16, 12), cheekMat);
-      cheek.scale.set(1.25, 0.82, 0.5);
-      cheek.position.set(sx, -0.065, 0.255);
-      museHeadGroup.add(cheek);
-    }
-
-    const museEyelids: THREE.Mesh[] = [];
-    for (const sx of [-0.105, 0.105]) {
-      const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.064, 22, 18), eyeWhiteMat);
-      eyeW.position.set(sx, 0.04, 0.255);
-      museHeadGroup.add(eyeW);
-
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.039, 18, 16), irisMat);
-      iris.position.set(sx, 0.04, 0.292);
-      museHeadGroup.add(iris);
-
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 10), eyeWhiteMat);
-      glint.position.set(sx + 0.014, 0.055, 0.324);
-      museHeadGroup.add(glint);
-
-      const lid = new THREE.Mesh(
-        new THREE.SphereGeometry(0.067, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-        skinWarm
-      );
-      lid.position.set(sx, 0.04, 0.258);
-      lid.rotation.x = -0.3;
-      lid.scale.y = 0.08;
-      museHeadGroup.add(lid);
-      museEyelids.push(lid);
-    }
-
-    if (portal === "lab") {
-      const goggleMat = new THREE.MeshPhysicalMaterial({
-        color: 0xbae6fd,
-        transparent: true,
-        opacity: 0.32,
-        roughness: 0.1,
-      });
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
-      for (const sx of [-0.105, 0.105]) {
-        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.095, 0.02), goggleMat);
-        lens.position.set(sx, 0.04, 0.318);
-        museHeadGroup.add(lens);
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.011, 8, 20), frameMat);
-        rim.position.set(sx, 0.04, 0.322);
-        museHeadGroup.add(rim);
+    kochooChair.traverse((c) => {
+      if ((c as THREE.Mesh).isMesh) {
+        c.castShadow = true;
+        c.receiveShadow = true;
       }
-    }
+    });
+    kochooFurniture.add(kochooChair);
 
-    const museSmile = new THREE.Mesh(
-      new THREE.TorusGeometry(0.072, 0.016, 10, 24, Math.PI),
-      amcGreenPlush
-    );
-    museSmile.position.set(0, -0.095, 0.275);
-    museSmile.rotation.z = Math.PI;
-    museHeadGroup.add(museSmile);
-
-    tagCharacter(museGroup, "muse");
-    scene.add(museGroup);
-
-    // ================= CHARACTER 2: PLUSH PATIENT MUSE ON WAITING / EXAM CHAIR =================
-    const patientGroup = new THREE.Group();
-    patientGroup.position.set(0.84, 0, 0.05);
-    patientGroup.rotation.y = -0.24;
-
-    const patientChairKind = portal === "doctor" ? "exam" : "waiting";
-    const patientChair = buildCompactChairOrStool(
-      patientChairKind,
-      portal === "doctor" ? examPadMat : amcNavyMat,
-      metalMat
-    );
-    patientGroup.add(patientChair);
-
-    // Seated Plush Legs
-    for (const sx of [-0.11, 0.11]) {
-      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.066, 0.21, 10, 14), patientTrouserMat);
-      thigh.rotation.x = Math.PI / 2;
-      thigh.position.set(sx, 0.42, 0.13);
-      patientGroup.add(thigh);
-
-      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.23, 10, 14), patientTrouserMat);
-      shin.position.set(sx, 0.21, 0.26);
-      patientGroup.add(shin);
-
-      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.078, 14, 12), amcNavyMat);
-      shoe.scale.set(0.92, 0.62, 1.28);
-      shoe.position.set(sx, 0.046, 0.30);
-      patientGroup.add(shoe);
-    }
-
-    // Patient Torso Pivot (gently leaned forward, calm & low-energy)
-    const patientTorsoPivot = new THREE.Group();
-    patientTorsoPivot.position.set(0, 0.43, -0.03);
-    patientTorsoPivot.rotation.x = 0.09;
-    patientGroup.add(patientTorsoPivot);
-
-    const patientBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.22, 14, 24), patientShirtMat);
-    patientBody.scale.set(1.04, 1.0, 0.92);
-    patientBody.position.y = 0.24;
-    patientTorsoPivot.add(patientBody);
-
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.034, 10, 24), whitePlush);
-    collar.rotation.x = Math.PI / 2 + 0.15;
-    collar.position.set(0, 0.42, 0.02);
-    patientTorsoPivot.add(collar);
-
-    const patLeftArm = new THREE.Group();
-    patLeftArm.position.set(-0.22, 0.38, 0.02);
-    patLeftArm.rotation.x = -0.64;
-    patLeftArm.rotation.z = -0.14;
-    const pArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.21, 10, 14), patientShirtMat);
-    pArmL.position.y = -0.13;
-    patLeftArm.add(pArmL);
-    const pHandL = new THREE.Mesh(new THREE.SphereGeometry(0.060, 14, 12), skinPatient);
-    pHandL.position.y = -0.26;
-    patLeftArm.add(pHandL);
-    patientTorsoPivot.add(patLeftArm);
-
-    const patRightArm = new THREE.Group();
-    patRightArm.position.set(0.22, 0.38, 0.02);
-    patRightArm.rotation.x = -0.64;
-    patRightArm.rotation.z = 0.14;
-    const pArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.21, 10, 14), patientShirtMat);
-    pArmR.position.y = -0.13;
-    patRightArm.add(pArmR);
-    const pHandR = new THREE.Mesh(new THREE.SphereGeometry(0.060, 14, 12), skinPatient);
-    pHandR.position.y = -0.26;
-    patRightArm.add(pHandR);
-    patientTorsoPivot.add(patRightArm);
-
-    // Patient Plush Head (head lowered at rest, distinct hair & calm tired eyes)
-    const patHeadGroup = new THREE.Group();
-    patHeadGroup.position.set(0, 0.67, 0.02);
-    patHeadGroup.rotation.x = 0.26;
-    patientTorsoPivot.add(patHeadGroup);
-
-    const patHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 32, 24), skinPatient);
-    patHead.scale.set(1.04, 0.96, 1.0);
-    patHeadGroup.add(patHead);
-
-    const patHair = new THREE.Mesh(
-      new THREE.SphereGeometry(0.288, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
-      patientHairMat
-    );
-    patHair.rotation.x = -0.22;
-    patHeadGroup.add(patHair);
-
-    for (const sx of [-0.27, 0.27]) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 12), skinPatient);
-      ear.position.set(sx, 0, 0);
-      patHeadGroup.add(ear);
-    }
-
-    const patNose = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 12), skinPatient);
-    patNose.position.set(0, -0.02, 0.28);
-    patHeadGroup.add(patNose);
-
-    const patEyelids: THREE.Mesh[] = [];
-    for (const sx of [-0.095, 0.095]) {
-      const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.056, 18, 14), eyeWhiteMat);
-      eyeW.position.set(sx, 0.025, 0.232);
-      patHeadGroup.add(eyeW);
-
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.033, 14, 12), irisMat);
-      iris.position.set(sx, 0.025, 0.264);
-      patHeadGroup.add(iris);
-
-      const lid = new THREE.Mesh(
-        new THREE.SphereGeometry(0.060, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-        skinPatient
-      );
-      lid.position.set(sx, 0.025, 0.236);
-      lid.rotation.x = -0.15;
-      lid.scale.y = 0.62;
-      patHeadGroup.add(lid);
-      patEyelids.push(lid);
-    }
-
-    const patMouth = new THREE.Mesh(
-      new THREE.TorusGeometry(0.055, 0.013, 10, 20, Math.PI),
-      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 })
-    );
-    patMouth.position.set(0, -0.09, 0.248);
-    patMouth.rotation.z = Math.PI;
-    patMouth.scale.set(0.9, 0.4, 1);
-    patHeadGroup.add(patMouth);
-
-    tagCharacter(patientGroup, "patient");
-    scene.add(patientGroup);
-
-    // ================= COMPACT ATTACHED ROLE FURNITURE & PROPS =================
-    const furnitureGroup = new THREE.Group();
-    scene.add(furnitureGroup);
-
+    // Role Furniture attached neatly to Kochoo's anchor
     if (portal === "reception" || portal === "billing" || portal === "reports" || portal === "admin" || portal === "dashboard" || portal === "welcome") {
-      // Compact Reception / Portal Desk directly in front of Staff Muse + Laptop
-      const deskBody = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.50, 0.34), amcNavyMat);
-      deskBody.position.set(-0.74, 0.25, 0.46);
-      deskBody.rotation.y = 0.14;
-      deskBody.castShadow = true;
-      deskBody.receiveShadow = true;
-      furnitureGroup.add(deskBody);
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.50, 0.36), amcNavyMat);
+      desk.position.set(0.05, 0.25, 0.48);
+      desk.castShadow = true;
+      desk.receiveShadow = true;
+      kochooFurniture.add(desk);
 
-      const deskTop = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.05, 0.40), amcGreenPlush);
-      deskTop.position.set(-0.74, 0.52, 0.46);
-      deskTop.rotation.y = 0.14;
+      const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.055, 0.42), amcGreenPlush);
+      deskTop.position.set(0.05, 0.52, 0.48);
       deskTop.castShadow = true;
-      furnitureGroup.add(deskTop);
+      kochooFurniture.add(deskTop);
 
-      const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, 0.22), metalMat);
-      lapBase.position.set(-0.68, 0.56, 0.44);
-      lapBase.rotation.y = -0.12;
-      furnitureGroup.add(lapBase);
+      const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.025, 0.24), metalMat);
+      lapBase.position.set(0.08, 0.56, 0.46);
+      lapBase.rotation.y = -0.18;
+      kochooFurniture.add(lapBase);
 
       const lapTex = makeLaptopScreenTexture(portal === "reception" ? "RECEPTION" : "AMC HMS");
       const lapScreen = new THREE.Mesh(
-        new THREE.BoxGeometry(0.34, 0.22, 0.02),
+        new THREE.BoxGeometry(0.36, 0.23, 0.02),
         [metalMat, metalMat, metalMat, metalMat, new THREE.MeshBasicMaterial({ map: lapTex }), metalMat]
       );
-      lapScreen.position.set(-0.66, 0.66, 0.53);
-      lapScreen.rotation.y = -0.12;
-      lapScreen.rotation.x = -0.26;
-      furnitureGroup.add(lapScreen);
+      lapScreen.position.set(0.10, 0.67, 0.56);
+      lapScreen.rotation.y = -0.18;
+      lapScreen.rotation.x = -0.28;
+      kochooFurniture.add(lapScreen);
     }
 
     if (portal === "doctor") {
-      // Compact Medical Desk in front of Doctor Muse + Chart + Bedside ECG Stand
-      const medDesk = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.50, 0.34), deskWoodMat);
-      medDesk.position.set(-0.76, 0.25, 0.45);
-      medDesk.rotation.y = 0.15;
+      const medDesk = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.50, 0.34), deskWhiteMat);
+      medDesk.position.set(0.05, 0.25, 0.48);
       medDesk.castShadow = true;
-      furnitureGroup.add(medDesk);
+      kochooFurniture.add(medDesk);
 
-      const medDeskTop = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.045, 0.38), amcNavyMat);
-      medDeskTop.position.set(-0.76, 0.51, 0.45);
-      medDeskTop.rotation.y = 0.15;
-      furnitureGroup.add(medDeskTop);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.38), amcNavyMat);
+      top.position.set(0.05, 0.52, 0.48);
+      kochooFurniture.add(top);
 
-      // Prescription chart on Medical Desk
       const chart = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.30), whitePlush);
-      chart.position.set(-0.68, 0.545, 0.44);
-      chart.rotation.y = 0.1;
-      furnitureGroup.add(chart);
+      chart.position.set(0.12, 0.555, 0.46);
+      chart.rotation.y = -0.1;
+      kochooFurniture.add(chart);
 
-      // Compact ECG Stand beside Examination Chair
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.78, 14), metalMat);
-      pole.position.set(0.04, 0.39, -0.24);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.80, 14), metalMat);
+      pole.position.set(0.62, 0.40, -0.16);
       pole.castShadow = true;
-      furnitureGroup.add(pole);
+      kochooFurniture.add(pole);
 
       const ecgTex = makeEcgScreenTexture();
       const ecgMonitor = new THREE.Mesh(
         new THREE.BoxGeometry(0.46, 0.28, 0.07),
         [amcNavyMat, amcNavyMat, amcNavyMat, amcNavyMat, new THREE.MeshBasicMaterial({ map: ecgTex }), amcNavyMat]
       );
-      ecgMonitor.position.set(0.04, 0.88, -0.22);
+      ecgMonitor.position.set(0.62, 0.90, -0.14);
       ecgMonitor.castShadow = true;
-      furnitureGroup.add(ecgMonitor);
+      kochooFurniture.add(ecgMonitor);
     }
 
     if (portal === "lab") {
-      // Compact Laboratory Workbench + Microscope + Sample Tube Rack + Analyzer
-      const bench = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.50, 0.38), metalMat);
-      bench.position.set(-0.76, 0.25, 0.45);
-      bench.rotation.y = 0.12;
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.50, 0.38), metalMat);
+      bench.position.set(0.04, 0.25, 0.47);
       bench.castShadow = true;
-      furnitureGroup.add(bench);
+      kochooFurniture.add(bench);
 
       const tubeColors = [0xef4444, 0x0ea5e9, 0x10b981];
       tubeColors.forEach((col, i) => {
         const tube = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.026, 0.026, 0.15, 14),
+          new THREE.CylinderGeometry(0.028, 0.028, 0.16, 14),
           new THREE.MeshStandardMaterial({ color: col, roughness: 0.25 })
         );
-        tube.position.set(-1.10 + i * 0.075, 0.58, 0.42);
+        tube.position.set(-0.30 + i * 0.08, 0.59, 0.44);
         tube.castShadow = true;
-        furnitureGroup.add(tube);
+        kochooFurniture.add(tube);
       });
 
-      const analyzer = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.22), whitePlush);
-      analyzer.position.set(-0.76, 0.62, 0.45);
+      const analyzer = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.25, 0.22), whitePlush);
+      analyzer.position.set(0.04, 0.63, 0.46);
       analyzer.castShadow = true;
-      furnitureGroup.add(analyzer);
+      kochooFurniture.add(analyzer);
 
-      const microBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.20), amcNavyMat);
-      microBase.position.set(-0.42, 0.525, 0.42);
-      furnitureGroup.add(microBase);
+      const microBase = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.20), amcNavyMat);
+      microBase.position.set(0.36, 0.53, 0.44);
+      kochooFurniture.add(microBase);
 
       const microTube = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.032, 0.22, 16), amcGreenPlush);
-      microTube.position.set(-0.42, 0.66, 0.42);
+      microTube.position.set(0.36, 0.67, 0.44);
       microTube.rotation.z = 0.22;
-      furnitureGroup.add(microTube);
+      kochooFurniture.add(microTube);
     }
 
     if (portal === "pharmacy") {
-      // Compact Medicine Cabinet Shelf Unit + Small Pharmacy Counter + Sealed Medicine Bag
       const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.24, 0.20), whitePlush);
-      cabinet.position.set(-1.32, 0.62, -0.40);
-      cabinet.rotation.y = 0.38;
+      cabinet.position.set(-0.48, 0.62, -0.36);
+      cabinet.rotation.y = 0.32;
       cabinet.castShadow = true;
-      furnitureGroup.add(cabinet);
+      kochooFurniture.add(cabinet);
 
       const boxColors = [0x087f5b, 0x0284c7, 0xf59e0b, 0xe11d48];
       for (let row = 0; row < 3; row++) {
@@ -747,37 +541,375 @@ export default function ClinicDual3DScene({
               : new THREE.BoxGeometry(0.14, 0.16, 0.12),
             new THREE.MeshStandardMaterial({ color: boxColors[(row + col) % boxColors.length], roughness: 0.45 })
           );
-          item.position.set(-1.46 + col * 0.19, 0.36 + row * 0.32, -0.32 + col * 0.06);
-          item.rotation.y = 0.38;
+          item.position.set(-0.62 + col * 0.19, 0.36 + row * 0.32, -0.28 + col * 0.05);
+          item.rotation.y = 0.32;
           item.castShadow = true;
-          furnitureGroup.add(item);
+          kochooFurniture.add(item);
         }
       }
 
-      const counter = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.50, 0.32), amcNavyMat);
-      counter.position.set(-0.74, 0.25, 0.45);
-      counter.rotation.y = 0.12;
+      const counter = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.50, 0.34), amcNavyMat);
+      counter.position.set(0.05, 0.25, 0.47);
       counter.castShadow = true;
-      furnitureGroup.add(counter);
+      kochooFurniture.add(counter);
 
-      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.045, 0.36), amcGreenPlush);
-      counterTop.position.set(-0.74, 0.51, 0.45);
-      counterTop.rotation.y = 0.12;
-      furnitureGroup.add(counterTop);
+      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.05, 0.38), amcGreenPlush);
+      counterTop.position.set(0.05, 0.52, 0.47);
+      kochooFurniture.add(counterTop);
 
-      const medBag = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.20, 0.11), amcGreenPlush);
-      medBag.position.set(-0.42, 0.62, 0.43);
+      const medBag = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.21, 0.12), amcGreenPlush);
+      medBag.position.set(0.36, 0.63, 0.45);
       medBag.castShadow = true;
-      furnitureGroup.add(medBag);
+      kochooFurniture.add(medBag);
     }
 
-    // Floating 3D Sparkles Pool on interactions
-    const particleGroup = new THREE.Group();
-    scene.add(particleGroup);
-    const sparkleMeshes: THREE.Mesh[] = [];
-    for (let i = 0; i < 6; i++) {
-      const m = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.055, 0),
+    // ---- Character 1: KOCHOO (Plush Cute Staff Character + White Muslim Topi) ----
+    const kochooGroup = new THREE.Group();
+    kochooAnchor.add(kochooGroup);
+
+    // Legs & Boots
+    const kLeftLeg = new THREE.Group();
+    kLeftLeg.position.set(-0.11, 0.41, 0.05);
+    const kRightLeg = new THREE.Group();
+    kRightLeg.position.set(0.11, 0.41, 0.05);
+    for (const [legG] of [[kLeftLeg], [kRightLeg]]) {
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.19, 10, 16), amcNavyMat);
+      thigh.rotation.x = Math.PI / 2;
+      thigh.position.set(0, 0, 0.10);
+      legG.add(thigh);
+      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.21, 10, 16), amcNavyMat);
+      shin.position.set(0, -0.19, 0.21);
+      legG.add(shin);
+      const boot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), amcNavyMat);
+      boot.scale.set(0.95, 0.65, 1.32);
+      boot.position.set(0, -0.35, 0.25);
+      legG.add(boot);
+      kochooGroup.add(legG);
+    }
+
+    const kochooTorsoPivot = new THREE.Group();
+    kochooTorsoPivot.position.set(0, 0.42, 0);
+    kochooGroup.add(kochooTorsoPivot);
+
+    const kCoatMat = portal === "reception" || portal === "billing" ? amcGreenPlush : whitePlush;
+    const kochooBody = new THREE.Mesh(makePlushPearGeometry(1.04), kCoatMat);
+    kochooTorsoPivot.add(kochooBody);
+
+    const kBadge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.03), amcGreenPlush);
+    kBadge.position.set(0.12, 0.34, 0.24);
+    kochooTorsoPivot.add(kBadge);
+
+    if (portal === "doctor") {
+      const tube = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.024, 12, 28, Math.PI * 1.15), amcNavyMat);
+      tube.position.set(0, 0.48, 0.10);
+      tube.rotation.x = 0.88;
+      tube.rotation.z = Math.PI + 0.1;
+      kochooTorsoPivot.add(tube);
+      const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.028, 20), metalMat);
+      bell.rotation.x = Math.PI / 2;
+      bell.position.set(0, 0.28, 0.26);
+      kochooTorsoPivot.add(bell);
+    }
+
+    const kHandMat = portal === "lab" ? gloveMat : skinKochoo;
+    const kochooLeftArm = new THREE.Group();
+    kochooLeftArm.position.set(-0.27, 0.42, 0.03);
+    const kArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.20, 10, 16), kCoatMat);
+    kArmL.position.y = -0.13;
+    kochooLeftArm.add(kArmL);
+    const kHandL = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 14), kHandMat);
+    kHandL.position.set(0, -0.26, 0.04);
+    kochooLeftArm.add(kHandL);
+    kochooTorsoPivot.add(kochooLeftArm);
+
+    const kochooRightArm = new THREE.Group();
+    kochooRightArm.position.set(0.27, 0.42, 0.03);
+    const kArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.20, 10, 16), kCoatMat);
+    kArmR.position.y = -0.13;
+    kochooRightArm.add(kArmR);
+    const kHandR = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 14), kHandMat);
+    kHandR.position.set(0, -0.26, 0.04);
+    kochooRightArm.add(kHandR);
+
+    const kochooThumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.06, 8, 12), kHandMat);
+    kochooThumb.position.set(0.05, -0.21, 0.06);
+    kochooThumb.visible = false;
+    kochooRightArm.add(kochooThumb);
+    kochooTorsoPivot.add(kochooRightArm);
+
+    // KOCHOO Head + Big Sparkling Eyes + Traditional White Muslim Topi
+    const kochooHeadGroup = new THREE.Group();
+    kochooHeadGroup.position.set(0, 0.78, 0.01);
+    kochooTorsoPivot.add(kochooHeadGroup);
+
+    const kochooHead = new THREE.Mesh(new THREE.SphereGeometry(0.355, 32, 24), skinKochoo);
+    kochooHead.scale.set(1.06, 0.96, 1.0);
+    kochooHeadGroup.add(kochooHead);
+
+    for (const sx of [-0.34, 0.34]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), skinKochoo);
+      ear.position.set(sx, 0, 0);
+      kochooHeadGroup.add(ear);
+    }
+
+    // Traditional White Muslim Topi (clearly visible & fitted snugly atop Kochoo's head)
+    const topiGroup = new THREE.Group();
+    topiGroup.position.set(0, 0.24, -0.01);
+    const topiBand = new THREE.Mesh(new THREE.CylinderGeometry(0.295, 0.308, 0.145, 32), whitePlush);
+    topiGroup.add(topiBand);
+    const topiDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.295, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+      whitePlush
+    );
+    topiDome.position.y = 0.065;
+    topiGroup.add(topiDome);
+    const topiTrim = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.022, 12, 36), topiTrimMat);
+    topiTrim.rotation.x = Math.PI / 2;
+    topiTrim.position.y = -0.055;
+    topiGroup.add(topiTrim);
+    kochooHeadGroup.add(topiGroup);
+
+    const kNose = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), skinKochoo);
+    kNose.position.set(0, -0.03, 0.355);
+    kochooHeadGroup.add(kNose);
+
+    for (const sx of [-0.18, 0.18]) {
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 12), cheekMat);
+      cheek.scale.set(1.3, 0.85, 0.5);
+      cheek.position.set(sx, -0.07, 0.295);
+      kochooHeadGroup.add(cheek);
+    }
+
+    const kochooEyelids: THREE.Mesh[] = [];
+    for (const sx of [-0.125, 0.125]) {
+      const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.082, 22, 18), eyeWhiteMat);
+      eyeW.position.set(sx, 0.045, 0.285);
+      kochooHeadGroup.add(eyeW);
+
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.054, 18, 16), irisEmeraldMat);
+      iris.position.set(sx, 0.045, 0.324);
+      kochooHeadGroup.add(iris);
+
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 12), pupilMat);
+      pupil.position.set(sx, 0.045, 0.354);
+      kochooHeadGroup.add(pupil);
+
+      const glint1 = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), eyeWhiteMat);
+      glint1.position.set(sx + 0.018, 0.064, 0.376);
+      kochooHeadGroup.add(glint1);
+
+      const glint2 = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), eyeWhiteMat);
+      glint2.position.set(sx - 0.014, 0.03, 0.375);
+      kochooHeadGroup.add(glint2);
+
+      const lid = new THREE.Mesh(
+        new THREE.SphereGeometry(0.085, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        skinKochoo
+      );
+      lid.position.set(sx, 0.045, 0.289);
+      lid.rotation.x = -0.3;
+      lid.scale.y = 0.06;
+      kochooHeadGroup.add(lid);
+      kochooEyelids.push(lid);
+    }
+
+    if (portal === "lab") {
+      const goggleMat = new THREE.MeshPhysicalMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.3,
+        roughness: 0.1,
+      });
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
+      for (const sx of [-0.125, 0.125]) {
+        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.115, 0.02), goggleMat);
+        lens.position.set(sx, 0.045, 0.365);
+        kochooHeadGroup.add(lens);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.012, 8, 20), frameMat);
+        rim.position.set(sx, 0.045, 0.370);
+        kochooHeadGroup.add(rim);
+      }
+    }
+
+    const kochooSmile = new THREE.Mesh(
+      new THREE.TorusGeometry(0.085, 0.019, 10, 24, Math.PI),
+      amcGreenPlush
+    );
+    kochooSmile.position.set(0, -0.105, 0.32);
+    kochooSmile.rotation.z = Math.PI;
+    kochooHeadGroup.add(kochooSmile);
+
+    const kochooOpenMouth = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), mouthPinkMat);
+    kochooOpenMouth.scale.set(1.0, 1.15, 0.5);
+    kochooOpenMouth.position.set(0, -0.125, 0.33);
+    kochooOpenMouth.visible = false;
+    kochooHeadGroup.add(kochooOpenMouth);
+
+    tagGroup(kochooAnchor, "kochoo");
+
+    // ================= ANCHOR 2: POCHOO + WAITING / EXAM CHAIR =================
+    const pochooAnchor = new THREE.Group();
+    scene.add(pochooAnchor);
+
+    const pochooShadow = new THREE.Mesh(new THREE.CircleGeometry(0.88, 28), shadowPlaneMat);
+    pochooShadow.rotation.x = -Math.PI / 2;
+    pochooShadow.position.set(0, 0.002, 0.05);
+    pochooShadow.receiveShadow = true;
+    pochooAnchor.add(pochooShadow);
+
+    const pochooChairKind = portal === "doctor" ? "exam" : "waiting";
+    const pochooChair = buildCompactChairOrStool(
+      pochooChairKind,
+      portal === "doctor" ? examPadMat : amcNavyMat,
+      metalMat
+    );
+    pochooAnchor.add(pochooChair);
+
+    // ---- Character 2: POCHOO (Plush Cute Patient Character) ----
+    const pochooGroup = new THREE.Group();
+    pochooAnchor.add(pochooGroup);
+
+    const pLeftLeg = new THREE.Group();
+    pLeftLeg.position.set(-0.11, 0.41, 0.04);
+    const pRightLeg = new THREE.Group();
+    pRightLeg.position.set(0.11, 0.41, 0.04);
+    for (const [legG] of [[pLeftLeg], [pRightLeg]]) {
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.20, 10, 14), pochooTrouserMat);
+      thigh.rotation.x = Math.PI / 2;
+      thigh.position.set(0, 0, 0.11);
+      legG.add(thigh);
+      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.22, 10, 14), pochooTrouserMat);
+      shin.position.set(0, -0.19, 0.23);
+      legG.add(shin);
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.084, 14, 12), amcNavyMat);
+      shoe.scale.set(0.95, 0.65, 1.3);
+      shoe.position.set(0, -0.35, 0.27);
+      legG.add(shoe);
+      pochooGroup.add(legG);
+    }
+
+    const pochooTorsoPivot = new THREE.Group();
+    pochooTorsoPivot.position.set(0, 0.42, -0.02);
+    pochooGroup.add(pochooTorsoPivot);
+
+    const pochooBody = new THREE.Mesh(makePlushPearGeometry(0.96), pochooSweaterMat);
+    pochooTorsoPivot.add(pochooBody);
+
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.036, 10, 24), whitePlush);
+    collar.rotation.x = Math.PI / 2 + 0.15;
+    collar.position.set(0, 0.46, 0.02);
+    pochooTorsoPivot.add(collar);
+
+    const pochooLeftArm = new THREE.Group();
+    pochooLeftArm.position.set(-0.24, 0.40, 0.02);
+    const pArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.20, 10, 14), pochooSweaterMat);
+    pArmL.position.y = -0.13;
+    pochooLeftArm.add(pArmL);
+    const pHandL = new THREE.Mesh(new THREE.SphereGeometry(0.064, 14, 12), skinPochoo);
+    pHandL.position.y = -0.26;
+    pochooLeftArm.add(pHandL);
+    pochooTorsoPivot.add(pochooLeftArm);
+
+    const pochooRightArm = new THREE.Group();
+    pochooRightArm.position.set(0.24, 0.40, 0.02);
+    const pArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.20, 10, 14), pochooSweaterMat);
+    pArmR.position.y = -0.13;
+    pochooRightArm.add(pArmR);
+    const pHandR = new THREE.Mesh(new THREE.SphereGeometry(0.064, 14, 12), skinPochoo);
+    pHandR.position.y = -0.26;
+    pochooRightArm.add(pHandR);
+    pochooTorsoPivot.add(pochooRightArm);
+
+    // POCHOO Plush Head + Fluffy Hair (NO topi)
+    const pochooHeadGroup = new THREE.Group();
+    pochooHeadGroup.position.set(0, 0.74, 0.02);
+    pochooTorsoPivot.add(pochooHeadGroup);
+
+    const pochooHead = new THREE.Mesh(new THREE.SphereGeometry(0.325, 32, 24), skinPochoo);
+    pochooHead.scale.set(1.06, 0.96, 1.0);
+    pochooHeadGroup.add(pochooHead);
+
+    const pHair = new THREE.Mesh(
+      new THREE.SphereGeometry(0.335, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      pochooHairMat
+    );
+    pHair.rotation.x = -0.22;
+    pochooHeadGroup.add(pHair);
+
+    const pCurl = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), pochooHairMat);
+    pCurl.position.set(0, 0.33, 0.14);
+    pochooHeadGroup.add(pCurl);
+
+    for (const sx of [-0.31, 0.31]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.060, 14, 12), skinPochoo);
+      ear.position.set(sx, 0, 0);
+      pochooHeadGroup.add(ear);
+    }
+
+    const pNose = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 12), skinPochoo);
+    pNose.position.set(0, -0.025, 0.325);
+    pochooHeadGroup.add(pNose);
+
+    for (const sx of [-0.165, 0.165]) {
+      const pCheek = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 12), cheekMat);
+      pCheek.scale.set(1.25, 0.85, 0.5);
+      pCheek.position.set(sx, -0.065, 0.27);
+      pochooHeadGroup.add(pCheek);
+    }
+
+    const pochooEyelids: THREE.Mesh[] = [];
+    for (const sx of [-0.11, 0.11]) {
+      const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.072, 20, 16), eyeWhiteMat);
+      eyeW.position.set(sx, 0.035, 0.265);
+      pochooHeadGroup.add(eyeW);
+
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 14), irisNavyMat);
+      iris.position.set(sx, 0.035, 0.302);
+      pochooHeadGroup.add(iris);
+
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.027, 12, 10), pupilMat);
+      pupil.position.set(sx, 0.035, 0.328);
+      pochooHeadGroup.add(pupil);
+
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), eyeWhiteMat);
+      glint.position.set(sx + 0.015, 0.052, 0.346);
+      pochooHeadGroup.add(glint);
+
+      const lid = new THREE.Mesh(
+        new THREE.SphereGeometry(0.075, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        skinPochoo
+      );
+      lid.position.set(sx, 0.035, 0.269);
+      lid.rotation.x = -0.15;
+      lid.scale.y = 0.62;
+      pochooHeadGroup.add(lid);
+      pochooEyelids.push(lid);
+    }
+
+    const pochooMouth = new THREE.Mesh(
+      new THREE.TorusGeometry(0.065, 0.015, 10, 20, Math.PI),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 })
+    );
+    pochooMouth.position.set(0, -0.095, 0.295);
+    pochooMouth.rotation.z = Math.PI;
+    pochooMouth.scale.set(0.9, 0.45, 1);
+    pochooHeadGroup.add(pochooMouth);
+
+    const pochooOpenMouth = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 12), mouthPinkMat);
+    pochooOpenMouth.scale.set(1.0, 1.2, 0.5);
+    pochooOpenMouth.position.set(0, -0.105, 0.305);
+    pochooOpenMouth.visible = false;
+    pochooHeadGroup.add(pochooOpenMouth);
+
+    tagGroup(pochooAnchor, "pochoo");
+
+    // ================= 3D FLOATING SPARKLES POOL =================
+    const sparkleGroup = new THREE.Group();
+    scene.add(sparkleGroup);
+    const sparkles: THREE.Mesh[] = [];
+    for (let i = 0; i < 8; i++) {
+      const sm = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.062, 0),
         new THREE.MeshStandardMaterial({
           color: i % 2 === 0 ? 0xf59e0b : 0xf472b6,
           roughness: 0.3,
@@ -785,46 +917,58 @@ export default function ClinicDual3DScene({
           opacity: 0,
         })
       );
-      particleGroup.add(m);
-      sparkleMeshes.push(m);
+      sparkleGroup.add(sm);
+      sparkles.push(sm);
     }
 
-    // Raycaster & Interaction
+    // Embedded Welcome Screen Click & Double-Tap Support (when not using DOM hitboxes)
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    let sparkClock = -10;
-    let sparkOriginX = -0.82;
-    let lastMuseReact = stateRef.current.museReaction;
-    let lastPatReact = stateRef.current.patientReaction;
+    let embLastTap = 0;
+    let embLastWho: "kochoo" | "pochoo" | "middle" = "kochoo";
+    let embSingleTimer: ReturnType<typeof setTimeout> | null = null;
 
-    function hitCharacter(ev: PointerEvent): "muse" | "patient" | null {
+    function hitCharacter(ev: PointerEvent): "kochoo" | "pochoo" | null {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects([museGroup, patientGroup], true);
+      const hits = raycaster.intersectObjects([kochooAnchor, pochooAnchor], true);
       if (hits.length === 0) return null;
-      return (hits[0].object.userData.character as "muse" | "patient") || null;
+      return (hits[0].object.userData.character as "kochoo" | "pochoo") || null;
     }
 
-    function onPointerMove(ev: PointerEvent) {
-      const who = hitCharacter(ev);
-      renderer.domElement.style.cursor = who ? "pointer" : "default";
+    function onEmbeddedPointerDown(ev: PointerEvent) {
+      if (stateRef.current.viewportMode) return;
+      const who = hitCharacter(ev) || "middle";
+      const now = performance.now();
+      if (now - embLastTap < 270 && embLastWho === who) {
+        if (embSingleTimer) clearTimeout(embSingleTimer);
+        embLastTap = 0;
+        if (who === "kochoo") stateRef.current.onDoubleTapKochoo?.();
+        else if (who === "pochoo") stateRef.current.onDoubleTapPochoo?.();
+        else stateRef.current.onDoubleTapDuo?.();
+        return;
+      }
+      embLastTap = now;
+      embLastWho = who;
+      if (embSingleTimer) clearTimeout(embSingleTimer);
+      embSingleTimer = setTimeout(() => {
+        if (who === "pochoo") stateRef.current.onTapPochoo();
+        else stateRef.current.onTapKochoo();
+      }, 250);
     }
 
-    function onPointerDown(ev: PointerEvent) {
-      const who = hitCharacter(ev);
-      if (who === "patient") stateRef.current.onClickPatient();
-      else stateRef.current.onClickMuse();
+    if (!stateRef.current.viewportMode) {
+      renderer.domElement.style.pointerEvents = "auto";
+      renderer.domElement.style.cursor = "pointer";
+      renderer.domElement.addEventListener("pointerdown", onEmbeddedPointerDown);
     }
-
-    renderer.domElement.addEventListener("pointermove", onPointerMove);
-    renderer.domElement.addEventListener("pointerdown", onPointerDown);
 
     function handleResize() {
       if (!container) return;
       const w = Math.max(160, container.clientWidth);
-      const h = Math.max(110, container.clientHeight);
+      const h = Math.max(120, container.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -833,144 +977,444 @@ export default function ClinicDual3DScene({
     const ro = new ResizeObserver(handleResize);
     ro.observe(container);
 
+    // Helper: map viewport pixels -> world (x, y) on z=0 plane cleanly
+    const zPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    const rayTemp = new THREE.Raycaster();
+    const ndcTemp = new THREE.Vector2();
+    const worldOut = new THREE.Vector3();
+
+    function screenPxToWorldZ0(px: number, py: number, w: number, h: number): [number, number] {
+      ndcTemp.x = (px / w) * 2 - 1;
+      ndcTemp.y = -(py / h) * 2 + 1;
+      rayTemp.setFromCamera(ndcTemp, camera);
+      const hit = rayTemp.ray.intersectPlane(zPlane, worldOut);
+      return hit ? [hit.x, hit.y - 0.65] : [0, 0];
+    }
+
+    const projVec = new THREE.Vector3();
+
     let rafId = 0;
     const startMs = performance.now();
+    let sparkClock = -10;
+    let sparkX = 0;
+    let sparkY = 1.2;
+    let prevKReact = stateRef.current.kochooReaction;
+    let prevPReact = stateRef.current.pochooReaction;
+    let prevSeq = stateRef.current.duoSequence;
 
     function animate(nowMs: number) {
       rafId = requestAnimationFrame(animate);
       const t = (nowMs - startMs) / 1000;
-      const { museReaction: mr, patientReaction: pr, animated: isAnim } = stateRef.current;
+      const st = stateRef.current;
 
-      if (mr !== lastMuseReact && mr !== "idle") {
-        sparkClock = t;
-        sparkOriginX = -0.82;
+      // Place Kochoo & Pochoo Anchors either at live dragged viewport pixels or fixed embedded welcome spots
+      if (st.viewportMode && container) {
+        const w = Math.max(160, container.clientWidth);
+        const h = Math.max(120, container.clientHeight);
+        const c = st.coords || { kx: w - 310, ky: h - 135, px: w - 130, py: h - 135 };
+        const [kwx, kwy] = screenPxToWorldZ0(c.kx, c.ky, w, h);
+        const [pwx, pwy] = screenPxToWorldZ0(c.px, c.py, w, h);
+        kochooAnchor.position.set(kwx, kwy, 0);
+        pochooAnchor.position.set(pwx, pwy, 0.04);
+      } else {
+        kochooAnchor.position.set(-0.92, -0.05, 0);
+        pochooAnchor.position.set(0.92, -0.05, 0.06);
       }
-      if (pr !== lastPatReact && pr !== "waiting") {
-        sparkClock = t;
-        sparkOriginX = 0.84;
-      }
-      lastMuseReact = mr;
-      lastPatReact = pr;
 
-      if (!isAnim) {
+      // Compute relative direction between partners so glances/taps/chases work at ANY distance!
+      const relX = pochooAnchor.position.x - kochooAnchor.position.x;
+      const relY = pochooAnchor.position.y - kochooAnchor.position.y;
+      const angleToPochoo = Math.atan2(relX, 1.4);
+      const angleToKochoo = Math.atan2(-relX, 1.4);
+
+      if (st.kochooReaction !== prevKReact && st.kochooReaction !== "idle") {
+        sparkClock = t;
+        sparkX = kochooAnchor.position.x;
+        sparkY = kochooAnchor.position.y + 1.35;
+      }
+      if (st.pochooReaction !== prevPReact && st.pochooReaction !== "waiting") {
+        sparkClock = t;
+        sparkX = pochooAnchor.position.x;
+        sparkY = pochooAnchor.position.y + 1.3;
+      }
+      if (st.duoSequence && st.duoSequence !== prevSeq) {
+        sparkClock = t;
+        sparkX = (kochooAnchor.position.x + pochooAnchor.position.x) * 0.5;
+        sparkY = Math.max(kochooAnchor.position.y, pochooAnchor.position.y) + 1.35;
+      }
+      prevKReact = st.kochooReaction;
+      prevPReact = st.pochooReaction;
+      prevSeq = st.duoSequence;
+
+      if (!st.animated) {
         renderer.render(scene, camera);
         return;
       }
 
-      // ---- 1) Staff Muse Seated Animation ----
-      const breath = Math.sin(t * 2.4) * 0.015;
-      museTorsoPivot.scale.y = 1 + breath;
-      museGroup.position.y = mr === "happy-dance" || mr === "celebrate" ? Math.abs(Math.sin(t * 8.5)) * 0.10 : 0;
+      // Default baseline animations
+      const kBreath = Math.sin(t * 2.5) * 0.018;
+      kochooTorsoPivot.scale.y = 1 + kBreath;
+      const pBreath = Math.sin(t * 1.7 + 1.2) * 0.014;
+      pochooTorsoPivot.scale.y = 1 + pBreath;
 
-      const blinkCycle = t % 3.6;
-      const museBlink = blinkCycle > 3.42 && blinkCycle < 3.56 ? 0.92 : mr === "laugh" ? 0.72 : 0.08;
-      for (const lid of museEyelids) {
-        lid.scale.y += (museBlink - lid.scale.y) * 0.35;
-      }
+      const kBlink = t % 3.5 > 3.34 ? 0.92 : 0.06;
+      const pBlink = (t + 1.5) % 4.3 > 4.14 ? 0.94 : 0.62;
 
-      let mHeadX = Math.sin(t * 1.1) * 0.04;
-      let mHeadY = Math.sin(t * 0.8) * 0.12;
-      let mLeftX = -0.58 + Math.sin(t * 7.5) * 0.12;
-      let mRightX = -0.58 - Math.sin(t * 7.5) * 0.12;
-      let mRightZ = 0.14;
+      // Default Target Values for KOCHOO
+      let kOffsetX = 0;
+      let kOffsetY = 0;
+      let kRotY = 0.2;
+      let kHeadX = Math.sin(t * 1.1) * 0.04;
+      let kHeadY = Math.sin(t * 0.85) * 0.12;
+      let kHeadZ = 0;
+      let kLArmX = -0.58 + Math.sin(t * 7.5) * 0.14;
+      let kRArmX = -0.58 - Math.sin(t * 7.5) * 0.14;
+      let kRArmZ = 0.15;
+      let kLArmZ = -0.15;
+      let kLid = kBlink;
+      let kMouthOpen = false;
+      kochooThumb.visible = false;
 
       if (portal === "doctor") {
-        mLeftX = -0.45 + Math.sin(t * 2.0) * 0.08;
-        mRightX = -0.62 + Math.sin(t * 2.2) * 0.12;
-        mHeadY = 0.22 + Math.sin(t * 1.2) * 0.12;
+        kLArmX = -0.46 + Math.sin(t * 2.2) * 0.08;
+        kRArmX = -0.62 + Math.sin(t * 2.4) * 0.14;
+        kHeadY = angleToPochoo * 0.55 + Math.sin(t * 1.2) * 0.1;
       } else if (portal === "lab") {
-        mHeadX = 0.14 + Math.sin(t * 1.4) * 0.08;
+        kHeadX = 0.14 + Math.sin(t * 1.5) * 0.08;
       } else if (portal === "pharmacy") {
-        mHeadY = Math.sin(t * 1.2) * 0.28;
+        kHeadY = Math.sin(t * 1.2) * 0.28;
       }
 
-      museThumb.visible = mr === "thumbs-up";
+      // Default Target Values for POCHOO (head lowered, tired, hands on knees, occasional glance)
+      let pOffsetX = 0;
+      let pOffsetY = 0;
+      let pRotY = -0.22;
+      let pTorsoX = 0.1;
+      let pHeadX = 0.28;
+      let pHeadY = t % 6.2 > 4.4 ? angleToKochoo * 0.65 : 0.02;
+      let pHeadZ = 0;
+      let pLArmX = -0.64;
+      let pRArmX = -0.64;
+      let pLArmZ = -0.14;
+      let pRArmZ = 0.14;
+      let pLid = pBlink;
+      let pMouthOpen = false;
+      let pMouthScaleY = 0.45;
 
-      if (mr === "wave") {
-        mRightX = -2.45;
-        mRightZ = -0.45 + Math.sin(t * 12) * 0.35;
-      } else if (mr === "adjust-topi") {
-        mRightX = -2.75;
-        mRightZ = 0.34 + Math.sin(t * 8) * 0.08;
-        mHeadY = -0.04;
-      } else if (mr === "happy-dance" || mr === "celebrate") {
-        mRightX = -2.2 + Math.sin(t * 10) * 0.35;
-        mLeftX = -2.2 - Math.sin(t * 10) * 0.35;
-        mHeadY = Math.sin(t * 9) * 0.24;
-      } else if (mr === "laugh") {
-        mHeadX = -0.18 + Math.sin(t * 14) * 0.06;
-      } else if (mr === "surprised") {
-        mHeadX = -0.14;
-        mRightX = -1.25;
-      } else if (mr === "thumbs-up") {
-        mRightX = -1.28;
-        mRightZ = -0.1;
-      }
-
-      museHeadGroup.rotation.x += (mHeadX - museHeadGroup.rotation.x) * 0.18;
-      museHeadGroup.rotation.y += (mHeadY - museHeadGroup.rotation.y) * 0.18;
-      museLeftArm.rotation.x += (mLeftX - museLeftArm.rotation.x) * 0.18;
-      museRightArm.rotation.x += (mRightX - museRightArm.rotation.x) * 0.2;
-      museRightArm.rotation.z += (mRightZ - museRightArm.rotation.z) * 0.2;
-
-      // ---- 2) Patient Muse Calm Tired Waiting Pose ----
-      const patBreath = Math.sin(t * 1.7 + 1.0) * 0.012;
-      patientTorsoPivot.scale.y = 1 + patBreath;
-
-      const patBlinkCycle = (t + 1.4) % 4.4;
-      const patIdleLid = patBlinkCycle > 4.24 ? 0.94 : 0.58;
-
-      const patGlanceWindow = t % 6.0;
-      const glanceTowardStaff = patGlanceWindow > 4.2 ? -0.22 : 0.02;
-
-      let pHeadX = 0.26;
-      let pHeadY = glanceTowardStaff;
-      let pRightArmX = -0.64;
-      let pRightArmZ = 0.14;
-      let pLidTarget = patIdleLid;
-      let pMouthScaleY = 0.42;
-
-      if (pr !== "waiting") {
-        pHeadX = -0.05;
-        pHeadY = -0.18;
-        pLidTarget = 0.12;
-        pMouthScaleY = 1.0;
-        if (pr === "look-up-wave") {
-          pRightArmX = -2.1;
-          pRightArmZ = -0.35 + Math.sin(t * 10) * 0.25;
-        } else if (pr === "shy-thanks") {
-          pHeadX = 0.06 + Math.sin(t * 6) * 0.06;
+      // Random natural autonomous idle glance between them
+      if (!st.duoSequence && st.kochooReaction === "idle" && st.pochooReaction === "waiting") {
+        if (t % 9.5 > 7.6) {
+          kHeadY = angleToPochoo * 0.8;
         }
       }
 
-      patHeadGroup.rotation.x += (pHeadX - patHeadGroup.rotation.x) * 0.1;
-      patHeadGroup.rotation.y += (pHeadY - patHeadGroup.rotation.y) * 0.1;
-      patRightArm.rotation.x += (pRightArmX - patRightArm.rotation.x) * 0.12;
-      patRightArm.rotation.z += (pRightArmZ - patRightArm.rotation.z) * 0.12;
-      patMouth.scale.y += (pMouthScaleY - patMouth.scale.y) * 0.15;
-      for (const lid of patEyelids) {
-        lid.scale.y += (pLidTarget - lid.scale.y) * 0.2;
+      // ---- Apply Individual Reactions ----
+      const kr = st.kochooReaction;
+      if (kr === "wave") {
+        kRArmX = -2.45;
+        kRArmZ = -0.45 + Math.sin(t * 12) * 0.38;
+      } else if (kr === "happy-dance" || kr === "celebrate") {
+        kOffsetY = Math.abs(Math.sin(t * 8.5)) * 0.18;
+        kRArmX = -2.1 + Math.sin(t * 10) * 0.38;
+        kLArmX = -2.1 - Math.sin(t * 10) * 0.38;
+        kHeadY = Math.sin(t * 9) * 0.25;
+      } else if (kr === "laugh") {
+        kHeadX = -0.2 + Math.sin(t * 16) * 0.07;
+        kLid = 0.78;
+        kMouthOpen = true;
+      } else if (kr === "adjust-topi") {
+        kRArmX = -2.75;
+        kRArmZ = 0.34 + Math.sin(t * 8) * 0.08;
+        kHeadY = -0.05;
+      } else if (kr === "thumbs-up") {
+        kochooThumb.visible = true;
+        kRArmX = -1.35;
+        kRArmZ = -0.1;
+      } else if (kr === "surprised") {
+        kHeadX = -0.16;
+        kLid = 0.02;
+        kMouthOpen = true;
+        kRArmX = -1.3;
+        kLArmX = -1.3;
+      } else if (kr === "jump") {
+        kOffsetY = Math.abs(Math.sin(t * 6.5)) * 0.32;
+        kRArmX = -2.3;
+        kLArmX = -2.3;
+      } else if (kr === "spin") {
+        kRotY = t * 7.5;
+        kOffsetY = 0.08;
       }
 
-      // ---- 3) 3D Sparkles ----
+      const pr = st.pochooReaction;
+      if (pr !== "waiting") {
+        pTorsoX = 0.0;
+        pHeadX = -0.05;
+        pHeadY = angleToKochoo * 0.4;
+        pLid = 0.08;
+        pMouthScaleY = 1.0;
+        if (pr === "look-up-wave") {
+          pRArmX = -2.25;
+          pRArmZ = -0.35 + Math.sin(t * 11) * 0.28;
+        } else if (pr === "surprised-hop") {
+          pOffsetY = Math.abs(Math.sin(t * 8)) * 0.22;
+          pLid = 0.02;
+          pMouthOpen = true;
+          pRArmX = -1.6;
+          pLArmX = -1.6;
+        } else if (pr === "funny-dance") {
+          pOffsetY = Math.abs(Math.sin(t * 8.5)) * 0.16;
+          pRArmX = -2.1 + Math.sin(t * 10) * 0.38;
+          pLArmX = -2.1 - Math.sin(t * 10) * 0.38;
+          pHeadZ = Math.sin(t * 9) * 0.16;
+        } else if (pr === "confused") {
+          pHeadZ = 0.24;
+          pHeadY = angleToKochoo * 0.7;
+          pLid = 0.22;
+        } else if (pr === "shy-thanks") {
+          pHeadX = 0.06 + Math.sin(t * 6) * 0.07;
+          pLid = 0.65;
+        }
+      }
+
+      // ---- COORDINATED 2-CHARACTER INTERACTION SEQUENCES ----
+      if (st.duoSequence) {
+        const sElapsed = Math.max(0, (Date.now() - st.duoStartedAt) / 1000);
+        const seq = st.duoSequence;
+
+        if (seq === "kochoo-wave-pochoo") {
+          kRotY = angleToPochoo;
+          kHeadY = 0.1;
+          kRArmX = -2.4;
+          kRArmZ = -0.4 + Math.sin(t * 12) * 0.38;
+          pHeadX = 0.32;
+          pLid = 0.72;
+        } else if (seq === "pochoo-ignores") {
+          kRotY = angleToPochoo;
+          kRArmX = -2.2;
+          kRArmZ = -0.25 + Math.sin(t * 9) * 0.2;
+          pHeadX = 0.38;
+          pHeadY = -angleToKochoo * 0.4;
+          pLid = 0.82;
+        } else if (seq === "tap-shoulder-surprise") {
+          if (sElapsed < 1.3) {
+            const p = Math.min(1, sElapsed / 0.9);
+            kOffsetX = relX * 0.68 * p;
+            kOffsetY = relY * 0.68 * p + Math.abs(Math.sin(t * 10)) * 0.08 * p;
+            kRotY = angleToPochoo;
+            kRArmX = -1.6 * p;
+          } else {
+            const back = Math.max(0, 1 - (sElapsed - 1.3) / 1.5);
+            kOffsetX = relX * 0.5 * back;
+            kHeadX = -0.15;
+            kLid = 0.74;
+            kMouthOpen = true;
+            // Pochoo surprised hop!
+            pOffsetY = Math.abs(Math.sin(t * 8)) * 0.24;
+            pTorsoX = -0.04;
+            pHeadX = -0.14;
+            pLid = 0.02;
+            pMouthOpen = true;
+            pRArmX = -1.7;
+            pLArmX = -1.7;
+          }
+        } else if (seq === "laugh-and-confused") {
+          kHeadX = -0.2 + Math.sin(t * 15) * 0.07;
+          kLid = 0.78;
+          kMouthOpen = true;
+          pHeadZ = 0.26;
+          pHeadX = -0.02;
+          pHeadY = angleToKochoo * 0.75;
+          pLid = 0.18;
+        } else if (seq === "copy-dance" || seq === "sync-dance" || seq === "playful-celebration") {
+          const delay = seq === "copy-dance" ? 0.55 : 0;
+          kOffsetY = Math.abs(Math.sin(t * 8.5)) * 0.18;
+          kRArmX = -2.1 + Math.sin(t * 10) * 0.4;
+          kLArmX = -2.1 - Math.sin(t * 10) * 0.4;
+          kHeadZ = Math.sin(t * 6) * 0.12;
+
+          if (sElapsed > delay) {
+            pTorsoX = 0;
+            pOffsetY = Math.abs(Math.sin((t - delay) * 8.5)) * 0.16;
+            pRArmX = -2.1 + Math.sin((t - delay) * 10) * 0.4;
+            pLArmX = -2.1 - Math.sin((t - delay) * 10) * 0.4;
+            pHeadX = 0;
+            pLid = 0.08;
+            pMouthScaleY = 1.05;
+          }
+        } else if (seq === "playful-chase") {
+          // Pochoo playfully jogs in a circle while Kochoo chases right behind!
+          const orbit = sElapsed * 3.8;
+          const chase = orbit - 0.85;
+          pTorsoX = 0.14;
+          pHeadX = -0.05;
+          pLid = 0.1;
+          pMouthOpen = true;
+          pOffsetX = Math.cos(orbit) * 0.45;
+          pOffsetY = Math.abs(Math.sin(t * 13)) * 0.16 + Math.sin(orbit) * 0.18;
+          pRotY = -Math.sin(orbit) * 0.8;
+          pRArmX = -1.6 + Math.sin(t * 14) * 0.65;
+          pLArmX = -1.6 - Math.sin(t * 14) * 0.65;
+
+          kOffsetX = relX * 0.45 + Math.cos(chase) * 0.45;
+          kOffsetY = Math.abs(Math.sin(t * 13 + 0.5)) * 0.16 + Math.sin(chase) * 0.18;
+          kRotY = angleToPochoo;
+          kRArmX = -1.6 + Math.sin(t * 14) * 0.65;
+          kLArmX = -1.6 - Math.sin(t * 14) * 0.65;
+          kMouthOpen = true;
+        } else if (seq === "busy-vs-attention") {
+          kHeadX = 0.25;
+          kLArmX = -0.8 + Math.sin(t * 15) * 0.18;
+          kRArmX = -0.8 - Math.sin(t * 15) * 0.18;
+          pTorsoX = 0.02;
+          pHeadY = angleToKochoo * 0.8;
+          pHeadX = -0.04;
+          pLid = 0.1;
+          pRArmX = -2.4;
+          pRArmZ = -0.4 + Math.sin(t * 12) * 0.35;
+        } else if (seq === "funny-face-laugh") {
+          kHeadZ = Math.sin(t * 12) * 0.28;
+          kHeadX = Math.cos(t * 9) * 0.16;
+          kMouthOpen = true;
+          pTorsoX = 0;
+          pHeadX = -0.18 + Math.sin(t * 14) * 0.06;
+          pLid = 0.78;
+          pMouthOpen = true;
+          pOffsetY = Math.abs(Math.sin(t * 10)) * 0.08;
+        } else if (seq === "both-wave") {
+          kRotY = 0;
+          kRArmX = -2.45;
+          kRArmZ = -0.45 + Math.sin(t * 11) * 0.35;
+          pTorsoX = 0;
+          pRotY = 0;
+          pHeadX = -0.04;
+          pLid = 0.1;
+          pMouthScaleY = 1.05;
+          pRArmX = -2.35;
+          pRArmZ = -0.35 + Math.sin(t * 11) * 0.35;
+        } else if (seq === "jump-imitate") {
+          if (sElapsed < 1.5) {
+            kOffsetY = Math.abs(Math.sin(t * 7)) * 0.32;
+            kRArmX = -2.3;
+            kLArmX = -2.3;
+          } else {
+            pTorsoX = 0;
+            pHeadX = -0.08;
+            pLid = 0.08;
+            pOffsetY = Math.abs(Math.sin(t * 7)) * 0.30;
+            pRArmX = -2.3;
+            pLArmX = -2.3;
+          }
+        } else if (seq === "topi-surprise") {
+          kRArmX = -2.75;
+          kRArmZ = 0.35 + Math.sin(t * 8) * 0.08;
+          pTorsoX = 0;
+          pHeadX = -0.1;
+          pHeadY = angleToKochoo * 0.75;
+          pLid = 0.02;
+          pMouthOpen = true;
+        } else if (seq === "pochoo-surprises-kochoo") {
+          pTorsoX = 0;
+          pOffsetY = Math.abs(Math.sin(t * 9)) * 0.24;
+          pRotY = t * 6.5;
+          pHeadX = -0.05;
+          pLid = 0.08;
+          pRArmX = -2.3;
+          pLArmX = -2.3;
+          kOffsetY = Math.abs(Math.sin(t * 7)) * 0.14;
+          kHeadX = -0.16;
+          kLid = 0.02;
+          kMouthOpen = true;
+        }
+      }
+
+      // Smooth interpolation onto Kochoo
+      kochooGroup.position.x += (kOffsetX - kochooGroup.position.x) * 0.16;
+      kochooGroup.position.y += (kOffsetY - kochooGroup.position.y) * 0.2;
+      kochooGroup.rotation.y += (kRotY - kochooGroup.rotation.y) * 0.16;
+      kochooHeadGroup.rotation.x += (kHeadX - kochooHeadGroup.rotation.x) * 0.18;
+      kochooHeadGroup.rotation.y += (kHeadY - kochooHeadGroup.rotation.y) * 0.18;
+      kochooHeadGroup.rotation.z += (kHeadZ - kochooHeadGroup.rotation.z) * 0.18;
+      kochooLeftArm.rotation.x += (kLArmX - kochooLeftArm.rotation.x) * 0.18;
+      kochooLeftArm.rotation.z += (kLArmZ - kochooLeftArm.rotation.z) * 0.18;
+      kochooRightArm.rotation.x += (kRArmX - kochooRightArm.rotation.x) * 0.2;
+      kochooRightArm.rotation.z += (kRArmZ - kochooRightArm.rotation.z) * 0.2;
+      for (const l of kochooEyelids) l.scale.y += (kLid - l.scale.y) * 0.3;
+      kochooOpenMouth.visible = kMouthOpen;
+      kochooSmile.visible = !kMouthOpen;
+
+      // Smooth interpolation onto Pochoo
+      pochooGroup.position.x += (pOffsetX - pochooGroup.position.x) * 0.15;
+      pochooGroup.position.y += (pOffsetY - pochooGroup.position.y) * 0.18;
+      pochooGroup.rotation.y += (pRotY - pochooGroup.rotation.y) * 0.15;
+      pochooTorsoPivot.rotation.x += (pTorsoX - pochooTorsoPivot.rotation.x) * 0.12;
+      pochooHeadGroup.rotation.x += (pHeadX - pochooHeadGroup.rotation.x) * 0.13;
+      pochooHeadGroup.rotation.y += (pHeadY - pochooHeadGroup.rotation.y) * 0.13;
+      pochooHeadGroup.rotation.z += (pHeadZ - pochooHeadGroup.rotation.z) * 0.13;
+      pochooLeftArm.rotation.x += (pLArmX - pochooLeftArm.rotation.x) * 0.15;
+      pochooLeftArm.rotation.z += (pLArmZ - pochooLeftArm.rotation.z) * 0.15;
+      pochooRightArm.rotation.x += (pRArmX - pochooRightArm.rotation.x) * 0.15;
+      pochooRightArm.rotation.z += (pRArmZ - pochooRightArm.rotation.z) * 0.15;
+      pochooMouth.scale.y += (pMouthScaleY - pochooMouth.scale.y) * 0.16;
+      for (const l of pochooEyelids) l.scale.y += (pLid - l.scale.y) * 0.22;
+      pochooOpenMouth.visible = pMouthOpen;
+      pochooMouth.visible = !pMouthOpen;
+
+      // Sparkles burst
       const sparkAge = t - sparkClock;
-      sparkleMeshes.forEach((sm, idx) => {
+      sparkles.forEach((sm, idx) => {
         const mat = sm.material as THREE.MeshStandardMaterial;
-        if (sparkAge >= 0 && sparkAge < 1.3) {
-          const angle = (idx / sparkleMeshes.length) * Math.PI * 2 + t * 2;
+        if (sparkAge >= 0 && sparkAge < 1.35) {
+          const ang = (idx / sparkles.length) * Math.PI * 2 + t * 2.5;
           sm.position.set(
-            sparkOriginX + Math.cos(angle) * 0.35,
-            1.45 + sparkAge * 0.52 + Math.sin(idx) * 0.12,
-            0.25 + Math.sin(angle) * 0.18
+            sparkX + Math.cos(ang) * 0.42,
+            sparkY + sparkAge * 0.55 + Math.sin(idx) * 0.14,
+            0.3 + Math.sin(ang) * 0.2
           );
-          sm.rotation.y = t * 4;
-          mat.opacity = Math.max(0, 1 - sparkAge / 1.3);
+          sm.rotation.y = t * 4.5;
+          mat.opacity = Math.max(0, 1 - sparkAge / 1.35);
         } else {
           mat.opacity = 0;
         }
       });
 
       renderer.render(scene, camera);
+
+      // Update floating projected DOM hitboxes directly via refs (zero React re-renders)
+      if (st.viewportMode && container) {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (kochooHitRef.current) {
+          projVec.set(
+            kochooAnchor.position.x + kochooGroup.position.x,
+            kochooAnchor.position.y + kochooGroup.position.y + 0.72,
+            0
+          ).project(camera);
+          const sx = (projVec.x * 0.5 + 0.5) * w;
+          const sy = (-projVec.y * 0.5 + 0.5) * h;
+          kochooHitRef.current.style.transform = `translate3d(${Math.round(sx - 68)}px, ${Math.round(sy - 82)}px, 0)`;
+        }
+        if (pochooHitRef.current) {
+          projVec.set(
+            pochooAnchor.position.x + pochooGroup.position.x,
+            pochooAnchor.position.y + pochooGroup.position.y + 0.72,
+            0
+          ).project(camera);
+          const sx = (projVec.x * 0.5 + 0.5) * w;
+          const sy = (-projVec.y * 0.5 + 0.5) * h;
+          pochooHitRef.current.style.transform = `translate3d(${Math.round(sx - 64)}px, ${Math.round(sy - 80)}px, 0)`;
+        }
+        if (duoHitRef.current && st.coords) {
+          const dist = Math.hypot(st.coords.kx - st.coords.px, st.coords.ky - st.coords.py);
+          if (dist < 320) {
+            const mx = (st.coords.kx + st.coords.px) * 0.5;
+            const my = (st.coords.ky + st.coords.py) * 0.5;
+            duoHitRef.current.style.display = "block";
+            duoHitRef.current.style.transform = `translate3d(${Math.round(mx - 24)}px, ${Math.round(my - 48)}px, 0)`;
+          } else {
+            duoHitRef.current.style.display = "none";
+          }
+        }
+      }
     }
 
     rafId = requestAnimationFrame(animate);
@@ -978,8 +1422,8 @@ export default function ClinicDual3DScene({
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
-      renderer.domElement.removeEventListener("pointermove", onPointerMove);
-      renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+      if (embSingleTimer) clearTimeout(embSingleTimer);
+      renderer.domElement.removeEventListener("pointerdown", onEmbeddedPointerDown);
       disposeObject3D(scene);
       renderer.dispose();
     };
@@ -989,11 +1433,49 @@ export default function ClinicDual3DScene({
     return (
       <DualCharacterFallbackSvg
         portal={portal}
-        museReaction={museReaction}
-        patientReaction={patientReaction}
+        kochooReaction={kochooReaction}
+        pochooReaction={pochooReaction}
       />
     );
   }
 
-  return <div ref={hostRef} className="w-full h-full bg-transparent" />;
+  return (
+    <div className="relative w-full h-full bg-transparent">
+      <div ref={hostRef} className="w-full h-full bg-transparent pointer-events-none" />
+
+      {viewportMode && (
+        <>
+          {/* Kochoo Interactive Drag + Single-Tap + Double-Tap Hitbox */}
+          <div
+            ref={kochooHitRef}
+            onPointerDown={onStartDragKochoo}
+            title="Kochoo — Drag anywhere, tap to interact, or double-tap for special action!"
+            className={`fixed top-0 left-0 w-[136px] h-[164px] pointer-events-auto touch-none select-none rounded-2xl transition-shadow ${
+              draggingTarget === "kochoo" || draggingTarget === "duo"
+                ? "cursor-grabbing ring-2 ring-emerald-400/80 bg-emerald-100/15"
+                : "cursor-grab hover:bg-emerald-50/10"
+            }`}
+          />
+          {/* Pochoo Interactive Drag + Single-Tap + Double-Tap Hitbox */}
+          <div
+            ref={pochooHitRef}
+            onPointerDown={onStartDragPochoo}
+            title="Pochoo — Drag anywhere, tap to interact, or double-tap to surprise Kochoo!"
+            className={`fixed top-0 left-0 w-[128px] h-[160px] pointer-events-auto touch-none select-none rounded-2xl transition-shadow ${
+              draggingTarget === "pochoo" || draggingTarget === "duo"
+                ? "cursor-grabbing ring-2 ring-sky-400/80 bg-sky-100/15"
+                : "cursor-grab hover:bg-sky-50/10"
+            }`}
+          />
+          {/* Middle Duo Zone for Double-Click Special Duo Animation */}
+          <div
+            ref={duoHitRef}
+            onDoubleClick={onDoubleTapDuo}
+            title="Double-tap between Kochoo & Pochoo for a Duo Dance!"
+            className="fixed top-0 left-0 w-[48px] h-[96px] pointer-events-auto cursor-pointer rounded-xl hover:bg-amber-200/10"
+          />
+        </>
+      )}
+    </div>
+  );
 }
