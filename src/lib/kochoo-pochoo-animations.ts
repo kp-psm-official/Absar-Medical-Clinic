@@ -541,17 +541,17 @@ export const ANIMATIONS_INVENTORY: AnimDefinition[] = [
   {
     id: "076", num: 76, category: "FUN_DUO", name: "Kochoo dances joyfully while Pochoo watches", isFun: true,
     kochooState: "Dancing", pochooState: "Observing", durationMs: 3200,
-    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); return kMove({ x: 2.55 * move, z: 0.16 * move, y: abs(sin(t * 9)) * 0.18, rotY: sin(t * 5) * 0.35, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "squint", mouth: "grin" }, { headRotY: 0.45 * move, headRotX: 0.06, eye: "normal", mouth: "smile" }, "none", "kochoo"); },
+    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); return kMove({ x: 2.75 * move, z: 0.26 * move, y: abs(sin(t * 9)) * 0.18, rotY: sin(t * 5) * 0.35, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "squint", mouth: "grin" }, { headRotY: 0.45 * move, headRotX: 0.06, eye: "normal", mouth: "smile" }, "none", "kochoo"); },
   },
   {
     id: "077", num: 77, category: "FUN_DUO", name: "Pochoo suddenly joins Kochoo's dance", isFun: true,
     kochooState: "Dancing", pochooState: "Dancing", durationMs: 3400,
-    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); return kMove({ x: 2.48 * move, z: 0.15 * move, y: abs(sin(t * 9)) * 0.18, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "squint", mouth: "openLaugh" }, { x: 2.08 * move, z: 0.12 * move, y: abs(sin(t * 9 + 0.4)) * 0.18, torsoRotX: 0, headRotX: -0.04, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "normal", mouth: "openLaugh" }, "none", "both"); },
+    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); return kMove({ x: 2.72 * move, z: 0.25 * move, y: abs(sin(t * 9)) * 0.18, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "squint", mouth: "openLaugh" }, { x: 1.95 * move, z: 0.04 * move, y: abs(sin(t * 9 + 0.4)) * 0.18, torsoRotX: 0, headRotX: -0.04, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "normal", mouth: "openLaugh" }, "none", "both"); },
   },
   {
     id: "078", num: 78, category: "FUN_DUO", name: "Both perform synchronized jumping", isFun: true,
     kochooState: "Dancing", pochooState: "Dancing", durationMs: 3000,
-    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); const j = abs(sin(t * 7.5)) * 0.36; return kMove({ x: 2.45 * move, z: 0.14 * move, y: j, leftArmX: -2.35, rightArmX: -2.35, seated: move < 0.1, mouth: "openLaugh" }, { x: 2.08 * move, z: 0.12 * move, y: j, torsoRotX: 0, headRotX: -0.05, leftArmX: -2.35, rightArmX: -2.35, seated: move < 0.1, eye: "wide", mouth: "openLaugh" }, "none", "both"); },
+    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); const j = abs(sin(t * 7.5)) * 0.36; return kMove({ x: 2.72 * move, z: 0.24 * move, y: j, leftArmX: -2.35, rightArmX: -2.35, seated: move < 0.1, mouth: "openLaugh" }, { x: 1.95 * move, z: 0.04 * move, y: j, torsoRotX: 0, headRotX: -0.05, leftArmX: -2.35, rightArmX: -2.35, seated: move < 0.1, eye: "wide", mouth: "openLaugh" }, "none", "both"); },
   },
   {
     id: "079", num: 79, category: "FUN_DUO", name: "Kochoo runs playfully around Pochoo", isFun: true,
@@ -561,7 +561,10 @@ export const ANIMATIONS_INVENTORY: AnimDefinition[] = [
   {
     id: "080", num: 80, category: "FUN_DUO", name: "Pochoo runs away while Kochoo follows", isFun: true,
     kochooState: "Running", pochooState: "Running", durationMs: 3800,
-    evaluate: (p, t) => { const orb = p * pi * 2; const ch = orb - 0.65; return kMove({ x: 2.68 + cos(ch) * 0.42, z: 0.16 + sin(ch) * 0.28, y: abs(sin(t * 14)) * 0.14, rotY: -ch + pi, seated: false, walkStride: 1.6, mouth: "openLaugh" }, { x: 1.85 + cos(orb) * 0.42, z: 0.16 + sin(orb) * 0.28, y: abs(sin(t * 14 + 0.5)) * 0.14, rotY: -orb + pi, torsoRotX: 0.14, headRotX: -0.05, seated: false, walkStride: 1.6, eye: "wide", mouth: "openLaugh" }); },
+    // Chase with space between them: Pochoo runs ahead on his own orbit,
+    // Kochoo follows on a separate orbit behind him (different centre,
+    // different depth) so the two figures never merge into one.
+    evaluate: (p, t) => { const orb = p * pi * 2; const ch = orb - 1.1; return kMove({ x: 2.90 + cos(ch) * 0.28, z: 0.34 + sin(ch) * 0.20, y: abs(sin(t * 14)) * 0.14, rotY: -ch + pi, seated: false, walkStride: 1.6, mouth: "openLaugh" }, { x: 1.70 + cos(orb) * 0.28, z: 0.02 + sin(orb) * 0.20, y: abs(sin(t * 14 + 0.5)) * 0.14, rotY: -orb + pi, torsoRotX: 0.14, headRotX: -0.05, seated: false, walkStride: 1.6, eye: "wide", mouth: "openLaugh" }); },
   },
   {
     id: "081", num: 81, category: "FUN_DUO", name: "Kochoo pretends to hide behind Fun Base prop", isFun: true,

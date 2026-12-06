@@ -20,7 +20,6 @@ import {
   pickNextAutonomousAnimation,
   playMuseChime,
   POCHOO_MESSAGES,
-  POCHOO_PHOTO_URL,
   STAFF_BY_PORTAL,
   STAFF_TEAM,
   VISIT_STORY_STEPS,
@@ -45,6 +44,76 @@ const ZERO_OFFSETS: DragWorldOffsets = { kx: 0, ky: 0, px: 0, py: 0 };
 
 function clamp(v: number, min: number, max: number) {
   return Math.max(min, Math.min(max, v));
+}
+
+// Small drawn cartoon figure for the "Meet the clinic team" strip — the
+// SAME moveable cartoon characters as on the stage, drawn small straight
+// onto the page. NO photo, NO framed portrait card: just the figure plus
+// plain text (name, role, duty). All staff share the doctor's face (the
+// user's rule: same face, different outfit per role); Pochoo keeps his
+// own face (wavy hair, olive shirt).
+function TeamFigure({ role }: { role: StaffRoleId | "pochoo" }) {
+  const isPochoo = role === "pochoo";
+  const skin = isPochoo ? "#f6c2a6" : "#f6b194";
+  const outfit =
+    role === "receptionist" || role === "admin"
+      ? "#15324b"
+      : isPochoo
+        ? "#8f9161"
+        : "#f8fafc";
+  const legs = isPochoo ? "#f5f0e1" : "#15324b";
+  return (
+    <svg viewBox="0 0 72 96" className="w-14 h-[4.5rem] mx-auto select-none" aria-hidden="true">
+      {/* legs */}
+      <rect x="26" y="78" width="8" height="16" rx="3" fill={legs} stroke="#15324b" strokeWidth="1" />
+      <rect x="38" y="78" width="8" height="16" rx="3" fill={legs} stroke="#15324b" strokeWidth="1" />
+      {/* torso in the role outfit */}
+      <rect x="20" y="48" width="32" height="32" rx="8" fill={outfit} stroke="#15324b" strokeWidth="1" />
+      {role === "pharmacist" && (
+        <rect x="24" y="52" width="24" height="26" rx="4" fill="#087f5b" />
+      )}
+      {/* arms */}
+      <rect x="12" y="52" width="7" height="22" rx="3.5" fill={outfit} stroke="#15324B" strokeWidth="1" />
+      <rect x="53" y="52" width="7" height="22" rx="3.5" fill={outfit} stroke="#15324B" strokeWidth="1" />
+      {/* AMC badge on the chest */}
+      <circle cx="47" cy="58" r="4.5" fill="#087f5b" />
+      <path d="M47 55.5 v5 M44.5 58 h5" stroke="#ffffff" strokeWidth="1.6" />
+      {/* stethoscope for the doctor */}
+      {role === "doctor" && (
+        <g>
+          <path d="M24 52 q12 10 24 0" fill="none" stroke="#1d4e89" strokeWidth="2.4" />
+          <circle cx="36" cy="63" r="2.6" fill="#94a3b8" />
+        </g>
+      )}
+      {/* head — the doctor's face for every staff member, Pochoo's own face */}
+      <circle cx="36" cy="26" r="17" fill={skin} stroke="#15324B" strokeWidth="1" />
+      {isPochoo ? (
+        <path d="M18 28 Q15 6 36 7 Q57 6 54 28 Q51 15 36 15 Q21 15 18 28 z" fill="#2a211c" />
+      ) : (
+        <path d="M19 26 a17 17 0 0 1 34 0 l0 -3 -34 0 z" fill="#23201d" />
+      )}
+      {/* beard + moustache (the doctor's trimmed beard, for every staff
+          member): jaw strips and chin below the smile, moustache above it,
+          so the smile stays visible on skin */}
+      <path d="M21 29 q-1 7 3 11 l3 -1 q-2 -5 -1 -9 z" fill="#241c18" />
+      <path d="M51 29 q1 7 -3 11 l-3 -1 q2 -5 1 -9 z" fill="#241c18" />
+      <path d="M28 39 q8 5 16 0 l-1 4 q-7 3 -14 0 z" fill="#241c18" />
+      <path d="M29 31 q7 -3 14 0 l-2 3 q-5 -2 -10 0 z" fill="#241c18" />
+      <path d="M34 40 l4 0 l-2 3 z" fill="#241c18" />
+      {/* brows, eyes, smile */}
+      <path d="M27 20 l7 -1 M38 19 l7 1" stroke="#3a2e2a" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="30" cy="25" r="1.9" fill="#111827" />
+      <circle cx="42" cy="25" r="1.9" fill="#111827" />
+      <path d="M31 33 q5 4 10 0" fill="none" stroke="#3e2723" strokeWidth="1.5" strokeLinecap="round" />
+      {/* lab goggles over the eyes */}
+      {role === "labtech" && (
+        <g>
+          <circle cx="30" cy="25" r="4.6" fill="#bae6fd" opacity="0.55" stroke="#0284c7" strokeWidth="1.2" />
+          <circle cx="42" cy="25" r="4.6" fill="#bae6fd" opacity="0.55" stroke="#0284c7" strokeWidth="1.2" />
+        </g>
+      )}
+    </svg>
+  );
 }
 
 function WorkflowParamObserver({
@@ -686,7 +755,10 @@ export default function RoleMuseMascot({
 
       {/* Meet the clinic team — every staff member with their own outfit and
           duty, and Pochoo the patient, who is beside every one of them on
-          every step of the visit. Shown on the main Clinic Stage. */}
+          every step of the visit. Shown on the main Clinic Stage. NO framed
+          portrait cards: each member is a small drawn cartoon figure (the
+          same moveable cartoon characters as on the stage) with plain text
+          underneath — name, role, duty. */}
       {portal === "dashboard" && (
         <div className="pt-2 mt-1 border-t border-emerald-100">
           <p className="text-[11px] font-extrabold text-amc-navy pb-1.5">
@@ -700,17 +772,11 @@ export default function RoleMuseMascot({
                 STAFF_TEAM.labtech,
                 STAFF_TEAM.pharmacist,
                 STAFF_TEAM.admin,
-                { id: "pochoo", name: "Pochoo", title: "Patient", duty: "Follows the whole visit with every staff member", photoUrl: POCHOO_PHOTO_URL },
+                { id: "pochoo", name: "Pochoo", title: "Patient", duty: "Follows the whole visit with every staff member" },
               ] as const
             ).map((m) => (
-              <div key={m.id} className="bg-white border border-emerald-100 rounded-xl p-1.5 text-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={m.photoUrl}
-                  alt={`${m.name} — ${m.title}`}
-                  loading="lazy"
-                  className="w-full aspect-[4/5] object-cover object-top rounded-lg bg-emerald-50"
-                />
+              <div key={m.id} className="text-center">
+                <TeamFigure role={m.id as StaffRoleId | "pochoo"} />
                 <p className="text-[11px] font-extrabold text-amc-navy pt-1 leading-tight">{m.name}</p>
                 <p className="text-[10px] font-bold text-amc-green leading-tight">{m.title}</p>
                 <p className="text-[9.5px] text-slate-600 leading-tight pt-0.5">{m.duty}</p>

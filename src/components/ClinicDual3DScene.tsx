@@ -24,6 +24,70 @@ export interface DragWorldOffsets {
   py: number;
 }
 
+// The approved combined photo, cropped to each face and oval-masked, served
+// from the clinic's photo storage. The cartoon faces ARE the photo faces:
+// each face is painted as a curved cap hugging the front of the 3D head,
+// while the body stays a real moveable 3D cartoon (arms, legs, hands) —
+// there are NO photo cards, NO framed busts, NO flat planes anywhere.
+// The DOCTOR'S face is used for EVERY staff member (the user's rule:
+// same face, different outfit per role); Pochoo keeps his own face.
+const KOCHOO_FACE_URL =
+  "/api/photo?key=amc%2Fphotos%2Fdoctors%2F20261206-cc3f405761737d8f.png";
+const POCHOO_FACE_URL =
+  "/api/photo?key=amc%2Fphotos%2Fstaff%2F20261206-e0b5b0ebca899a46.png";
+
+interface FaceCapSpec {
+  radius: number;
+  phiStart: number;
+  phiLength: number;
+  thetaStart: number;
+  thetaLength: number;
+}
+
+// A point on a spherical face cap, from a position in the face photo
+// (fx, fy: 0..1, left-to-right, top-to-bottom). three.js sphere
+// parametrisation: phi is measured from +X around Y, theta from +Y down,
+// and the cap is centred on +Z (the front of the face). Returns the point
+// and its outward normal, both in cap-local space.
+function faceCapPoint(
+  spec: FaceCapSpec,
+  fx: number,
+  fy: number
+): { position: THREE.Vector3; normal: THREE.Vector3 } {
+  const phi = spec.phiStart + fx * spec.phiLength;
+  const theta = spec.thetaStart + fy * spec.thetaLength;
+  const position = new THREE.Vector3(
+    -spec.radius * Math.cos(phi) * Math.sin(theta),
+    spec.radius * Math.cos(theta),
+    spec.radius * Math.sin(phi) * Math.sin(theta)
+  );
+  return { position, normal: position.clone().normalize() };
+}
+
+// The same cap point in head space, where the head is scaled
+// (sx, sy, sz): positions scale like positions, normals by the
+// inverse-transpose (divide by the scale, then normalise).
+function faceCapPointHead(
+  spec: FaceCapSpec,
+  headScale: { x: number; y: number; z: number },
+  fx: number,
+  fy: number
+): { position: THREE.Vector3; normal: THREE.Vector3 } {
+  const { position, normal } = faceCapPoint(spec, fx, fy);
+  return {
+    position: new THREE.Vector3(
+      position.x * headScale.x,
+      position.y * headScale.y,
+      position.z * headScale.z
+    ),
+    normal: new THREE.Vector3(
+      normal.x / headScale.x,
+      normal.y / headScale.y,
+      normal.z / headScale.z
+    ).normalize(),
+  };
+}
+
 function makeEcgScreenTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = 256;
@@ -234,6 +298,63 @@ function makeEmblemTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+// Round AMC badge, exactly as on the doctor's coat in the approved photo:
+// white disc, green ring, green cross, bold "AMC" letters.
+function makeAmcBadgeTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(128, 128, 124, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#087f5b";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(128, 128, 116, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#087f5b";
+    ctx.fillRect(112, 52, 32, 84);
+    ctx.fillRect(86, 78, 84, 32);
+    ctx.font = "900 64px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#15324b";
+    ctx.fillText("AMC", 128, 188);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Coat pocket patch, as in the approved photo: white patch, green cross,
+// "ABSAR MEDICAL CLINIC" in green capitals.
+function makeAmcPocketTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 144;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 256, 144);
+    ctx.fillStyle = "#087f5b";
+    ctx.fillRect(28, 34, 20, 56);
+    ctx.fillRect(10, 52, 56, 20);
+    ctx.font = "900 26px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#087f5b";
+    ctx.fillText("ABSAR", 84, 52);
+    ctx.fillText("MEDICAL CLINIC", 84, 88);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function disposeObject3D(root: THREE.Object3D) {
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
@@ -331,7 +452,7 @@ function DualFallbackSvg({ portal, animName }: { portal: MusePortal; animName: s
         <rect x="40" y="150" width="110" height="26" rx="8" fill="#15324B" />
         {/* Staff cartoon figure: head, hair/beard, torso in role outfit with AMC badge */}
         <g>
-          <circle cx="95" cy="42" r="26" fill="#fbe5d2" stroke="#15324B" strokeWidth="1.5" />
+          <circle cx="95" cy="42" r="26" fill="#f6b194" stroke="#15324B" strokeWidth="1.5" />
           {isWoman ? (
             <path d="M69 42 a26 26 0 0 1 52 0 l0 6 -8 0 a22 22 0 0 0 -36 0 z" fill="#2a211c" />
           ) : (
@@ -354,7 +475,7 @@ function DualFallbackSvg({ portal, animName }: { portal: MusePortal; animName: s
         <rect x="195" y="140" width="58" height="30" rx="10" fill="#15324B" />
         {/* Pochoo cartoon figure: wavy hair, beard, olive kurta */}
         <g>
-          <circle cx="224" cy="46" r="24" fill="#eec096" stroke="#15324B" strokeWidth="1.5" />
+          <circle cx="224" cy="46" r="24" fill="#f6c2a6" stroke="#15324B" strokeWidth="1.5" />
           <path d="M200 44 a24 24 0 0 1 48 0 l0 -4 -48 0 z" fill="#2a211c" />
           <path d="M206 60 a18 13 0 0 0 36 0 l-4 9 a14 9 0 0 1 -28 0 z" fill="#241c18" />
           <circle cx="216" cy="44" r="2.5" fill="#3b2416" />
@@ -514,7 +635,8 @@ export default function ClinicDual3DScene({
     });
 
     const kochooFaceMat = new THREE.MeshPhysicalMaterial({
-      color: 0xfbe5d2,
+      // Skin tone sampled from the doctor's cheek in the approved photo.
+      color: 0xf6b194,
       roughness: 0.78,
       sheen: 0.45,
       sheenRoughness: 0.7,
@@ -557,7 +679,8 @@ export default function ClinicDual3DScene({
     // Pochoo (patient): warm light skin like the reference person, dark wavy
     // hair, trimmed beard, olive-green shirt, cream shalwar, brown shoes
     const pochooSkinMat = new THREE.MeshPhysicalMaterial({
-      color: 0xeec096,
+      // Skin tone sampled from the patient's cheek in the approved photo.
+      color: 0xf6c2a6,
       roughness: 0.72,
       sheen: 0.45,
       sheenRoughness: 0.65,
@@ -782,11 +905,13 @@ export default function ClinicDual3DScene({
     hidePropGroup.add(hideStar);
     funBase.add(hidePropGroup);
 
-    // ================= CHARACTER 1: THE STAFF MEMBER'S HIDDEN ANIMATION RIG =================
-    // The 3D body built below is only the rig (it moves with the pose
-    // system). What the visitor sees is the staff member's illustrated
-    // portrait, added as a photo card just below. The rig itself is hidden;
-    // the portrait shows the outfit and the AMC logo. =================
+    // ================= CHARACTER 1: THE STAFF MEMBER (KOCHOO) =================
+    // A real moveable 3D cartoon: articulated body, two-segment arms with
+    // hands, two-segment legs that step and sit. The FACE is the doctor's
+    // face from the approved photo, painted as a curved cap on the 3D head
+    // (the user's rule: the doctor's face for ALL staff, only the outfit
+    // changes per role). The procedural face underneath stays as a fallback
+    // in case the photo texture cannot load.
     const kochooGroup = new THREE.Group();
     kochooGroup.position.set(KOCHOO_HOME_X, 0, 0);
     scene.add(kochooGroup);
@@ -848,21 +973,36 @@ export default function ClinicDual3DScene({
     kApron.visible = false;
     kochooTorso.add(kApron);
 
-    const kBadge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.065, 0.025), amcGreenPlush);
-    kBadge.position.set(0.19, 0.34, 0.21);
-    kBadge.rotation.y = 0.45;
-    kochooTorso.add(kBadge);
-
-    // White AMC cross on the green ID badge so it reads as a clinic badge
-    for (const [cw, ch] of [
-      [0.05, 0.012],
-      [0.012, 0.05],
-    ]) {
-      const cross = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, 0.006), shirtCollarMat);
-      cross.position.set(0.19, 0.34, 0.225);
-      cross.rotation.y = 0.45;
-      kochooTorso.add(cross);
-    }
+    // AMC logo on the coat, exactly as in the approved photo — a round AMC
+    // badge on the left chest and a pocket patch with a green cross and
+    // "ABSAR MEDICAL CLINIC". Both sit proud of the coat surface (the old
+    // small green box sat inside the torso and was never visible) and face
+    // outward along the chest curve, big enough to read on the dashboard.
+    // (The old buried badge is gone: it was inside the body, z 0.21, while
+    // the coat front is at z ~0.26-0.31.)
+    const kBadgeDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.062, 32),
+      new THREE.MeshStandardMaterial({ map: makeAmcBadgeTexture(), transparent: true, roughness: 0.6 })
+    );
+    kBadgeDisc.position.set(0.16, 0.40, 0.278);
+    kBadgeDisc.rotation.y = 0.54;
+    kochooTorso.add(kBadgeDisc);
+    const kPocketPatch = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.15, 0.085),
+      new THREE.MeshStandardMaterial({ map: makeAmcPocketTexture(), transparent: true, roughness: 0.6 })
+    );
+    kPocketPatch.position.set(0.16, 0.24, 0.306);
+    kPocketPatch.rotation.y = 0.50;
+    kochooTorso.add(kPocketPatch);
+    // A small AMC badge on the pharmacist's green apron (the apron covers
+    // the coat badge and pocket patch) — visible only for the Pharmacist.
+    const kApronBadge = new THREE.Mesh(
+      new THREE.CircleGeometry(0.05, 32),
+      new THREE.MeshStandardMaterial({ map: makeAmcBadgeTexture(), transparent: true, roughness: 0.6 })
+    );
+    kApronBadge.position.set(0, 0.34, 0.335);
+    kApronBadge.visible = false;
+    kochooTorso.add(kApronBadge);
 
     // Neck, so the head sits on a body like a person, not floating above the coat
     const kNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.16, 20), kochooFaceMat);
@@ -881,17 +1021,32 @@ export default function ClinicDual3DScene({
       kochooTorso.add(collar);
     }
 
-    // Stethoscope around the neck — only Kochoo the Doctor wears it
+    // Dark blue stethoscope around the neck — only Kochoo the Doctor wears
+    // it. It hangs on the FRONT of the white coat, in plain sight: two
+    // thick tubes down the chest joined by a U-bend, with the chestpiece
+    // bell at the bottom centre. (The old torus sat at z 0.09, inside the
+    // torso, and its bell sat behind the shirt — that is why no stethoscope
+    // was visible in any view.)
     const kStethoGroup = new THREE.Group();
     {
-      const tube = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.022, 12, 28, Math.PI * 1.15), amcNavyMat);
-      tube.position.set(0, 0.49, 0.09);
-      tube.rotation.x = 0.88;
-      tube.rotation.z = Math.PI + 0.1;
-      kStethoGroup.add(tube);
-      const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.024, 20), metalMat);
+      const stethoMat = new THREE.MeshStandardMaterial({ color: 0x1d4e89, roughness: 0.35 });
+      for (const sx of [-1, 1]) {
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.26, 12), stethoMat);
+        tube.position.set(sx * 0.11, 0.40, 0.318);
+        kStethoGroup.add(tube);
+        const neckSeg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.10, 12), stethoMat);
+        neckSeg.position.set(sx * 0.085, 0.545, 0.29);
+        neckSeg.rotation.z = sx * 0.5;
+        neckSeg.rotation.x = 0.3;
+        kStethoGroup.add(neckSeg);
+      }
+      const bend = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.024, 12, 24, Math.PI), stethoMat);
+      bend.position.set(0, 0.27, 0.33);
+      bend.rotation.z = Math.PI;
+      kStethoGroup.add(bend);
+      const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.025, 20), metalMat);
       bell.rotation.x = Math.PI / 2;
-      bell.position.set(0, 0.31, 0.275);
+      bell.position.set(0, 0.245, 0.34);
       kStethoGroup.add(bell);
     }
     kochooTorso.add(kStethoGroup);
@@ -1011,24 +1166,23 @@ export default function ClinicDual3DScene({
     }
     kochooTorso.add(kochooRightArm);
 
-    // KOCHOO Head: soft round fluffy cream head, a little smaller than before
-    // so the body reads as a person, not a toy — the doctor from the reference
-    // photo: short dark hair under the topi, trimmed beard, big friendly eyes,
-    // a small nose, gentle smile, white topi (no headphones — removed)
+    // KOCHOO Head: the doctor from the approved photo — short curly dark
+    // hair, thick brows, trimmed beard, big friendly eyes, a real smile.
+    // The head itself is skin (the photo's skin tone), not fluffy cream.
     const kochooHead = new THREE.Group();
     kochooHead.position.set(0, 0.77, 0.01);
     kochooTorso.add(kochooHead);
 
-    // Big soft round fluffy head (sphere, not a square box) so Kochoo looks like a cuddly mascot
-    const kHood = new THREE.Mesh(new THREE.SphereGeometry(0.335, 48, 32), creamPlushMat);
+    // Round skin head (sphere, not a square box)
+    const kHood = new THREE.Mesh(new THREE.SphereGeometry(0.335, 48, 32), kochooFaceMat);
     kHood.scale.set(1.0, 0.92, 0.95);
     kochooHead.add(kHood);
 
-    // Warm round face, gently proud of the fluffy head so the eyes and smile sit cleanly on it
-    const kFaceWindow = new THREE.Mesh(new THREE.SphereGeometry(0.225, 32, 24), kochooFaceMat);
-    kFaceWindow.scale.set(1.05, 0.85, 0.55);
-    kFaceWindow.position.set(0, -0.015, 0.21);
-    kochooHead.add(kFaceWindow);
+    // Procedural cartoon face (cheeks, brows, nose, eyes, smile) — kept as
+    // the fallback if the photo face texture cannot load. Hidden once the
+    // photo face is on the head.
+    const kProcFaceGroup = new THREE.Group();
+    kochooHead.add(kProcFaceGroup);
 
     // NO headwear on anyone (the user asked for no topi, no headphones):
     // Kochoo's short dark curly hair is a cap over the top and back of the
@@ -1119,7 +1273,7 @@ export default function ClinicDual3DScene({
       const ch = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), softCheekMat);
       ch.scale.set(1.25, 0.72, 0.22);
       ch.position.set(sx, -0.05, 0.315);
-      kochooHead.add(ch);
+      kProcFaceGroup.add(ch);
     }
 
     // Eyebrows — they give Kochoo a face that can look focused, kind or surprised
@@ -1127,14 +1281,14 @@ export default function ClinicDual3DScene({
       const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.055, 6, 12), eyebrowMat);
       brow.position.set(sx * 0.088, 0.115, 0.315);
       brow.rotation.z = Math.PI / 2 - sx * 0.12;
-      kochooHead.add(brow);
+      kProcFaceGroup.add(brow);
     }
 
     // Small soft nose between the eyes and the smile
     const kNose = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 10), kochooFaceMat);
     kNose.scale.set(0.9, 1.15, 0.7);
     kNose.position.set(0, -0.01, 0.335);
-    kochooHead.add(kNose);
+    kProcFaceGroup.add(kNose);
 
     // Big friendly glossy eyes with a bright shine (animated smoothly by scale — zero Z-fighting!)
     const kochooEyeGroups: THREE.Group[] = [];
@@ -1150,7 +1304,7 @@ export default function ClinicDual3DScene({
       shine.position.set(0.013, 0.018, 0.024);
       eg.add(shine);
 
-      kochooHead.add(eg);
+      kProcFaceGroup.add(eg);
       kochooEyeGroups.push(eg);
     }
 
@@ -1158,13 +1312,106 @@ export default function ClinicDual3DScene({
     const kochooSmile = new THREE.Mesh(new THREE.TorusGeometry(0.037, 0.009, 10, 20, Math.PI), kSmileMat);
     kochooSmile.position.set(0, -0.045, 0.32);
     kochooSmile.rotation.z = Math.PI;
-    kochooHead.add(kochooSmile);
+    kProcFaceGroup.add(kochooSmile);
 
     const kochooOpenMouth = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 12), mouthCoralMat);
     kochooOpenMouth.scale.set(1.0, 1.25, 0.5);
     kochooOpenMouth.position.set(0, -0.053, 0.32);
     kochooOpenMouth.visible = false;
     kochooHead.add(kochooOpenMouth);
+
+    // THE DOCTOR'S FACE FROM THE APPROVED PHOTO, on the 3D head: the
+    // oval-masked face photo is painted on a curved cap that hugs the
+    // front of the head sphere (same curve as the head, so it is a face on
+    // a real 3D head — not a flat card). The cap angles were solved from
+    // the photo itself: nose at head-centre height, mouth just below it,
+    // chin low on the sphere, eyes 0.17 apart. The 3D hair cap stays
+    // behind it for the side/back silhouette. When the texture has loaded,
+    // the procedural face above hides; if it fails, the procedural face
+    // stays (so the character never has a blank head).
+    const kFaceCapSpec: FaceCapSpec = {
+      radius: 0.343,
+      phiStart: Math.PI / 2 - 0.835,
+      phiLength: 1.67,
+      thetaStart: 0.70,
+      thetaLength: 1.68,
+    };
+    const kFaceCapMat = new THREE.MeshStandardMaterial({
+      transparent: true,
+      roughness: 0.75,
+      depthWrite: false,
+    });
+    const kFaceCap = new THREE.Mesh(
+      new THREE.SphereGeometry(
+        kFaceCapSpec.radius,
+        48,
+        32,
+        kFaceCapSpec.phiStart,
+        kFaceCapSpec.phiLength,
+        kFaceCapSpec.thetaStart,
+        kFaceCapSpec.thetaLength
+      ),
+      kFaceCapMat
+    );
+    kFaceCap.scale.set(1.0, 0.92, 0.95);
+    kFaceCap.renderOrder = 2;
+    kochooHead.add(kFaceCap);
+
+    // Skin-tone eyelids over the painted eyes, so the photo face still
+    // blinks, squints and winks: each lid is a disc anchored at the top
+    // edge of its painted eye; scaleY 0 is open, 1 is closed.
+    const kLidGroup = new THREE.Group();
+    kochooHead.add(kLidGroup);
+    const kLids: THREE.Mesh[] = [];
+    for (const [fx, fy] of [
+      [0.35, 0.395],
+      [0.65, 0.395],
+    ] as const) {
+      const { position, normal } = faceCapPointHead(kFaceCapSpec, { x: 1.0, y: 0.92, z: 0.95 }, fx, fy);
+      const lid = new THREE.Mesh(new THREE.CircleGeometry(0.055, 24), kochooFaceMat);
+      lid.position.copy(position).addScaledVector(normal, 0.004);
+      lid.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+      lid.scale.y = 0;
+      kLidGroup.add(lid);
+      kLids.push(lid);
+    }
+    kLidGroup.visible = false;
+
+    let kochooFaceLoaded = false;
+    let kochooCapMode = false;
+    function placeKochooMouth() {
+      if (kochooCapMode) {
+        const { position, normal } = faceCapPointHead(kFaceCapSpec, { x: 1.0, y: 0.92, z: 0.95 }, 0.5, 0.65);
+        kochooOpenMouth.position.copy(position).addScaledVector(normal, 0.006);
+        kochooOpenMouth.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+      } else {
+        kochooOpenMouth.quaternion.identity();
+        kochooOpenMouth.position.set(0, -0.053, 0.32);
+      }
+    }
+    // The doctor's face for ALL staff: the cap never swaps with the role,
+    // only the outfit does — so the mode only depends on the texture.
+    function updateKochooFaceMode() {
+      kochooCapMode = kochooFaceLoaded;
+      kFaceCap.visible = kochooCapMode;
+      kLidGroup.visible = kochooCapMode;
+      kProcFaceGroup.visible = !kochooCapMode;
+      placeKochooMouth();
+    }
+    new THREE.TextureLoader().load(
+      KOCHOO_FACE_URL,
+      (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        kFaceCapMat.map = tex;
+        kFaceCapMat.needsUpdate = true;
+        kochooFaceLoaded = true;
+        updateKochooFaceMode();
+      },
+      undefined,
+      () => {
+        // Photo face unavailable: the procedural face stays visible.
+      }
+    );
 
     // Lab safety goggles — visible only when the Lab Technician is on duty
     const kGogglesGroup = new THREE.Group();
@@ -1194,36 +1441,50 @@ export default function ClinicDual3DScene({
     // NO photo cards, NO framed busts: the articulated 3D cartoon body built
     // above IS the character — head, neck, torso, two-segment arms with hands
     // and fingers, two-segment legs with feet. applyStaffRole() swaps the
-    // outfit, hair, beard, goggles, stethoscope and hand material for whoever
-    // is on duty, and animate() calls it live whenever the Visit Story step
-    // changes the staff member — no scene rebuild, no texture swap.
+    // outfit, goggles, stethoscope, AMC logo and hand material for whoever
+    // is on duty — the FACE never changes (the doctor's face for all staff,
+    // the user's rule) — and animate() calls it live whenever the Visit
+    // Story step changes the staff member: no scene rebuild.
     function applyStaffRole(role: StaffRoleId) {
       const isDoctor = role === "doctor";
-      const isReceptionist = role === "receptionist";
       const isLab = role === "labtech";
       const isPharmacist = role === "pharmacist";
-      const jacketMat = isReceptionist || role === "admin" ? amcNavyMat : whiteCoatMat;
+      const jacketMat = role === "receptionist" || role === "admin" ? amcNavyMat : whiteCoatMat;
       jacketMat.side = THREE.DoubleSide;
       kJacket.material = jacketMat;
       for (const lapel of kLapels) lapel.material = jacketMat;
       for (const sleeve of kSleeveMeshes) sleeve.material = jacketMat;
       kApron.visible = isPharmacist;
       kStethoGroup.visible = isDoctor;
-      kBeardGroup.visible = isDoctor || isPharmacist || role === "admin";
-      kShortHairGroup.visible = !isReceptionist;
-      kLongHairGroup.visible = isReceptionist;
+      // THE DOCTOR'S FACE FOR ALL STAFF (the user's rule): same short
+      // curly hair and trimmed beard for every role — only the outfit and
+      // props change. The long hair is gone; there is no separate
+      // receptionist face any more.
+      kBeardGroup.visible = true;
+      kShortHairGroup.visible = true;
+      kLongHairGroup.visible = false;
+      // AMC logo: coat badge + pocket patch for every role except the
+      // Pharmacist, whose apron covers them — the apron carries its own
+      // badge instead.
+      kBadgeDisc.visible = !isPharmacist;
+      kPocketPatch.visible = !isPharmacist;
+      kApronBadge.visible = isPharmacist;
       kGogglesGroup.visible = isLab;
       const handMat = isLab ? gloveMat : creamPlushMat;
       kHandL.material = handMat;
       kHandR.material = handMat;
       kThumb.material = handMat;
+      updateKochooFaceMode();
     }
     let currentStaffRole: StaffRoleId | null = null;
 
     // ================= CHARACTER 2: POCHOO THE PATIENT =================
-    // The 3D body built below is only the hidden animation rig (it moves
-    // with the pose system). What the visitor sees is the young man's real
-    // photo, added as a cutout plane just below. =================
+    // A real moveable 3D cartoon too — wavy hair, thick brows, big brown
+    // eyes, trimmed beard, olive kurta, cream shalwar, brown sneakers,
+    // two-segment arms with fingers and two-segment legs that step and sit.
+    // His FACE is his own face from the approved photo, painted as a
+    // curved cap on the 3D head (different from the staff face — he is the
+    // patient, not staff). The procedural face stays as a fallback.
     const pochooGroup = new THREE.Group();
     pochooGroup.position.set(POCHOO_HOME_X, 0, 0.04);
     scene.add(pochooGroup);
@@ -1328,6 +1589,10 @@ export default function ClinicDual3DScene({
     pHead.scale.set(1.0, 0.92, 0.95);
     pochooHead.add(pHead);
 
+    // Procedural cartoon face — fallback if the photo face cannot load.
+    const pProcFaceGroup = new THREE.Group();
+    pochooHead.add(pProcFaceGroup);
+
     // Dark wavy hair, swept to one side like the reference person: a cap over
     // the top and back, plus soft wave tufts sweeping across the forehead and
     // one fringe lock falling down over the forehead on the right side
@@ -1371,7 +1636,7 @@ export default function ClinicDual3DScene({
       const shine = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), eyeSpecMat);
       shine.position.set(0.012, 0.017, 0.024);
       eg.add(shine);
-      pochooHead.add(eg);
+      pProcFaceGroup.add(eg);
       pochooEyeGroups.push(eg);
     }
 
@@ -1382,19 +1647,19 @@ export default function ClinicDual3DScene({
       const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.06, 6, 12), eyebrowMat);
       brow.position.set(sx * 0.082, sx === -1 ? 0.115 : 0.10, 0.285);
       brow.rotation.z = Math.PI / 2 + sx * 0.12;
-      pochooHead.add(brow);
+      pProcFaceGroup.add(brow);
     }
 
     // Small nose and soft cheeks
     const pNose = new THREE.Mesh(new THREE.SphereGeometry(0.019, 12, 10), pochooSkinMat);
     pNose.scale.set(0.9, 1.15, 0.7);
     pNose.position.set(0, -0.012, 0.305);
-    pochooHead.add(pNose);
+    pProcFaceGroup.add(pNose);
     for (const sx of [-0.125, 0.125]) {
       const ch = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 12), softCheekMat);
       ch.scale.set(1.25, 0.72, 0.22);
       ch.position.set(sx, -0.05, 0.285);
-      pochooHead.add(ch);
+      pProcFaceGroup.add(ch);
     }
 
     // Pochoo's trimmed beard + moustache with a soul patch, like the reference
@@ -1403,37 +1668,123 @@ export default function ClinicDual3DScene({
       const chin = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), beardMat);
       chin.scale.set(1.05, 0.55, 0.6);
       chin.position.set(0, -0.19, 0.18);
-      pochooHead.add(chin);
+      pProcFaceGroup.add(chin);
       for (const sx of [-1, 1]) {
         const jaw = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.11, 6, 10), beardMat);
         jaw.position.set(sx * 0.15, -0.10, 0.27);
         jaw.rotation.z = -sx * 0.5;
-        pochooHead.add(jaw);
+        pProcFaceGroup.add(jaw);
         const mo = new THREE.Mesh(new THREE.SphereGeometry(0.023, 12, 10), beardMat);
         mo.scale.set(1.35, 0.5, 0.45);
         mo.position.set(sx * 0.028, -0.01, 0.305);
-        pochooHead.add(mo);
+        pProcFaceGroup.add(mo);
         // Sideburn joining the wavy hair to the beard
         const burn = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.08, 6, 10), pochooHairMat);
         burn.position.set(sx * 0.27, 0.02, 0.14);
-        pochooHead.add(burn);
+        pProcFaceGroup.add(burn);
       }
       const soul = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), beardMat);
       soul.scale.set(1, 1.3, 0.45);
       soul.position.set(0, -0.10, 0.29);
-      pochooHead.add(soul);
+      pProcFaceGroup.add(soul);
     }
 
     // A real smile, plus an open mouth for laughing and surprised "O" moments
     const pochooSmile = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.008, 10, 20, Math.PI), kSmileMat);
     pochooSmile.position.set(0, -0.045, 0.30);
     pochooSmile.rotation.z = Math.PI;
-    pochooHead.add(pochooSmile);
+    pProcFaceGroup.add(pochooSmile);
     const pochooOpenMouth = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 12), mouthCoralMat);
     pochooOpenMouth.scale.set(1.0, 1.25, 0.5);
     pochooOpenMouth.position.set(0, -0.053, 0.30);
     pochooOpenMouth.visible = false;
     pochooHead.add(pochooOpenMouth);
+
+    // THE PATIENT'S FACE FROM THE APPROVED PHOTO, on the 3D head: the
+    // oval-masked face photo painted on a curved cap hugging the front of
+    // the head sphere — same technique as Kochoo, with Pochoo's own angles
+    // (nose at head-centre height, mouth just below, chin low). His face
+    // stays HIS OWN — different from the staff face.
+    const pFaceCapSpec: FaceCapSpec = {
+      radius: 0.327,
+      phiStart: Math.PI / 2 - 0.835,
+      phiLength: 1.67,
+      thetaStart: 0.546,
+      thetaLength: 1.83,
+    };
+    const pFaceCapMat = new THREE.MeshStandardMaterial({
+      transparent: true,
+      roughness: 0.75,
+      depthWrite: false,
+    });
+    const pFaceCap = new THREE.Mesh(
+      new THREE.SphereGeometry(
+        pFaceCapSpec.radius,
+        48,
+        32,
+        pFaceCapSpec.phiStart,
+        pFaceCapSpec.phiLength,
+        pFaceCapSpec.thetaStart,
+        pFaceCapSpec.thetaLength
+      ),
+      pFaceCapMat
+    );
+    pFaceCap.scale.set(1.0, 0.92, 0.95);
+    pFaceCap.renderOrder = 2;
+    pochooHead.add(pFaceCap);
+
+    // Skin-tone eyelids over the painted eyes, so Pochoo's photo face
+    // still blinks, squints and winks.
+    const pLidGroup = new THREE.Group();
+    pochooHead.add(pLidGroup);
+    const pLids: THREE.Mesh[] = [];
+    for (const [fx, fy] of [
+      [0.33, 0.435],
+      [0.65, 0.425],
+    ] as const) {
+      const { position, normal } = faceCapPointHead(pFaceCapSpec, { x: 1.0, y: 0.92, z: 0.95 }, fx, fy);
+      const lid = new THREE.Mesh(new THREE.CircleGeometry(0.052, 24), pochooSkinMat);
+      lid.position.copy(position).addScaledVector(normal, 0.004);
+      lid.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+      lid.scale.y = 0;
+      pLidGroup.add(lid);
+      pLids.push(lid);
+    }
+    pLidGroup.visible = false;
+
+    let pochooFaceLoaded = false;
+    let pochooCapMode = false;
+    function placePochooMouth() {
+      if (pochooCapMode) {
+        const { position, normal } = faceCapPointHead(pFaceCapSpec, { x: 1.0, y: 0.92, z: 0.95 }, 0.49, 0.68);
+        pochooOpenMouth.position.copy(position).addScaledVector(normal, 0.006);
+        pochooOpenMouth.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+      } else {
+        pochooOpenMouth.quaternion.identity();
+        pochooOpenMouth.position.set(0, -0.053, 0.30);
+      }
+    }
+    function updatePochooFaceMode() {
+      pochooCapMode = pochooFaceLoaded;
+      pFaceCap.visible = pochooCapMode;
+      pLidGroup.visible = pochooCapMode;
+      pProcFaceGroup.visible = !pochooCapMode;
+      placePochooMouth();
+    }
+    new THREE.TextureLoader().load(
+      POCHOO_FACE_URL,
+      (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        pFaceCapMat.map = tex;
+        pFaceCapMat.needsUpdate = true;
+        pochooFaceLoaded = true;
+        updatePochooFaceMode();
+      },
+      undefined,
+      () => {
+        // Photo face unavailable: the procedural face stays visible.
+      }
+    );
 
     pochooGroup.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
@@ -1443,11 +1794,13 @@ export default function ClinicDual3DScene({
     });
 
     // ================= POCHOO IS A REAL MOVEABLE CARTOON TOO =================
-    // NO photo plane, NO cutout: the articulated 3D cartoon body built above
-    // IS Pochoo — wavy hair, thick brows, big brown eyes, trimmed beard,
-    // olive kurta, cream shalwar, brown sneakers, two-segment arms with
-    // fingers and two-segment legs that step and sit. He walks, runs, taps
-    // shoulders and sits on the exam chair with his own body.
+    // NO photo plane, NO cutout, NO framed bust: the articulated 3D cartoon
+    // body built above IS Pochoo — wavy hair, thick brows, big brown eyes,
+    // trimmed beard, olive kurta, cream shalwar, brown sneakers, two-segment
+    // arms with fingers and two-segment legs that step and sit. His face is
+    // his own face from the approved photo, painted on the 3D head. He
+    // walks, runs, taps shoulders and sits on the exam chair with his own
+    // body.
 
     // Floating 3D Sparkles Pool
     const sparkles: THREE.Mesh[] = [];
@@ -1489,13 +1842,16 @@ export default function ClinicDual3DScene({
     }
 
     function applyKochooMouth(mExpr: MouthExpr) {
+      // In photo-face mode the open mouth overlays the painted smile, so
+      // it is bigger; in procedural-fallback mode it keeps its old size.
+      const base = kochooCapMode ? { x: 2.0, y: 2.2, z: 0.6 } : { x: 1.0, y: 1.25, z: 0.5 };
       if (mExpr === "openLaugh" || mExpr === "surprisedO" || mExpr === "yawn") {
         kochooOpenMouth.visible = true;
         kochooSmile.visible = false;
         kochooOpenMouth.scale.set(
-          mExpr === "openLaugh" ? 1.2 : 0.9,
-          mExpr === "yawn" ? 1.35 : 1.05,
-          0.5
+          mExpr === "openLaugh" ? base.x * 1.2 : base.x * 0.9,
+          mExpr === "yawn" ? base.y * 1.35 : base.y * 1.05,
+          base.z
         );
       } else {
         kochooOpenMouth.visible = false;
@@ -1509,13 +1865,16 @@ export default function ClinicDual3DScene({
     // ("calm") and an open mouth for laughing, surprise and yawning — the
     // same living mouth as Kochoo's, not an LED dot.
     function applyPochooMouth(mExpr: MouthExpr) {
+      // In photo-face mode the open mouth overlays the painted smile, so
+      // it is bigger; in procedural-fallback mode it keeps its old size.
+      const base = pochooCapMode ? { x: 2.0, y: 2.2, z: 0.6 } : { x: 1.0, y: 1.25, z: 0.5 };
       if (mExpr === "openLaugh" || mExpr === "surprisedO" || mExpr === "yawn") {
         pochooOpenMouth.visible = true;
         pochooSmile.visible = false;
         pochooOpenMouth.scale.set(
-          mExpr === "openLaugh" ? 1.2 : 0.9,
-          mExpr === "yawn" ? 1.35 : 1.05,
-          0.5
+          mExpr === "openLaugh" ? base.x * 1.2 : base.x * 0.9,
+          mExpr === "yawn" ? base.y * 1.35 : base.y * 1.05,
+          base.z
         );
       } else {
         pochooOpenMouth.visible = false;
@@ -1622,6 +1981,13 @@ export default function ClinicDual3DScene({
         eg.scale.y += (tgt - eg.scale.y) * 0.28;
         eg.scale.x += ((kp.eye === "wide" ? 1.18 : 1.0) - eg.scale.x) * 0.25;
       });
+      // The photo face blinks with its skin-tone lids: lid 0 is open,
+      // 1 is closed (the inverse of the eye scale above).
+      kLids.forEach((lid, i) => {
+        const eyeSY = kp.eye === "wink" && i === 0 ? 1.0 : kEyeSY;
+        const tgt = Math.max(0, Math.min(1, 1 - eyeSY));
+        lid.scale.y += (tgt - lid.scale.y) * 0.3;
+      });
       applyKochooMouth(kp.mouth);
 
       // Smooth Pose Blending for POCHOO — same walk bob with weight as Kochoo
@@ -1651,6 +2017,12 @@ export default function ClinicDual3DScene({
         const tgt = pp.eye === "wink" && i === 0 ? 0.95 : pEyeSY;
         eg.scale.y += (tgt - eg.scale.y) * 0.26;
         eg.scale.x += ((pp.eye === "wide" ? 1.18 : pp.eye === "squint" ? 1.18 : 1.0) - eg.scale.x) * 0.25;
+      });
+      // Pochoo's photo face blinks with its skin-tone lids.
+      pLids.forEach((lid, i) => {
+        const eyeSY = pp.eye === "wink" && i === 0 ? 0.95 : pEyeSY;
+        const tgt = Math.max(0, Math.min(1, 1 - eyeSY));
+        lid.scale.y += (tgt - lid.scale.y) * 0.3;
       });
       applyPochooMouth(pp.mouth);
 
