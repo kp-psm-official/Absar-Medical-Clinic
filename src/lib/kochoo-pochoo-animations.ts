@@ -218,7 +218,7 @@ export const ANIMATIONS_INVENTORY: AnimDefinition[] = [
   {
     id: "013", num: 13, category: "RECEPTION", name: "Points toward waiting area / Doctor",
     kochooState: "Interacting", pochooState: "Observing", durationMs: 2500,
-    evaluate: (p) => kMove({ rotY: 0.5, rightArmX: -1.55, rightArmZ: -0.65 * easeInOut(pingPong(p)), headRotY: 0.45, mouth: "grin" }, { headRotY: -0.25, headRotX: 0.1 }),
+    evaluate: (p) => kMove({ rotY: 0.5, rightArmX: -1.55, rightArmZ: -0.65 * easeInOut(pingPong(p)), headRotY: 0.45, mouth: "grin" }, { headRotY: -0.25, headRotX: 0.1, eye: "wide", mouth: "calm" }),
   },
   {
     id: "014", num: 14, category: "RECEPTION", name: "Checks notification on laptop",
