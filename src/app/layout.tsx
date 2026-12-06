@@ -66,7 +66,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en">
       <body className={`${fraunces.variable} ${inter.variable} min-h-screen flex flex-col bg-amc-surface text-amc-ink`}>
         <SiteHeader staffName={staffName} phone={phone} address={address} timings={timings} />
-        <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-4 py-5 sm:py-6">{children}</main>
+        <main className={`flex-1 w-full max-w-7xl mx-auto px-3 sm:px-4 py-5 sm:py-6 ${session ? "pb-64 sm:pb-64" : ""}`}>{children}</main>
         <SiteFooter phone={phone} address={address} timings={timings} />
         <BackToTop />
       </body>

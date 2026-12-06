@@ -1,6 +1,6 @@
-// Role-based configuration, 12 expressive reactions, zero-dependency Web Audio chimes,
-// and real workflow event mapping for the AMC Muse AI cartoon mascot.
-// Strictly non-clinical: never accesses or displays any patient identity or clinical data.
+// Role-based configuration, Staff Muse + Tired Waiting Patient reactions,
+// zero-dependency Web Audio chimes, and workflow event signals.
+// Strictly non-clinical: never reads or exposes any patient identity or clinical records.
 
 export type MusePortal =
   | "reception"
@@ -21,12 +21,17 @@ export type MuseReactionId =
   | "laugh"
   | "surprised"
   | "thinking"
-  | "sleepy"
+  | "adjust-topi"
   | "celebrate"
   | "thumbs-up"
   | "heart"
-  | "confused"
   | "encourage";
+
+export type PatientReactionId =
+  | "waiting"
+  | "look-up-wave"
+  | "gentle-smile"
+  | "shy-thanks";
 
 export interface MuseReactionDef {
   id: Exclude<MuseReactionId, "idle">;
@@ -34,19 +39,43 @@ export interface MuseReactionDef {
   badge: string;
 }
 
-export const MUSE_REACTIONS: MuseReactionDef[] = [
+export interface PatientReactionDef {
+  id: Exclude<PatientReactionId, "waiting">;
+  label: string;
+  message: string;
+}
+
+export const STAFF_MUSE_REACTIONS: MuseReactionDef[] = [
   { id: "happy-dance", label: "Happy Dance", badge: "♪" },
-  { id: "wave", label: "Cute Wave", badge: "👋" },
-  { id: "blink-smile", label: "Blink & Smile", badge: "☺" },
+  { id: "wave", label: "Warm Wave", badge: "👋" },
   { id: "laugh", label: "Laughing", badge: "😄" },
-  { id: "surprised", label: "Surprised", badge: "!" },
-  { id: "thinking", label: "Thinking", badge: "?" },
-  { id: "sleepy", label: "Sleepy", badge: "zZ" },
-  { id: "celebrate", label: "Celebrate", badge: "★" },
   { id: "thumbs-up", label: "Thumbs-Up", badge: "👍" },
-  { id: "heart", label: "Little Heart", badge: "♥" },
-  { id: "confused", label: "Curious Tilt", badge: "〜" },
+  { id: "adjust-topi", label: "Adjust Topi", badge: "✦" },
+  { id: "surprised", label: "Surprised", badge: "!" },
+  { id: "celebrate", label: "Celebrate", badge: "★" },
+  { id: "heart", label: "Kind Heart", badge: "♥" },
   { id: "encourage", label: "Cheer On", badge: "✨" },
+];
+
+// Kept for existing unit tests compatibility
+export const MUSE_REACTIONS = STAFF_MUSE_REACTIONS;
+
+export const PATIENT_REACTIONS: PatientReactionDef[] = [
+  {
+    id: "look-up-wave",
+    label: "Friendly Wave",
+    message: "Assalam-o-Alaikum! Waiting politely for my turn.",
+  },
+  {
+    id: "gentle-smile",
+    label: "Gentle Smile",
+    message: "Thank you for taking good care of everyone today.",
+  },
+  {
+    id: "shy-thanks",
+    label: "Thankful Nod",
+    message: "JazakAllah khair! Feeling hopeful and relieved already.",
+  },
 ];
 
 export const GENERAL_MUSE_MESSAGES: string[] = [
@@ -56,7 +85,6 @@ export const GENERAL_MUSE_MESSAGES: string[] = [
   "One patient at a time. We've got this!",
   "Excellent work!",
   "Time for a tiny smile!",
-  "Oops! Let's check that again.",
   "You're the star of this shift!",
 ];
 
@@ -69,131 +97,117 @@ export interface MusePortalConfig {
 
 export const MUSE_PORTAL_CONFIG: Record<MusePortal, MusePortalConfig> = {
   reception: {
-    title: "Receptionist Muse",
-    roleTitle: "Front Desk Assistant",
+    title: "Receptionist Muse & Patient",
+    roleTitle: "Front Desk",
     idleActivities: [
-      "Typing registration details on laptop…",
-      "Checking scheduled appointments & recalls…",
-      "Welcoming patients at the desk…",
+      "Muse working on laptop · Patient waiting calmly…",
+      "Checking registration & welcoming waiting patients…",
     ],
     roleMessages: [
       "Another patient registered! Great work!",
       "Let's welcome the next patient!",
-      "Every warm greeting at the desk starts healing early!",
-      "Duplicates blocked & queues running cleanly!",
+      "Desk ready and waiting queue organized cleanly!",
     ],
   },
   doctor: {
-    title: "Doctor Muse",
-    roleTitle: "Clinical Companion",
+    title: "Doctor Muse & Patient",
+    roleTitle: "Consultation",
     idleActivities: [
-      "Reviewing clinical chart & vitals…",
-      "Checking gentle heartbeat rhythm…",
-      "Preparing prescription notes neatly…",
+      "Doctor Muse checking heartbeat & chart · Patient seated…",
+      "Preparing prescriptions neatly while patient waits calmly…",
     ],
     roleMessages: [
       "Ready for the next consultation?",
       "Prescription reviewed!",
-      "Clear dosages & calm care keep every patient reassured!",
-      "Let's check lab reports and keep healing moving!",
+      "Calm reassurance & careful listening make every visit better!",
     ],
   },
   lab: {
-    title: "Laboratory Muse",
-    roleTitle: "Diagnostics Specialist",
+    title: "Lab Muse & Patient",
+    roleTitle: "Diagnostics",
     idleActivities: [
-      "Checking optical microscope & slides…",
-      "Running sample analyzer carefully…",
-      "Entering & verifying lab parameters…",
+      "Lab Muse using microscope & analyzer · Patient waiting…",
+      "Organizing sample tubes & typing calibrated results…",
     ],
     roleMessages: [
       "Let's keep the results organized!",
       "Another report ready for review!",
-      "Clean samples & calibrated ranges mean trustworthy science!",
-      "Double-checking every parameter before release!",
+      "Careful microscope checks ensure trustworthy results!",
     ],
   },
   pharmacy: {
-    title: "Pharmacist Muse",
-    roleTitle: "Dispensary Assistant",
+    title: "Pharmacist Muse & Patient",
+    roleTitle: "Pharmacy",
     idleActivities: [
-      "Searching organized medicine shelves…",
-      "Checking authorized prescription & batch…",
-      "Preparing sealed medicine packages…",
+      "Pharmacist Muse searching shelves · Patient waiting at counter…",
+      "Checking prescription & preparing medicine package…",
     ],
     roleMessages: [
       "Let's prepare the next order!",
       "Medicine dispensing completed!",
-      "Every pack verified against paid bills & expiry dates!",
-      "Organizing shelves & keeping essential stock ready!",
+      "Every pack checked neatly from the medicine shelves!",
     ],
   },
   billing: {
-    title: "Cashier Muse",
-    roleTitle: "Billing Counter Helper",
+    title: "Billing Muse & Patient",
+    roleTitle: "Billing Desk",
     idleActivities: [
-      "Verifying itemized receipt & QR code…",
-      "Reviewing welfare concessions carefully…",
+      "Reviewing clear QR receipt while patient waits calmly…",
     ],
     roleMessages: [
-      "Every receipt clear, transparent & verified!",
-      "Let's keep front-desk collections smooth!",
+      "Every receipt clear, fair & transparent!",
+      "Smooth collections keep the whole clinic flowing!",
     ],
   },
   reports: {
-    title: "Auditor Muse",
-    roleTitle: "Reports & Audit Helper",
+    title: "Auditor Muse & Patient",
+    roleTitle: "Reports & Audit",
     idleActivities: [
-      "Reviewing daily financial summary…",
-      "Verifying immutable clinic audit trails…",
+      "Reviewing daily financial records & audit logs…",
     ],
     roleMessages: [
-      "Daily ledgers organized & balanced!",
-      "Audit logs keep the clinic trustworthy & clear!",
+      "Books organized and clinic operations audited cleanly!",
     ],
   },
   admin: {
-    title: "Director Muse",
-    roleTitle: "System Operations Helper",
+    title: "Admin Muse & Patient",
+    roleTitle: "Administration",
     idleActivities: [
-      "Checking active staff roles & permissions…",
-      "Keeping clinic catalogues synced…",
+      "Coordinating every clinic department seamlessly…",
     ],
     roleMessages: [
-      "Every department connected smoothly!",
-      "Role-based access keeps every workflow safe!",
+      "Every role protected and synchronized!",
     ],
   },
   dashboard: {
-    title: "Clinic Muse AI",
-    roleTitle: "AMC Shift Companion",
+    title: "Clinic Muse & Patient",
+    roleTitle: "Dashboard",
     idleActivities: [
-      "Monitoring Today's Clinic State…",
-      "Cheering on every AMC department!",
+      "Staff Muse & waiting Patient ready for Today's Clinic State!",
     ],
     roleMessages: [
       "Hello! Ready to make someone's day?",
-      "One team across Reception, Doctor, Lab & Pharmacy!",
+      "Reception, Doctor, Lab & Pharmacy working as one team!",
     ],
   },
   welcome: {
-    title: "Welcome to AMC Staff Portal",
-    roleTitle: "Muse AI Assistant",
+    title: "AMC Staff & Patient 3D Companions",
+    roleTitle: "Staff Welcome",
     idleActivities: [
-      "Ready to greet the AMC team!",
-      "Standing by for your shift sign-in…",
+      "Click Staff Muse or the waiting Patient to interact!",
     ],
     roleMessages: [
-      "Hello! Ready to make someone's day?",
-      "Sign in safely to open your role-specific workspace!",
+      "Assalam-o-Alaikum! Sign in to open your department portal.",
+      "Tap Staff Muse or Patient anytime for cheerful 3D reactions!",
     ],
   },
 };
 
+// Note: NO minimized state — both 3D characters must always remain visible simultaneously.
 export interface MusePreferences {
   soundEnabled: boolean; // OFF by default
   animationsEnabled: boolean;
-  mode: "compact" | "expanded" | "minimized";
+  mode: "compact" | "expanded";
 }
 
 export const DEFAULT_MUSE_PREFS: MusePreferences = {
@@ -202,12 +216,12 @@ export const DEFAULT_MUSE_PREFS: MusePreferences = {
   mode: "compact",
 };
 
-export const MUSE_STORAGE_KEY = "amc-muse-prefs-v1";
+export const MUSE_STORAGE_KEY = "amc-muse-prefs-v2";
 
-/**
- * Plays a very soft, pleasant Web Audio chime only when staff explicitly enables sound.
- */
-export function playMuseChime(reaction: MuseReactionId, soundEnabled: boolean) {
+export function playMuseChime(
+  reaction: MuseReactionId | PatientReactionId,
+  soundEnabled: boolean
+) {
   if (!soundEnabled || typeof window === "undefined") return;
   try {
     const AudioCtx =
@@ -217,15 +231,12 @@ export function playMuseChime(reaction: MuseReactionId, soundEnabled: boolean) {
 
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
-
-    const notes: number[] =
+    const notes =
       reaction === "celebrate" || reaction === "happy-dance"
         ? [523.25, 659.25, 783.99, 1046.5]
-        : reaction === "sleepy"
-          ? [392.0, 329.63]
-          : reaction === "confused" || reaction === "thinking"
-            ? [440.0, 493.88]
-            : [587.33, 783.99];
+        : reaction === "look-up-wave" || reaction === "gentle-smile" || reaction === "shy-thanks"
+          ? [493.88, 659.25]
+          : [587.33, 783.99];
 
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
@@ -233,7 +244,7 @@ export function playMuseChime(reaction: MuseReactionId, soundEnabled: boolean) {
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, now + i * 0.085);
       gain.gain.setValueAtTime(0.001, now + i * 0.085);
-      gain.gain.exponentialRampToValueAtTime(0.045, now + i * 0.085 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.04, now + i * 0.085 + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.085 + 0.22);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -241,24 +252,19 @@ export function playMuseChime(reaction: MuseReactionId, soundEnabled: boolean) {
       osc.stop(now + i * 0.085 + 0.25);
     });
 
-    setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 900);
+    setTimeout(() => ctx.close().catch(() => {}), 900);
   } catch {
-    /* ignore audio context restrictions */
+    /* ignore audio errors */
   }
 }
 
 export interface WorkflowEventSignal {
   key: string;
   reaction: Exclude<MuseReactionId, "idle">;
+  patientReaction?: Exclude<PatientReactionId, "waiting">;
   message: string;
 }
 
-/**
- * Maps real application redirect params onto Muse's workflow-aware reactions.
- * Never fabricates events or reads patient clinical info.
- */
 export function detectWorkflowEventFromQuery(
   portal: MusePortal,
   params: URLSearchParams
@@ -268,13 +274,15 @@ export function detectWorkflowEventFromQuery(
       return {
         key: `rec-visit-${params.get("visitStarted")}`,
         reaction: "wave",
-        message: "Patient checked in and forwarded to the Doctor queue!",
+        patientReaction: "shy-thanks",
+        message: "Patient checked in and sent to the Doctor queue!",
       };
     }
     if (params.get("patient") && !params.get("duplicate")) {
       return {
         key: `rec-pat-${params.get("patient")}`,
         reaction: "celebrate",
+        patientReaction: "gentle-smile",
         message: "Another patient registered! Great work!",
       };
     }
@@ -282,7 +290,7 @@ export function detectWorkflowEventFromQuery(
       return {
         key: `rec-merge-${params.get("merged")}`,
         reaction: "thumbs-up",
-        message: "Duplicate records merged cleanly — zero lost visits!",
+        message: "Duplicate records merged safely!",
       };
     }
   }
@@ -292,21 +300,23 @@ export function detectWorkflowEventFromQuery(
       return {
         key: "doc-saved",
         reaction: "thumbs-up",
-        message: "Consultation & prescription saved cleanly!",
+        patientReaction: "shy-thanks",
+        message: "Consultation & prescription reviewed!",
       };
     }
     if (params.get("sentToBilling")) {
       return {
         key: "doc-billing",
         reaction: "encourage",
-        message: "Results reviewed & forwarded to Billing!",
+        patientReaction: "gentle-smile",
+        message: "Lab results reviewed & forwarded to Billing!",
       };
     }
     if (params.get("recallCreated")) {
       return {
         key: "doc-recall",
         reaction: "blink-smile",
-        message: "Follow-up recall sent to Reception!",
+        message: "Recall request sent to Reception!",
       };
     }
   }
@@ -316,6 +326,7 @@ export function detectWorkflowEventFromQuery(
       return {
         key: "lab-rel",
         reaction: "celebrate",
+        patientReaction: "gentle-smile",
         message: "Verified report released to the Doctor!",
       };
     }
@@ -323,7 +334,7 @@ export function detectWorkflowEventFromQuery(
       return {
         key: "lab-corr",
         reaction: "blink-smile",
-        message: "Audited correction recorded safely!",
+        message: "Audited lab correction saved cleanly!",
       };
     }
   }
@@ -333,6 +344,7 @@ export function detectWorkflowEventFromQuery(
       return {
         key: "pharm-disp",
         reaction: "thumbs-up",
+        patientReaction: "look-up-wave",
         message: "Medicine dispensing completed!",
       };
     }
@@ -347,7 +359,7 @@ export function detectWorkflowEventFromQuery(
       return {
         key: `pharm-med-${params.get("medSaved")}`,
         reaction: "encourage",
-        message: "Medicine catalogue updated!",
+        message: "Medicine inventory updated!",
       };
     }
   }
@@ -357,7 +369,8 @@ export function detectWorkflowEventFromQuery(
       return {
         key: `bill-paid-${params.get("directPaid") || "1"}`,
         reaction: "celebrate",
-        message: "Payment collected and receipt settled!",
+        patientReaction: "shy-thanks",
+        message: "Payment collected cleanly by Reception!",
       };
     }
   }
