@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { canAccessPortal, type PortalKey, type StaffAuthRecord } from "@/lib/rbac";
 import type { TickerTaskItem } from "@/lib/ticker";
-import RoleMuseMascot, { type MusePortal } from "@/components/RoleMuseMascot";
+import RoleMuseMascot from "@/components/RoleMuseMascot";
+import type { MusePortal } from "@/lib/muse-config";
 
 const PORTALS: { key: PortalKey; href: string; label: string }[] = [
   { key: "dashboard", href: "/dashboard", label: "Dashboard" },
@@ -210,8 +211,8 @@ export default function HmsNav({
         </div>
       </div>
 
-      {/* Role-Specific Animated Interactive Cartoon Mouse */}
-      <RoleMuseMascot portal={musePortal} />
+      {/* Role-Specific Animated Interactive Floating Muse AI */}
+      <RoleMuseMascot portal={musePortal} variant="floating" tasks={tasks} />
     </div>
   );
 }

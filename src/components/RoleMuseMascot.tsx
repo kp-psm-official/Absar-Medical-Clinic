@@ -1,420 +1,419 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import MuseCharacterSvg from "@/components/MuseCharacterSvg";
+import {
+  DEFAULT_MUSE_PREFS,
+  detectWorkflowEventFromQuery,
+  GENERAL_MUSE_MESSAGES,
+  MUSE_PORTAL_CONFIG,
+  MUSE_REACTIONS,
+  MUSE_STORAGE_KEY,
+  playMuseChime,
+  type MusePortal,
+  type MusePreferences,
+  type MuseReactionId,
+} from "@/lib/muse-config";
+import type { TickerTaskItem } from "@/lib/ticker";
 
-export type MusePortal =
-  | "reception"
-  | "doctor"
-  | "lab"
-  | "pharmacy"
-  | "billing"
-  | "reports"
-  | "admin"
-  | "dashboard";
-
-const ROLE_META: Record<
-  MusePortal,
-  {
-    title: string;
-    subtitle: string;
-    quips: string[];
-  }
-> = {
-  reception: {
-    title: "Muse Reception Desk",
-    subtitle: "Checking appointments, preventing duplicate files & welcoming patients on laptop!",
-    quips: [
-      "Squeak! Laptop warm, queue clean, zero duplicate patients!",
-      "Front desk smiles make patients feel healed halfway already!",
-      "Click-clack! Checking follow-ups & doctor schedules super fast!",
-      "Chai break approved after this check-in wave — squeak!",
-    ],
-  },
-  doctor: {
-    title: "Dr. Muse On Duty",
-    subtitle: "White coat, stethoscope ready — listening to heartbeats & writing accurate Rx!",
-    quips: [
-      "Lub-dub, lub-dub! Heartbeat sounds strong & steady today!",
-      "Writing clear dosages for Pharmacy — patient safety first, squeak!",
-      "Remember to check allergies before finalizing prescriptions!",
-      "Squeak! You're doing amazing saving lives in Rustam today!",
-    ],
-  },
-  lab: {
-    title: "Scientist Muse Lab",
-    subtitle: "Collecting blood samples, spinning lab analyzers & inspecting slides on microscope!",
-    quips: [
-      "Pipette steady! Checking WBCs under the lens — crystal clear!",
-      "Sample labeled, centrifuge spinning, normal ranges calibrated!",
-      "Bold flags catch every out-of-range test automatically — squeak!",
-      "100% precision mode! Ready for supervisor verification!",
-    ],
-  },
-  pharmacy: {
-    title: "Pharmacist Muse Dispensary",
-    subtitle: "Searching medicine almera shelves & dispensing exact tablets & syrups safely!",
-    quips: [
-      "Checking the almera shelf — batch & expiry triple verified!",
-      "One strip of tablets & one cough syrup, packed with care!",
-      "Squeak! Remember: paid bill at Reception first, then dispense!",
-      "Low-stock radar on! Zero expired medicines pass this counter!",
-    ],
-  },
-  billing: {
-    title: "Cashier Muse Counter",
-    subtitle: "Verifying consolidated bills, welfare discounts & transparent receipts!",
-    quips: [
-      "Every rupee tallied & QR receipt crystal clear — squeak!",
-      "Checking doctor concession notes for deserving patients!",
-      "Partial, full, or direct receipt — Reception keeps books spotless!",
-    ],
-  },
-  reports: {
-    title: "Auditor Muse Ledger",
-    subtitle: "Reviewing daily collections, audit trails & security logs!",
-    quips: [
-      "Numbers balanced down to the last rupee — squeak!",
-      "Every sensitive edit leaves a clean timestamped audit trail!",
-    ],
-  },
-  admin: {
-    title: "Director Muse HQ",
-    subtitle: "Managing staff accounts, roles, clinic fees & system integrity!",
-    quips: [
-      "Every role locked tight, every department synced — squeak!",
-      "AMC running like Swiss clockwork today!",
-    ],
-  },
-  dashboard: {
-    title: "Clinic Mascot Muse",
-    subtitle: "Watching over Today's Clinic State across every AMC department!",
-    quips: [
-      "Squeak! Welcome to Absar Medical Clinic — tap me anytime for luck!",
-      "Reception, Doctor, Lab, Pharmacy — one seamless team today!",
-      "Tap-tap! Sending good energy to every patient & staff member!",
-    ],
-  },
-};
-
-function MouseCharacter({
+function WorkflowParamObserver({
   portal,
-  happy,
+  onEvent,
 }: {
   portal: MusePortal;
-  happy: boolean;
+  onEvent: (sig: { key: string; reaction: Exclude<MuseReactionId, "idle">; message: string }) => void;
 }) {
-  return (
-    <svg
-      viewBox="0 0 220 118"
-      className={`w-48 sm:w-56 h-24 sm:h-28 shrink-0 select-none ${happy ? "amc-muse-hop" : ""}`}
-      aria-label={`Animated cartoon mouse for ${portal}`}
-    >
-      <defs>
-        <linearGradient id="museFur" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#e2e8f0" />
-          <stop offset="100%" stopColor="#cbd5e1" />
-        </linearGradient>
-        <linearGradient id="museCoat" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="100%" stopColor="#f1f5f9" />
-        </linearGradient>
-      </defs>
+  const searchParams = useSearchParams();
+  const lastKeyRef = useRef<string>("");
 
-      {/* Background Role Prop Scenery */}
-      {portal === "reception" && (
-        <g>
-          {/* Desk + glowing AMC Laptop */}
-          <rect x="12" y="84" width="196" height="24" rx="5" fill="#15324b" />
-          <rect x="18" y="88" width="184" height="5" rx="2" fill="#087f5b" opacity="0.7" />
-          {/* Laptop */}
-          <polygon points="118,52 178,46 184,80 122,84" fill="#334155" stroke="#0f172a" strokeWidth="2" />
-          <polygon points="122,55 174,50 179,76 125,79" fill="#d1fae5" />
-          <rect x="128" y="59" width="28" height="3" rx="1.5" fill="#087f5b" />
-          <rect x="128" y="65" width="38" height="3" rx="1.5" fill="#15324b" opacity="0.6" />
-          <rect x="115" y="82" width="76" height="5" rx="2" fill="#64748b" />
-        </g>
-      )}
+  useEffect(() => {
+    const ev = detectWorkflowEventFromQuery(portal, searchParams);
+    if (ev && ev.key !== lastKeyRef.current) {
+      lastKeyRef.current = ev.key;
+      onEvent(ev);
+    }
+  }, [portal, searchParams, onEvent]);
 
-      {portal === "doctor" && (
-        <g>
-          {/* Heartbeat ECG Monitor + Rx Pad */}
-          <rect x="132" y="20" width="74" height="44" rx="6" fill="#0f172a" stroke="#087f5b" strokeWidth="2" />
-          <path
-            d="M138 42 L150 42 L155 29 L161 53 L167 36 L172 42 L198 42"
-            fill="none"
-            stroke="#34d399"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="amc-muse-ecg"
-          />
-          <text x="140" y="30" fontSize="8" fill="#6ee7b7" fontWeight="bold">HR 72</text>
-          {/* Rx Notepad */}
-          <rect x="124" y="70" width="44" height="36" rx="4" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.5" />
-          <text x="130" y="82" fontSize="9" fill="#087f5b" fontWeight="bold">Rx</text>
-          <line x1="130" y1="89" x2="160" y2="89" stroke="#cbd5e1" strokeWidth="2" />
-          <line x1="130" y1="95" x2="154" y2="95" stroke="#cbd5e1" strokeWidth="2" />
-          <line x1="130" y1="101" x2="158" y2="101" stroke="#cbd5e1" strokeWidth="2" />
-        </g>
-      )}
-
-      {portal === "lab" && (
-        <g>
-          {/* Lab Bench, Blood Vial Rack, Lab Analyzer & Microscope */}
-          <rect x="10" y="96" width="200" height="12" rx="3" fill="#334155" />
-          {/* Blood Sample Tubes */}
-          <rect x="18" y="64" width="28" height="32" rx="3" fill="#e2e8f0" stroke="#64748b" strokeWidth="1.5" />
-          <rect x="23" y="54" width="6" height="34" rx="3" fill="#ffffff" stroke="#475569" strokeWidth="1" />
-          <rect x="23" y="68" width="6" height="19" rx="2" fill="#dc2626" />
-          <rect x="22" y="52" width="8" height="4" rx="1" fill="#ef4444" />
-          <rect x="34" y="56" width="6" height="32" rx="3" fill="#ffffff" stroke="#475569" strokeWidth="1" />
-          <rect x="34" y="70" width="6" height="17" rx="2" fill="#b91c1c" />
-          <rect x="33" y="54" width="8" height="4" rx="1" fill="#7c3aed" />
-          {/* Lab Analyzer Machine */}
-          <rect x="122" y="48" width="44" height="48" rx="5" fill="#f8fafc" stroke="#15324b" strokeWidth="2" />
-          <rect x="128" y="54" width="32" height="14" rx="2" fill="#0ea5e9" opacity="0.25" />
-          <circle cx="136" cy="78" r="3" fill="#10b981" />
-          <circle cx="146" cy="78" r="3" fill="#f59e0b" />
-          {/* Microscope */}
-          <rect x="174" y="88" width="30" height="8" rx="2" fill="#15324b" />
-          <path d="M196 88 C202 72 198 52 184 44" fill="none" stroke="#15324b" strokeWidth="5" strokeLinecap="round" />
-          <line x1="184" y1="36" x2="178" y2="62" stroke="#087f5b" strokeWidth="5" strokeLinecap="round" />
-          <rect x="171" y="70" width="18" height="3" rx="1" fill="#475569" />
-        </g>
-      )}
-
-      {portal === "pharmacy" && (
-        <g>
-          {/* Medicine Almera / Cabinet with bottles and boxes */}
-          <rect x="120" y="14" width="86" height="92" rx="5" fill="#f8fafc" stroke="#15324b" strokeWidth="2" />
-          <line x1="120" y1="45" x2="206" y2="45" stroke="#15324b" strokeWidth="2" />
-          <line x1="120" y1="75" x2="206" y2="75" stroke="#15324b" strokeWidth="2" />
-          {/* Shelf 1 Boxes */}
-          <rect x="128" y="25" width="18" height="18" rx="2" fill="#087f5b" />
-          <rect x="150" y="28" width="22" height="15" rx="2" fill="#0284c7" />
-          <rect x="176" y="23" width="22" height="20" rx="2" fill="#f59e0b" />
-          {/* Shelf 2 Syrup Bottles */}
-          <rect x="130" y="53" width="12" height="20" rx="3" fill="#e11d48" />
-          <rect x="132" y="48" width="8" height="5" fill="#334155" />
-          <rect x="148" y="55" width="12" height="18" rx="3" fill="#087f5b" />
-          <rect x="150" y="50" width="8" height="5" fill="#334155" />
-          <rect x="166" y="52" width="16" height="21" rx="3" fill="#6366f1" />
-          <rect x="186" y="58" width="14" height="15" rx="2" fill="#10b981" />
-          {/* Shelf 3 Pill Strip */}
-          <rect x="130" y="82" width="30" height="16" rx="3" fill="#e2e8f0" stroke="#64748b" />
-          <circle cx="137" cy="87" r="2.5" fill="#087f5b" />
-          <circle cx="145" cy="87" r="2.5" fill="#087f5b" />
-          <circle cx="153" cy="87" r="2.5" fill="#087f5b" />
-          <circle cx="137" cy="93" r="2.5" fill="#087f5b" />
-          <circle cx="145" cy="93" r="2.5" fill="#087f5b" />
-          <circle cx="153" cy="93" r="2.5" fill="#087f5b" />
-        </g>
-      )}
-
-      {(portal === "billing" || portal === "reports" || portal === "admin" || portal === "dashboard") && (
-        <g>
-          {/* Clinic Receipt / Clipboard + Medical Cross Card */}
-          <rect x="132" y="24" width="64" height="76" rx="6" fill="#ffffff" stroke="#15324b" strokeWidth="2" />
-          <rect x="150" y="18" width="28" height="10" rx="3" fill="#087f5b" />
-          <line x1="142" y1="42" x2="186" y2="42" stroke="#087f5b" strokeWidth="3" strokeLinecap="round" />
-          <line x1="142" y1="54" x2="180" y2="54" stroke="#cbd5e1" strokeWidth="3" strokeLinecap="round" />
-          <line x1="142" y1="66" x2="174" y2="66" stroke="#cbd5e1" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="176" cy="84" r="10" fill="#10b981" opacity="0.2" />
-          <path d="M171 84 L175 88 L182 80" fill="none" stroke="#087f5b" strokeWidth="2.5" strokeLinecap="round" />
-        </g>
-      )}
-
-      {/* Animated Mouse Tail */}
-      <path
-        d="M52 86 C26 94 20 68 32 58"
-        fill="none"
-        stroke="#f472b6"
-        strokeWidth="4"
-        strokeLinecap="round"
-        className="amc-muse-tail"
-      />
-
-      {/* Mouse Character */}
-      <g className="amc-muse-body">
-        {/* Ears */}
-        <circle cx="56" cy="30" r="16" fill="url(#museFur)" stroke="#94a3b8" strokeWidth="1.5" />
-        <circle cx="56" cy="30" r="9.5" fill="#fbcfe8" />
-        <circle cx="96" cy="30" r="16" fill="url(#museFur)" stroke="#94a3b8" strokeWidth="1.5" />
-        <circle cx="96" cy="30" r="9.5" fill="#fbcfe8" />
-
-        {/* Body + White Medical Coat/Coverall for Doctor/Lab/Pharmacy */}
-        <ellipse cx="76" cy="76" rx="26" ry="24" fill={portal === "reception" || portal === "billing" ? "#087f5b" : "url(#museCoat)"} stroke="#94a3b8" strokeWidth="1.5" />
-        {(portal === "doctor" || portal === "lab" || portal === "pharmacy") && (
-          <path d="M76 54 L76 99" stroke="#cbd5e1" strokeWidth="1.5" />
-        )}
-
-        {/* Doctor Stethoscope */}
-        {portal === "doctor" && (
-          <g>
-            <path d="M62 56 C62 74 90 74 90 56" fill="none" stroke="#15324b" strokeWidth="2.5" strokeLinecap="round" />
-            <circle cx="76" cy="74" r="4" fill="#087f5b" stroke="#ffffff" strokeWidth="1" />
-          </g>
-        )}
-
-        {/* Reception Headset */}
-        {portal === "reception" && (
-          <g>
-            <path d="M52 44 C52 24 100 24 100 44" fill="none" stroke="#15324b" strokeWidth="2.5" />
-            <rect x="48" y="40" width="6" height="10" rx="2" fill="#087f5b" />
-            <line x1="51" y1="48" x2="66" y2="54" stroke="#15324b" strokeWidth="1.8" />
-          </g>
-        )}
-
-        {/* Mouse Head */}
-        <ellipse cx="76" cy="44" rx="23" ry="19" fill="url(#museFur)" stroke="#94a3b8" strokeWidth="1.5" />
-
-        {/* Lab Safety Goggles */}
-        {portal === "lab" && (
-          <g>
-            <rect x="57" y="34" width="16" height="11" rx="4" fill="#e0f2fe" fillOpacity="0.65" stroke="#0284c7" strokeWidth="1.8" />
-            <rect x="79" y="34" width="16" height="11" rx="4" fill="#e0f2fe" fillOpacity="0.65" stroke="#0284c7" strokeWidth="1.8" />
-            <line x1="73" y1="39" x2="79" y2="39" stroke="#0284c7" strokeWidth="2" />
-          </g>
-        )}
-
-        {/* Eyes */}
-        {happy ? (
-          <>
-            <path d="M62 41 Q67 36 72 41" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M81 41 Q86 36 91 41" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" />
-          </>
-        ) : (
-          <>
-            <circle cx="67" cy="40" r="3.4" fill="#0f172a" className="amc-muse-eye" />
-            <circle cx="86" cy="40" r="3.4" fill="#0f172a" className="amc-muse-eye" />
-            <circle cx="68.2" cy="38.8" r="1.1" fill="#ffffff" />
-            <circle cx="87.2" cy="38.8" r="1.1" fill="#ffffff" />
-          </>
-        )}
-
-        {/* Rosy Cheeks, Nose & Whiskers */}
-        <circle cx="59" cy="46" r="3.5" fill="#f9a8d4" opacity="0.65" />
-        <circle cx="94" cy="46" r="3.5" fill="#f9a8d4" opacity="0.65" />
-        <ellipse cx="76.5" cy="48" rx="4.2" ry="3.1" fill="#ec4899" />
-        <path d="M72 52 Q76.5 56 81 52" fill="none" stroke="#334155" strokeWidth="1.6" strokeLinecap="round" />
-        <line x1="48" y1="44" x2="62" y2="47" stroke="#64748b" strokeWidth="1.2" />
-        <line x1="48" y1="50" x2="62" y2="50" stroke="#64748b" strokeWidth="1.2" />
-        <line x1="104" y1="44" x2="91" y2="47" stroke="#64748b" strokeWidth="1.2" />
-        <line x1="104" y1="50" x2="91" y2="50" stroke="#64748b" strokeWidth="1.2" />
-
-        {/* Animated Working Arm & Held Tool */}
-        <g className="amc-muse-arm">
-          <ellipse cx="102" cy="70" rx="10" ry="6" fill="url(#museFur)" stroke="#94a3b8" strokeWidth="1.2" />
-          {portal === "lab" && (
-            <>
-              <rect x="108" y="50" width="5" height="22" rx="2.5" fill="#ffffff" stroke="#475569" strokeWidth="1" />
-              <rect x="108" y="60" width="5" height="11" rx="2" fill="#dc2626" />
-            </>
-          )}
-          {portal === "pharmacy" && (
-            <>
-              <rect x="108" y="54" width="10" height="16" rx="2" fill="#e11d48" />
-              <rect x="110" y="50" width="6" height="4" fill="#15324b" />
-            </>
-          )}
-          {portal === "doctor" && (
-            <line x1="106" y1="68" x2="122" y2="76" stroke="#087f5b" strokeWidth="3" strokeLinecap="round" />
-          )}
-        </g>
-
-        {/* Paws */}
-        <ellipse cx="64" cy="98" rx="8" ry="4.5" fill="#fbcfe8" stroke="#94a3b8" strokeWidth="1" />
-        <ellipse cx="88" cy="98" rx="8" ry="4.5" fill="#fbcfe8" stroke="#94a3b8" strokeWidth="1" />
-      </g>
-
-      {/* Cute Click Sparkles & Hearts */}
-      {happy && (
-        <g className="amc-muse-spark" fontSize="14" fontWeight="bold">
-          <text x="16" y="28" fill="#ec4899">♥</text>
-          <text x="108" y="18" fill="#f59e0b">★</text>
-          <text x="36" y="18" fill="#10b981">♪</text>
-          <text x="122" y="34" fill="#ec4899">♥</text>
-        </g>
-      )}
-    </svg>
-  );
+  return null;
 }
 
 export default function RoleMuseMascot({
   portal,
+  variant = "floating",
+  tasks = null,
 }: {
   portal: MusePortal;
+  variant?: "floating" | "welcome";
+  tasks?: TickerTaskItem[] | null;
 }) {
-  const [clicks, setClicks] = useState(0);
-  const [happy, setHappy] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [prefs, setPrefs] = useState<MusePreferences>(DEFAULT_MUSE_PREFS);
+  const [osReducedMotion, setOsReducedMotion] = useState(false);
+  const [reaction, setReaction] = useState<MuseReactionId>("idle");
+  const [message, setMessage] = useState<string>("");
+  const [idleIndex, setIdleIndex] = useState(0);
+  const [cheers, setCheers] = useState(0);
+  const [bubbleVisible, setBubbleVisible] = useState(false);
 
-  const meta = ROLE_META[portal] || ROLE_META.dashboard;
-  const quip = clicks === 0 ? meta.subtitle : meta.quips[(clicks - 1) % meta.quips.length];
+  const reactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevCountsRef = useRef<Record<string, number>>({});
 
-  function onPet() {
-    setClicks((c) => c + 1);
-    setHappy(false);
-    setTimeout(() => setHappy(true), 10);
-    setTimeout(() => setHappy(false), 950);
+  const config = MUSE_PORTAL_CONFIG[portal] || MUSE_PORTAL_CONFIG.dashboard;
+  const animationsOn = prefs.animationsEnabled && !osReducedMotion;
+
+  // Load persisted staff preferences & OS reduced-motion preference safely
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setOsReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setOsReducedMotion(e.matches);
+    mq.addEventListener?.("change", onChange);
+
+    try {
+      const raw = window.localStorage.getItem(MUSE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<MusePreferences>;
+        setPrefs({
+          soundEnabled: Boolean(parsed.soundEnabled), // remains false unless explicitly saved true
+          animationsEnabled: parsed.animationsEnabled !== undefined ? Boolean(parsed.animationsEnabled) : true,
+          mode:
+            parsed.mode === "expanded" || parsed.mode === "minimized" || parsed.mode === "compact"
+              ? parsed.mode
+              : "compact",
+        });
+      }
+    } catch {
+      /* ignore localStorage issues */
+    }
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
+
+  function updatePrefs(patch: Partial<MusePreferences>) {
+    setPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(MUSE_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
   }
 
-  if (collapsed) {
+  // Gentle idle activity cycling when animated
+  useEffect(() => {
+    if (!animationsOn) return;
+    const id = setInterval(() => {
+      setIdleIndex((i) => i + 1);
+    }, 6000);
+    return () => clearInterval(id);
+  }, [animationsOn]);
+
+  function triggerReaction(
+    nextReaction: Exclude<MuseReactionId, "idle">,
+    customMessage?: string,
+    playSound = true
+  ) {
+    if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
+    setReaction(nextReaction);
+    setBubbleVisible(true);
+    setCheers((c) => c + 1);
+
+    if (customMessage) {
+      setMessage(customMessage);
+    } else {
+      const pool = [...config.roleMessages, ...GENERAL_MUSE_MESSAGES];
+      const idx = Math.floor(Math.random() * pool.length);
+      setMessage(pool[idx] || config.roleMessages[0]);
+    }
+
+    if (playSound) playMuseChime(nextReaction, prefs.soundEnabled);
+
+    reactionTimerRef.current = setTimeout(() => {
+      setReaction("idle");
+    }, 2200);
+  }
+
+  function triggerRandomReaction() {
+    const pick = MUSE_REACTIONS[Math.floor(Math.random() * MUSE_REACTIONS.length)];
+    triggerReaction(pick.id);
+  }
+
+  // Live queue-aware subtle reactions triggered by real ticker task transitions
+  useEffect(() => {
+    if (!tasks) return;
+    const nextMap: Record<string, number> = {};
+    for (const t of tasks) nextMap[t.id] = t.count;
+    const prev = prevCountsRef.current;
+    const hasPrev = Object.keys(prev).length > 0;
+
+    if (hasPrev) {
+      if (portal === "lab" && (nextMap["lab-proc"] || 0) > (prev["lab-proc"] || 0)) {
+        triggerReaction("surprised", "New laboratory test order received!", false);
+      } else if (portal === "doctor" && (nextMap["doc-rev"] || 0) > (prev["doc-rev"] || 0)) {
+        triggerReaction("thinking", "Laboratory results received for doctor review!", false);
+      } else if (portal === "pharmacy" && (nextMap["pharm-q"] || 0) > (prev["pharm-q"] || 0)) {
+        triggerReaction("happy-dance", "Paid prescription ready at Dispensary!", false);
+      }
+    }
+    prevCountsRef.current = nextMap;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasks, portal]);
+
+  const activeCaption = useMemo(() => {
+    if (message && bubbleVisible) return message;
+    return config.idleActivities[idleIndex % config.idleActivities.length];
+  }, [message, bubbleVisible, config.idleActivities, idleIndex]);
+
+  // ---------- LARGER WELCOME SHOWCASE (Staff Login Screen) ----------
+  if (variant === "welcome") {
     return (
-      <div className="flex justify-end no-print mb-2">
+      <div className="bg-gradient-to-br from-amc-light via-white to-emerald-50 border border-emerald-200 rounded-2xl p-6 shadow-sm flex flex-col items-center text-center space-y-4">
+        <div className="space-y-1">
+          <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amc-green/15 text-amc-green">
+            AMC Clinical AI Companion
+          </span>
+          <h2 className="font-display text-xl font-bold text-amc-navy">Meet Muse</h2>
+          <p className="text-xs text-slate-600 max-w-xs">
+            Your friendly clinic assistant across Reception, Doctor, Laboratory, and Pharmacy portals.
+          </p>
+        </div>
+
         <button
           type="button"
-          onClick={() => setCollapsed(false)}
-          className="text-xs font-bold text-amc-navy bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full hover:bg-emerald-100 transition"
+          onClick={triggerRandomReaction}
+          title="Click Muse for a friendly greeting!"
+          className="w-60 sm:w-64 rounded-2xl bg-white/80 border border-emerald-100 p-2 shadow-sm hover:shadow-md transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-amc-green"
         >
-          Show {meta.title} Companion
+          <MuseCharacterSvg
+            portal="welcome"
+            reaction={reaction}
+            animated={animationsOn}
+            className="w-full h-auto"
+          />
         </button>
+
+        <div className="w-full max-w-xs bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium text-amc-navy shadow-sm">
+          {activeCaption}
+        </div>
+
+        <div className="flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={triggerRandomReaction}
+            className="bg-amc-navy text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-amc-dark transition"
+          >
+            Tap Muse to Wave!
+          </button>
+          <button
+            type="button"
+            onClick={() => updatePrefs({ animationsEnabled: !prefs.animationsEnabled })}
+            className="border border-slate-300 bg-white text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-50"
+          >
+            Motion: {prefs.animationsEnabled ? "On" : "Off"}
+          </button>
+          <button
+            type="button"
+            onClick={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
+            className="border border-slate-300 bg-white text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-50"
+          >
+            Sound: {prefs.soundEnabled ? "On" : "Muted"}
+          </button>
+        </div>
       </div>
     );
   }
 
+  // ---------- FLOATING BOTTOM-RIGHT MASCOT DOCK (All Staff Portals) ----------
   return (
-    <div className="no-print bg-gradient-to-r from-emerald-50/80 via-white to-sky-50/80 border border-emerald-200/80 rounded-xl px-3 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 shadow-sm mb-4">
-      <div className="flex items-center gap-3 min-w-0">
-        <button
-          type="button"
-          onClick={onPet}
-          title="Click Muse for a fun reaction!"
-          className="cursor-pointer rounded-xl hover:bg-white/70 p-1 transition focus:outline-none focus:ring-2 focus:ring-amc-green"
-        >
-          <MouseCharacter portal={portal} happy={happy} />
-        </button>
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-extrabold text-sm text-amc-navy">{meta.title}</span>
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amc-green/15 text-amc-green">
-              Tap Muse to interact!
-            </span>
-            {clicks > 0 && (
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-700">
-                Cheers &times;{clicks}
-              </span>
-            )}
-          </div>
-          <div
-            className={`text-xs sm:text-sm rounded-lg px-2.5 py-1.5 border transition ${
-              happy
-                ? "bg-amber-50 border-amber-300 text-amber-950 font-semibold"
-                : "bg-white border-slate-200 text-slate-700"
-            }`}
-          >
-            {quip}
-          </div>
-        </div>
-      </div>
+    <>
+      <Suspense fallback={null}>
+        <WorkflowParamObserver
+          portal={portal}
+          onEvent={(sig) => triggerReaction(sig.reaction, sig.message, true)}
+        />
+      </Suspense>
 
-      <button
-        type="button"
-        onClick={() => setCollapsed(true)}
-        className="text-[11px] font-semibold text-slate-500 hover:text-amc-navy self-start shrink-0 px-2 py-1"
-      >
-        Hide
-      </button>
-    </div>
+      <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-40 no-print max-w-[92vw]">
+        {prefs.mode === "minimized" ? (
+          <button
+            type="button"
+            onClick={() => updatePrefs({ mode: "compact" })}
+            title="Restore Muse AI companion"
+            className="flex items-center gap-2 bg-amc-navy text-white pl-2.5 pr-3.5 py-2 rounded-full shadow-lg border border-emerald-400/40 hover:bg-amc-dark transition text-xs font-bold"
+          >
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+            <span>Muse AI</span>
+            <span className="text-[10px] text-emerald-200">({config.roleTitle.split(" ")[0]})</span>
+          </button>
+        ) : prefs.mode === "expanded" ? (
+          <div className="w-[300px] sm:w-[340px] bg-white border border-emerald-200 rounded-2xl shadow-2xl overflow-hidden transition-all">
+            {/* Header */}
+            <div className="bg-amc-navy text-white px-3.5 py-2 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold truncate">{config.title}</div>
+                <div className="text-[10px] text-emerald-200 truncate">{config.roleTitle}</div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => updatePrefs({ mode: "compact" })}
+                  className="text-[10px] font-bold bg-white/10 hover:bg-white/20 px-2 py-1 rounded"
+                >
+                  Compact
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updatePrefs({ mode: "minimized" })}
+                  className="text-[10px] font-bold bg-white/10 hover:bg-white/20 px-2 py-1 rounded"
+                >
+                  Minimize
+                </button>
+              </div>
+            </div>
+
+            {/* Interactive Muse Stage */}
+            <div className="p-3 bg-gradient-to-b from-amc-light/60 to-white space-y-2.5">
+              <button
+                type="button"
+                onClick={triggerRandomReaction}
+                className="w-full rounded-xl bg-white border border-emerald-100 p-1.5 hover:shadow transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-amc-green"
+                title="Tap Muse for a random reaction!"
+              >
+                <MuseCharacterSvg
+                  portal={portal}
+                  reaction={reaction}
+                  animated={animationsOn}
+                  className="w-52 h-auto mx-auto"
+                />
+              </button>
+
+              <div className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-amc-navy font-medium flex items-center justify-between gap-2">
+                <span>{activeCaption}</span>
+                {cheers > 0 && (
+                  <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                    &times;{cheers}
+                  </span>
+                )}
+              </div>
+
+              {/* Quick Controls Row */}
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <button
+                  type="button"
+                  onClick={triggerRandomReaction}
+                  className="bg-amc-green text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-amc-dark transition"
+                >
+                  Random Reaction
+                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${
+                      prefs.soundEnabled
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                        : "bg-slate-50 border-slate-200 text-slate-600"
+                    }`}
+                  >
+                    {prefs.soundEnabled ? "Sound On" : "Muted"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updatePrefs({ animationsEnabled: !prefs.animationsEnabled })}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${
+                      animationsOn
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                        : "bg-slate-50 border-slate-200 text-slate-600"
+                    }`}
+                  >
+                    {animationsOn ? "Motion On" : "Motion Off"}
+                  </button>
+                </div>
+              </div>
+
+              {/* 12 Interactive Expressions Grid */}
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Muse Reactions (Tap Any)
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  {MUSE_REACTIONS.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => triggerReaction(r.id)}
+                      className={`text-[11px] px-1.5 py-1 rounded-md border text-left truncate transition ${
+                        reaction === r.id
+                          ? "bg-amc-navy text-white border-amc-navy font-bold"
+                          : "bg-white hover:bg-amc-light border-slate-200 text-slate-700"
+                      }`}
+                    >
+                      <span className="mr-1">{r.badge}</span>
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* COMPACT FLOATING MODE */
+          <div className="flex flex-col items-end gap-1.5">
+            {bubbleVisible && (
+              <div className="max-w-[235px] bg-white border border-emerald-200 shadow-lg rounded-xl px-3 py-1.5 text-xs font-semibold text-amc-navy flex items-start gap-2">
+                <span className="flex-1">{activeCaption}</span>
+                <button
+                  type="button"
+                  onClick={() => setBubbleVisible(false)}
+                  className="text-slate-400 hover:text-slate-600 text-xs font-bold"
+                  aria-label="Close Muse message"
+                >
+                  &times;
+                </button>
+              </div>
+            )}
+
+            <div className="bg-white/95 backdrop-blur border border-emerald-200 rounded-2xl shadow-lg p-1.5 w-[205px] sm:w-[225px]">
+              <div className="flex items-center justify-between px-1.5 pb-1">
+                <span className="text-[10px] font-extrabold text-amc-navy truncate">{config.title}</span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => updatePrefs({ mode: "expanded" })}
+                    className="text-[10px] font-bold text-amc-green hover:underline"
+                  >
+                    Panel
+                  </button>
+                  <span className="text-slate-300">|</span>
+                  <button
+                    type="button"
+                    onClick={() => updatePrefs({ mode: "minimized" })}
+                    className="text-[10px] font-bold text-slate-500 hover:text-amc-navy"
+                    title="Minimize Muse"
+                  >
+                    &mdash;
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={triggerRandomReaction}
+                title="Tap Muse to interact!"
+                className="w-full rounded-xl bg-amc-light/40 hover:bg-amc-light/70 transition p-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amc-green"
+              >
+                <MuseCharacterSvg
+                  portal={portal}
+                  reaction={reaction}
+                  animated={animationsOn}
+                  className="w-full h-auto"
+                />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
