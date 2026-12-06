@@ -13,6 +13,12 @@ import { isVisitClosed } from "./workflow";
 import { writeAuditLog } from "./audit";
 import { notifyDepartment } from "./notifications";
 import { todayStr } from "./utils";
+import {
+  autoMergeExactDuplicates,
+  findMatchingPatient,
+  mergePatientsTransactional,
+  normalizePhone,
+} from "./patient-dedup";
 import { paramsForTest } from "../../prisma/labPanels";
 import { deleteFromB2, isB2Configured, uploadToB2 } from "./b2";
 
@@ -70,18 +76,53 @@ async function recalcBill(visitId: number) {
 
 // ---------- Reception ----------
 export async function registerPatient(formData: FormData, staff?: StaffAuthRecord | null) {
+  const name = str(formData.get("name"));
+  const fatherName = str(formData.get("fatherName"));
   const cnic = str(formData.get("cnic"));
-  const phone = str(formData.get("phone"));
-  if (cnic || phone) {
-    const dup = await prisma.patient.findFirst({
-      where: { OR: [...(cnic ? [{ cnic }] : []), ...(phone ? [{ phone }] : [])] },
+  const rawPhone = str(formData.get("phone"));
+  const phone = normalizePhone(rawPhone) || rawPhone;
+
+  const existing = await findMatchingPatient(prisma, { name, fatherName, cnic, phone });
+  if (existing) {
+    // Enrich only missing fields on the existing patient instead of creating a duplicate
+    const address = str(formData.get("address"));
+    const age = num(formData.get("age"));
+    const dob = str(formData.get("dob"));
+    const emergencyContact = str(formData.get("emergencyContact"));
+    const allergies = str(formData.get("allergies"));
+    const medicalHistory = str(formData.get("medicalHistory"));
+
+    await prisma.patient.update({
+      where: { id: existing.id },
+      data: {
+        ...(!existing.fatherName && fatherName ? { fatherName } : {}),
+        ...(!existing.cnic && cnic ? { cnic } : {}),
+        ...(!existing.address && address ? { address } : {}),
+        ...((!existing.age || existing.age <= 0) && age > 0 ? { age } : {}),
+        ...(!existing.dob && dob ? { dob } : {}),
+        ...(!existing.emergencyContact && emergencyContact ? { emergencyContact } : {}),
+        ...(!existing.allergies && allergies ? { allergies } : {}),
+        ...(!existing.medicalHistory && medicalHistory ? { medicalHistory } : {}),
+      },
     });
-    if (dup) return { redirect: `/reception?duplicate=1&patient=${dup.id}` };
+
+    await writeAuditLog({
+      user: staff,
+      action: "PATIENT_DUPLICATE_PREVENTED",
+      entityType: "Patient",
+      entityId: existing.id,
+      patientId: existing.id,
+      newValue: { attemptedName: name, phone, cnic },
+    });
+
+    revalidatePath("/reception");
+    return { redirect: `/reception?duplicate=1&patient=${existing.id}` };
   }
+
   const patient = await prisma.patient.create({
     data: {
-      name: str(formData.get("name")),
-      fatherName: str(formData.get("fatherName")),
+      name,
+      fatherName,
       cnic,
       phone,
       address: str(formData.get("address")),
@@ -110,12 +151,26 @@ export async function updatePatientDemographics(formData: FormData, staff?: Staf
   const patientId = num(formData.get("patientId"));
   const old = await prisma.patient.findUnique({ where: { id: patientId } });
   if (!old) badRequest("Patient not found.");
+  const nextName = str(formData.get("name")) || old.name;
+  const nextFatherName = str(formData.get("fatherName"));
+  const rawPhone = str(formData.get("phone")) || old.phone;
+  const nextPhone = normalizePhone(rawPhone) || rawPhone;
+
+  const collision = await findMatchingPatient(
+    prisma,
+    { name: nextName, fatherName: nextFatherName, cnic: old.cnic, phone: nextPhone },
+    patientId
+  );
+  if (collision) {
+    return { redirect: `/reception?duplicate=1&patient=${collision.id}` };
+  }
+
   const updated = await prisma.patient.update({
     where: { id: patientId },
     data: {
-      name: str(formData.get("name")) || old.name,
-      fatherName: str(formData.get("fatherName")),
-      phone: str(formData.get("phone")) || old.phone,
+      name: nextName,
+      fatherName: nextFatherName,
+      phone: nextPhone,
       address: str(formData.get("address")),
       age: num(formData.get("age"), old.age),
       gender: str(formData.get("gender")) || old.gender,
@@ -134,6 +189,35 @@ export async function updatePatientDemographics(formData: FormData, staff?: Staf
   });
   revalidatePath("/reception");
   return { redirect: `/reception?patient=${patientId}` };
+}
+
+export async function mergePatientsHandler(formData: FormData, staff?: StaffAuthRecord | null): Promise<HandlerResult> {
+  const mode = str(formData.get("mode")) || "manual";
+  if (mode === "auto") {
+    const mergedCount = await autoMergeExactDuplicates(prisma, staff);
+    revalidatePath("/reception");
+    revalidatePath("/dashboard");
+    revalidatePath("/doctor");
+    revalidatePath("/billing");
+    return { redirect: `/reception?merged=${mergedCount}` };
+  }
+
+  const primaryId = num(formData.get("primaryId"));
+  const rawDupIds = formData
+    .getAll("duplicateId")
+    .map((v) => parseInt(String(v), 10))
+    .filter((id) => Number.isFinite(id) && id > 0 && id !== primaryId);
+
+  if (!primaryId || rawDupIds.length === 0) {
+    return { redirect: "/reception" };
+  }
+
+  const res = await mergePatientsTransactional(prisma, primaryId, rawDupIds, staff, "PATIENTS_MERGED");
+  revalidatePath("/reception");
+  revalidatePath("/dashboard");
+  revalidatePath("/doctor");
+  revalidatePath("/billing");
+  return { redirect: `/reception?merged=${res ? res.mergedIds.length : 0}&patient=${primaryId}` };
 }
 
 export async function startVisit(formData: FormData, staff?: StaffAuthRecord | null) {
@@ -1434,16 +1518,30 @@ export async function flagMedicineUnavailable(formData: FormData, staff?: StaffA
 }
 
 async function findOrCreatePatient(formData: FormData) {
-  const phone = str(formData.get("phone"));
+  const name = str(formData.get("name"));
+  const fatherName = str(formData.get("fatherName"));
   const cnic = str(formData.get("cnic"));
-  const existing = cnic
-    ? await prisma.patient.findFirst({ where: { cnic } })
-    : await prisma.patient.findFirst({ where: { name: str(formData.get("name")), phone } });
-  if (existing) return existing;
+  const rawPhone = str(formData.get("phone"));
+  const phone = normalizePhone(rawPhone) || rawPhone;
+
+  const existing = await findMatchingPatient(prisma, { name, fatherName, cnic, phone });
+  if (existing) {
+    if ((!existing.fatherName && fatherName) || (!existing.cnic && cnic)) {
+      return prisma.patient.update({
+        where: { id: existing.id },
+        data: {
+          ...(!existing.fatherName && fatherName ? { fatherName } : {}),
+          ...(!existing.cnic && cnic ? { cnic } : {}),
+        },
+      });
+    }
+    return existing;
+  }
+
   return prisma.patient.create({
     data: {
-      name: str(formData.get("name")),
-      fatherName: str(formData.get("fatherName")),
+      name,
+      fatherName,
       cnic,
       phone,
       address: str(formData.get("address")),

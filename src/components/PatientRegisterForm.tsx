@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isSameIdentityPatient, normalizePhone } from "@/lib/patient-normalize";
 
 type Patient = {
   id: number;
@@ -17,11 +18,10 @@ type Patient = {
   medicalHistory?: string;
 };
 
-// Register-new-patient form with live suggestions. Typing in ANY box
-// (name, father name, CNIC, phone or address) suggests matching previous
-// patients. Picking one fills the whole form. If a patient with the same
-// CNIC or phone already exists, a warning is shown so Reception does not
-// register the same patient twice.
+// Register-new-patient form with live normalized duplicate prevention.
+// Normalizes CNIC digits, +92/03 phone formatting, and case/space-insensitive names
+// so duplicate patients (e.g. "SYED ABDUR RAHMAN" vs "Syed Abdur Rahman") are caught
+// immediately before creation and routed to the existing patient record.
 export default function PatientRegisterForm({ action }: { action: string }) {
   const [fields, setFields] = useState({
     name: "",
@@ -38,47 +38,57 @@ export default function PatientRegisterForm({ action }: { action: string }) {
   });
   const [suggestions, setSuggestions] = useState<Patient[]>([]);
   const [activeField, setActiveField] = useState("");
-  const [warning, setWarning] = useState("");
+  const [exactMatch, setExactMatch] = useState<Patient | null>(null);
+  const [phoneMatches, setPhoneMatches] = useState<Patient[]>([]);
 
-  async function onType(field: string, value: string) {
+  async function checkMatches(next: typeof fields, changedField: string) {
+    const val = next[changedField as keyof typeof fields] || "";
+    const query = val.trim();
+    if (query.length < 2 && normalizePhone(next.phone).length < 7) {
+      setSuggestions([]);
+      setExactMatch(null);
+      setPhoneMatches([]);
+      return;
+    }
+
+    const searchQ = query.length >= 2 ? query : normalizePhone(next.phone);
+    try {
+      const res = await fetch(`/api/patients?q=${encodeURIComponent(searchQ)}`);
+      if (!res.ok) return;
+      const list: Patient[] = await res.json();
+      setSuggestions(query.length >= 2 ? list : []);
+
+      // Also check normalized phone / CNIC specifically when phone or name changed
+      let pool = list;
+      const normPhone = normalizePhone(next.phone);
+      if (normPhone.length >= 7 && changedField !== "phone") {
+        const resPhone = await fetch(`/api/patients?q=${encodeURIComponent(normPhone)}`);
+        if (resPhone.ok) {
+          const phoneList: Patient[] = await resPhone.json();
+          const byId = new Map<number, Patient>();
+          for (const p of [...list, ...phoneList]) byId.set(p.id, p);
+          pool = Array.from(byId.values());
+        }
+      }
+
+      const exact = pool.find((p) => isSameIdentityPatient(p, next)) || null;
+      setExactMatch(exact);
+
+      const samePhoneDifferentName =
+        !exact && normPhone.length >= 7
+          ? pool.filter((p) => normalizePhone(p.phone) === normPhone)
+          : [];
+      setPhoneMatches(samePhoneDifferentName);
+    } catch {
+      /* offline / slow - server still enforces duplicate prevention */
+    }
+  }
+
+  async function onType(field: keyof typeof fields, value: string) {
     const next = { ...fields, [field]: value };
     setFields(next);
     setActiveField(field);
-    // Duplicate warning on exact CNIC / phone match.
-    if ((field === "cnic" && value.trim()) || (field === "phone" && value.trim())) {
-      try {
-        const res = await fetch(`/api/patients?q=${encodeURIComponent(value.trim())}`);
-        if (res.ok) {
-          const list: Patient[] = await res.json();
-          const dup = list.find(
-            (p) =>
-              (field === "cnic" && p.cnic && p.cnic === value.trim()) ||
-              (field === "phone" && p.phone && p.phone === value.trim())
-          );
-          setWarning(
-            dup
-              ? `This ${field === "cnic" ? "CNIC" : "phone number"} already belongs to ${dup.name} (${dup.phone}${dup.cnic ? ", CNIC " + dup.cnic : ""}). Please use the existing patient instead of registering them again.`
-              : ""
-          );
-        }
-      } catch {
-        /* offline / slow - ignore */
-      }
-    }
-    if (value.trim().length < 2) {
-      setSuggestions([]);
-      return;
-    }
-    try {
-      const res = await fetch(`/api/patients?q=${encodeURIComponent(value.trim())}`);
-      if (res.ok) {
-        setSuggestions(await res.json());
-      } else {
-        setSuggestions([]);
-      }
-    } catch {
-      setSuggestions([]);
-    }
+    await checkMatches(next, field);
   }
 
   function pick(p: Patient) {
@@ -96,9 +106,8 @@ export default function PatientRegisterForm({ action }: { action: string }) {
       medicalHistory: p.medicalHistory || "",
     });
     setSuggestions([]);
-    setWarning(
-      `This patient is already registered (${p.name}, ${p.phone}). Please use the existing patient in “Search patient / start a visit” instead of registering them again.`
-    );
+    setExactMatch(p);
+    setPhoneMatches([]);
   }
 
   const inputCls = "w-full border rounded p-2 text-sm";
@@ -106,13 +115,45 @@ export default function PatientRegisterForm({ action }: { action: string }) {
     <form action={action} method="post" className="bg-white rounded-xl p-4 shadow space-y-2">
       <h2 className="font-bold text-amc-navy">1. Register new patient</h2>
       <p className="text-xs text-slate-500">
-        Start typing in any box — existing patients appear below to prevent duplicate records.
+        Duplicate detection checks normalized CNIC, phone format (+92/03), and case-insensitive name automatically.
       </p>
-      {warning && (
-        <div className="bg-amber-100 text-amber-900 p-2 rounded text-sm font-semibold">
-          {warning}
+
+      {exactMatch && (
+        <div className="bg-amber-100 border border-amber-300 text-amber-950 p-3 rounded-lg text-xs space-y-1.5">
+          <div className="font-bold">
+            Duplicate prevented: #{exactMatch.id} {exactMatch.name} ({exactMatch.phone}
+            {exactMatch.cnic ? ` · CNIC ${exactMatch.cnic}` : ""}) is already registered.
+          </div>
+          <a
+            href={`/reception?patient=${exactMatch.id}`}
+            className="inline-block bg-amc-navy text-white px-3 py-1 rounded font-bold hover:bg-amc-dark transition"
+          >
+            Select #{exactMatch.id} {exactMatch.name} for Visit Check-In &rarr;
+          </a>
         </div>
       )}
+
+      {!exactMatch && phoneMatches.length > 0 && (
+        <div className="bg-sky-50 border border-sky-200 text-sky-950 p-2.5 rounded-lg text-xs space-y-1">
+          <div className="font-semibold">
+            This phone number already has registered patient(s):
+          </div>
+          {phoneMatches.slice(0, 3).map((p) => (
+            <div key={p.id} className="flex items-center justify-between gap-2">
+              <span>
+                #{p.id} <b>{p.name}</b> ({p.phone})
+              </span>
+              <a href={`/reception?patient=${p.id}`} className="text-amc-dark font-bold underline">
+                Use #{p.id}
+              </a>
+            </div>
+          ))}
+          <div className="text-slate-600">
+            If this is a different family member sharing the phone, you can still register them below.
+          </div>
+        </div>
+      )}
+
       <div className="grid sm:grid-cols-2 gap-2">
         <input name="name" required placeholder="Full name *" value={fields.name} onChange={(e) => onType("name", e.target.value)} onFocus={() => setActiveField("name")} className={inputCls} />
         <input name="fatherName" placeholder="Father / Guardian name" value={fields.fatherName} onChange={(e) => onType("fatherName", e.target.value)} onFocus={() => setActiveField("fatherName")} className={inputCls} />
@@ -143,13 +184,20 @@ export default function PatientRegisterForm({ action }: { action: string }) {
           </div>
           {suggestions.map((p) => (
             <button key={p.id} type="button" onClick={() => pick(p)} className="w-full text-left px-2 py-2 hover:bg-emerald-50 text-sm">
-              <b>{p.name}</b> — {p.fatherName} · {p.phone} {p.cnic ? `· CNIC ${p.cnic}` : ""} {p.address ? `· ${p.address}` : ""}
+              <b>#{p.id} {p.name}</b> — {p.fatherName} · {p.phone} {p.cnic ? `· CNIC ${p.cnic}` : ""} {p.address ? `· ${p.address}` : ""}
             </button>
           ))}
         </div>
       )}
-      <button className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold w-full hover:bg-amc-dark transition">
-        Register patient
+      <button
+        disabled={Boolean(exactMatch)}
+        className={`px-4 py-2 rounded-lg font-bold w-full transition ${
+          exactMatch
+            ? "bg-slate-300 text-slate-600 cursor-not-allowed"
+            : "bg-amc-green text-white hover:bg-amc-dark"
+        }`}
+      >
+        {exactMatch ? "Already Registered — Use Existing Patient Above" : "Register patient"}
       </button>
     </form>
   );

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getActiveStaffRecord } from "@/lib/session";
 import { canAccessPortal } from "@/lib/rbac";
 import { RECALL_STATUS_LABELS, visitStatusBadgeClass, visitStatusLabel } from "@/lib/workflow";
+import { autoMergeExactDuplicates, findDuplicatePatientGroups } from "@/lib/patient-dedup";
 import { TIME_SLOTS, todayStr } from "@/lib/utils";
 import PatientRegisterForm from "@/components/PatientRegisterForm";
 import HmsNav from "@/components/HmsNav";
@@ -19,6 +20,7 @@ export default async function Reception({
     q?: string;
     patient?: string;
     duplicate?: string;
+    merged?: string;
     visitStarted?: string;
     rescheduled?: string;
     recallUpdated?: string;
@@ -39,6 +41,11 @@ export default async function Reception({
 
   const q = (searchParams.q || "").trim();
   const selectedId = searchParams.patient ? parseInt(searchParams.patient, 10) || null : null;
+
+  // Automatically merge exact identity duplicates (normalized CNIC, or normalized Phone + Name)
+  // before loading queues so legacy duplicates (#8 & #9) collapse safely with all history intact.
+  const autoMergedCount = await autoMergeExactDuplicates(prisma, staff);
+  const { samePhoneGroups } = await findDuplicatePatientGroups(prisma);
 
   const [patients, selectedPatient, doctors, feeSetting, activeVisits, labVisits, appointments, recalls] =
     await Promise.all([
@@ -149,9 +156,14 @@ export default async function Reception({
           Please select today or a future date and valid time slot.
         </div>
       )}
+      {(autoMergedCount > 0 || searchParams.merged) && (
+        <div className="bg-emerald-100 border border-emerald-300 text-emerald-900 p-3 rounded-lg font-bold text-sm">
+          Merged {autoMergedCount > 0 ? autoMergedCount : searchParams.merged} duplicate patient record(s) into primary patient ID(s) with all visits, bills, and lab records preserved.
+        </div>
+      )}
       {searchParams.duplicate && (
         <div className="bg-amber-100 border border-amber-300 text-amber-900 p-3 rounded-lg font-bold text-sm">
-          A patient with this CNIC or phone number already exists (ID #{selectedId || "existing"}). Use the existing record below instead of creating a duplicate.
+          Duplicate registration prevented: patient #{selectedId || "existing"} already exists (matched by normalized CNIC or Phone + Name) and has been selected below.
         </div>
       )}
 
@@ -290,6 +302,53 @@ export default async function Reception({
             Save Demographic Changes
           </button>
         </form>
+      )}
+
+      {/* Shared-Phone / Possible Spelling-Variant Duplicate Review */}
+      {samePhoneGroups.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 shadow space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-bold text-amc-navy">
+                Shared-Phone &amp; Possible Duplicate Patient Review ({samePhoneGroups.length})
+              </h2>
+              <p className="text-xs text-slate-600">
+                Exact name+phone and CNIC duplicates auto-merge automatically. Groups below share a phone number with slightly different names — review before merging in case they are family members or spelling typos.
+              </p>
+            </div>
+            <form action="/api/reception/merge-patients" method="post">
+              <input type="hidden" name="mode" value="auto" />
+              <button className="bg-amc-navy text-white px-3 py-1.5 rounded-lg text-xs font-bold">
+                Re-run Auto-Merge
+              </button>
+            </form>
+          </div>
+          <div className="space-y-2">
+            {samePhoneGroups.map((g) => (
+              <div key={g.key} className="bg-white border rounded-lg p-3 text-xs space-y-2">
+                <div className="font-bold text-amc-navy">
+                  Primary Candidate: #{g.primary.id} {g.primary.name} ({g.primary.phone})
+                  {g.primary.fatherName ? ` · s/o ${g.primary.fatherName}` : ""}
+                </div>
+                <form action="/api/reception/merge-patients" method="post" className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="mode" value="manual" />
+                  <input type="hidden" name="primaryId" value={g.primary.id} />
+                  {g.others.map((o) => (
+                    <label key={o.id} className="inline-flex items-center gap-1 border rounded px-2 py-1 bg-slate-50">
+                      <input type="checkbox" name="duplicateId" value={o.id} />
+                      <span>
+                        #{o.id} <b>{o.name}</b> ({o.phone})
+                      </span>
+                    </label>
+                  ))}
+                  <button className="bg-amber-600 text-white px-3 py-1 rounded font-bold hover:bg-amber-700 transition">
+                    Merge Selected into #{g.primary.id}
+                  </button>
+                </form>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* Doctor Patient Recall Requests */}

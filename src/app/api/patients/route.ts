@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getActiveStaffRecord, hasAnyPermission } from "@/lib/session";
+import { normalizeCnic, normalizePhone } from "@/lib/patient-dedup";
 
 // GET /api/patients?q=... — restricted to staff permitted to search patients
 // (Admin, Receptionist, Doctor, Nurse). Lab & Pharmacy cannot enumerate all patients.
@@ -17,6 +18,11 @@ export async function GET(req: Request) {
   const q = (searchParams.get("q") || "").trim();
   if (q.length < 2) return NextResponse.json([]);
 
+  const normPhone = normalizePhone(q);
+  const normCnic = normalizeCnic(q);
+  const phoneTail = normPhone.length >= 6 ? normPhone.slice(-7) : "";
+  const cnicTail = normCnic.length >= 6 ? normCnic.slice(-6) : "";
+
   const patients = await prisma.patient.findMany({
     where: {
       OR: [
@@ -25,10 +31,12 @@ export async function GET(req: Request) {
         { cnic: { contains: q } },
         { phone: { contains: q } },
         { address: { contains: q, mode: "insensitive" } },
+        ...(phoneTail ? [{ phone: { contains: phoneTail } }] : []),
+        ...(cnicTail ? [{ cnic: { contains: cnicTail } }] : []),
       ],
     },
     orderBy: { createdAt: "desc" },
-    take: 10,
+    take: 15,
     select: { id: true, name: true, fatherName: true, cnic: true, phone: true, address: true, age: true, gender: true },
   });
   return NextResponse.json(patients);
