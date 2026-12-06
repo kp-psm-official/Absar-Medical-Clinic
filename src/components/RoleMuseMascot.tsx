@@ -171,7 +171,7 @@ export default function RoleMuseMascot({
     }
   }, []);
 
-  const sayKochoo = useCallback((line?: string) => {
+  const sayKochoo = useCallback((line?: string, displayMs = 2900) => {
     if (kSpeechTimerRef.current) clearTimeout(kSpeechTimerRef.current);
     let chosen = line;
     if (!chosen) {
@@ -180,10 +180,10 @@ export default function RoleMuseMascot({
     }
     lastKLineRef.current = chosen;
     setKochooSpeech(chosen);
-    kSpeechTimerRef.current = setTimeout(() => setKochooSpeech(""), 2900);
+    kSpeechTimerRef.current = setTimeout(() => setKochooSpeech(""), displayMs);
   }, []);
 
-  const sayPochoo = useCallback((line?: string) => {
+  const sayPochoo = useCallback((line?: string, displayMs = 2900) => {
     if (pSpeechTimerRef.current) clearTimeout(pSpeechTimerRef.current);
     let chosen = line;
     if (!chosen) {
@@ -192,11 +192,11 @@ export default function RoleMuseMascot({
     }
     lastPLineRef.current = chosen;
     setPochooSpeech(chosen);
-    pSpeechTimerRef.current = setTimeout(() => setPochooSpeech(""), 2900);
+    pSpeechTimerRef.current = setTimeout(() => setPochooSpeech(""), displayMs);
   }, []);
 
   const playAnimation = useCallback(
-    (def: AnimDefinition, opts?: { kochooLine?: string; pochooLine?: string; playSound?: boolean }) => {
+    (def: AnimDefinition, opts?: { kochooLine?: string; pochooLine?: string; playSound?: boolean; speechMs?: number }) => {
       if (finishTimerRef.current) clearTimeout(finishTimerRef.current);
       lastAnimIdRef.current = def.id;
       recentIdsRef.current = [...recentIdsRef.current.slice(-5), def.id];
@@ -207,8 +207,8 @@ export default function RoleMuseMascot({
       animEndsAtRef.current = now + def.durationMs;
       queuedAnimRef.current = null;
 
-      if (opts?.kochooLine) sayKochoo(opts.kochooLine);
-      if (opts?.pochooLine) sayPochoo(opts.pochooLine);
+      if (opts?.kochooLine) sayKochoo(opts.kochooLine, opts.speechMs);
+      if (opts?.pochooLine) sayPochoo(opts.pochooLine, opts.speechMs);
       if (opts?.playSound) playMuseChime(def.id, prefs.soundEnabled);
 
       finishTimerRef.current = setTimeout(() => {
@@ -230,8 +230,9 @@ export default function RoleMuseMascot({
     [playAnimation]
   );
 
-  // "Visit Story" player: plays VISIT_STORY_STEPS in order, each for its full
-  // duration, so the scene reads like one real visit instead of random jumps.
+  // "Visit Story" player: plays VISIT_STORY_STEPS in order, each for at
+  // least 3 seconds, so every action and line can be read and seen instead
+  // of flashing past. The animation holds its end pose for the extra time.
   const stopStory = useCallback(() => {
     if (storyTimerRef.current) clearTimeout(storyTimerRef.current);
     storyTimerRef.current = null;
@@ -249,8 +250,11 @@ export default function RoleMuseMascot({
       const step = VISIT_STORY_STEPS[index];
       setStoryStep(index + 1);
       const def = ANIMATION_BY_ID[step.animId] || ANIMATIONS_INVENTORY[0];
-      playAnimation(def, { kochooLine: step.kochooLine, pochooLine: step.pochooLine });
-      storyTimerRef.current = setTimeout(() => playStoryStep(index + 1), def.durationMs);
+      // At least 3,000 ms per step, so each beat is readable (total ~24 s+);
+      // the speech lines stay up for the whole step, not just 2.9 s.
+      const stepMs = Math.max(def.durationMs, 3000);
+      playAnimation(def, { kochooLine: step.kochooLine, pochooLine: step.pochooLine, speechMs: stepMs });
+      storyTimerRef.current = setTimeout(() => playStoryStep(index + 1), stepMs);
     },
     [playAnimation, stopStory]
   );

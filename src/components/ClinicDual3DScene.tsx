@@ -555,9 +555,6 @@ export default function ClinicDual3DScene({
     const shoeBrownMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.5 });
 
     const amcNavyMat = new THREE.MeshStandardMaterial({ color: 0x15324b, roughness: 0.56, metalness: 0.08 });
-    // Soft over-ear headphones (like the friendly video mascots): dark slate band + cups, green AMC ring
-    const headphoneMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.35, metalness: 0.15 });
-    const headphoneCushionMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.9 });
     const deskWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.48, metalness: 0.05 });
     const examPadMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.66 });
     const softCheekMat = new THREE.MeshStandardMaterial({
@@ -967,7 +964,7 @@ export default function ClinicDual3DScene({
     // KOCHOO Head: soft round fluffy cream head, a little smaller than before
     // so the body reads as a person, not a toy — the doctor from the reference
     // photo: short dark hair under the topi, trimmed beard, big friendly eyes,
-    // a small nose, gentle smile, white topi, over-ear headphones
+    // a small nose, gentle smile, white topi (no headphones — removed)
     const kochooHead = new THREE.Group();
     kochooHead.position.set(0, 0.77, 0.01);
     kochooTorso.add(kochooHead);
@@ -1048,25 +1045,8 @@ export default function ClinicDual3DScene({
       kochooHead.add(soul);
     }
 
-    // Over-ear headphones over the topi: band arches above the head, cups hug the sides
-    const kPhones = new THREE.Group();
-    const kBand = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 12, 40, Math.PI), headphoneMat);
-    kPhones.add(kBand);
-    for (const sx of [-1, 1]) {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.055, 24), headphoneMat);
-      cup.rotation.z = Math.PI / 2;
-      cup.position.set(sx * 0.41, 0, 0);
-      kPhones.add(cup);
-      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.02, 24), headphoneCushionMat);
-      cushion.rotation.z = Math.PI / 2;
-      cushion.position.set(sx * 0.375, 0, 0);
-      kPhones.add(cushion);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.01, 8, 28), amcGreenPlush);
-      ring.rotation.y = Math.PI / 2;
-      ring.position.set(sx * 0.44, 0, 0);
-      kPhones.add(ring);
-    }
-    kochooHead.add(kPhones);
+    // (No headphones: the visual check found the big over-ear headphones
+    // were the single most robot-like feature. The doctor's photo has none.)
 
     // Subtle soft coral cheek ovals flush on face inset
     for (const sx of [-0.135, 0.135]) {
@@ -1265,7 +1245,7 @@ export default function ClinicDual3DScene({
 
     // POCHOO Head: the reference person's face — light warm skin, dark wavy
     // side-swept hair, thick cheeky brows, big brown eyes, trimmed beard,
-    // a real smile, headphones
+    // a real smile (no headphones — removed)
     const pochooHead = new THREE.Group();
     pochooHead.position.set(0, 0.74, 0.02);
     pochooTorso.add(pochooHead);
@@ -1304,23 +1284,8 @@ export default function ClinicDual3DScene({
     fringe.rotation.z = -0.3;
     pochooHead.add(fringe);
 
-    // Over-ear headphones over the hair: band arches above the head, cups hug the sides
-    const pBand = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.03, 12, 40, Math.PI), headphoneMat);
-    pochooHead.add(pBand);
-    for (const sx of [-1, 1]) {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.055, 24), headphoneMat);
-      cup.rotation.z = Math.PI / 2;
-      cup.position.set(sx * 0.39, 0, 0);
-      pochooHead.add(cup);
-      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.02, 24), headphoneCushionMat);
-      cushion.rotation.z = Math.PI / 2;
-      cushion.position.set(sx * 0.355, 0, 0);
-      pochooHead.add(cushion);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.01, 8, 28), amcGreenPlush);
-      ring.rotation.y = Math.PI / 2;
-      ring.position.set(sx * 0.42, 0, 0);
-      pochooHead.add(ring);
-    }
+    // (No headphones for Pochoo either: the user wants him to look like the
+    // photo person, not a headset robot. His photo has none.)
 
     // Big dark brown eyes with a bright shine, like the reference person
     const pochooEyeGroups: THREE.Group[] = [];
@@ -1579,15 +1544,21 @@ export default function ClinicDual3DScene({
 
       // The photo is the character: it turns, nods and tilts with the head,
       // breathes gently, laughs a little bigger, and dips down when he sits.
-      kochooPhoto.rotation.y += (kp.headRotY * 0.6 - kochooPhoto.rotation.y) * 0.2;
-      kochooPhoto.rotation.x += (kp.headRotX * 0.6 - kochooPhoto.rotation.x) * 0.2;
-      kochooPhoto.rotation.z += (kp.headRotZ * 0.6 - kochooPhoto.rotation.z) * 0.2;
+      // When he walks, the photo steps instead of gliding: a step bounce on
+      // each footfall, a side-to-side sway, a slight forward lean, and a
+      // small alternating yaw — so the chase reads as walking, not sliding.
+      const kStride = kp.walkStride;
+      const kStep = kStride > 0 ? Math.abs(Math.sin(t * 11 * kStride)) : 0;
+      const kSway = kStride > 0 ? Math.sin(t * 11 * kStride) : 0;
+      kochooPhoto.rotation.y += ((kp.headRotY * 0.6 + kSway * 0.08) - kochooPhoto.rotation.y) * 0.2;
+      kochooPhoto.rotation.x += ((kp.headRotX * 0.6 + (kStride > 0 ? 0.05 : 0)) - kochooPhoto.rotation.x) * 0.2;
+      kochooPhoto.rotation.z += ((kp.headRotZ * 0.6 + kSway * 0.05) - kochooPhoto.rotation.z) * 0.2;
       const kPhotoScale =
         (1 + Math.sin(t * 2.6) * 0.008) *
         (kp.mouth === "openLaugh" ? 1.05 : kp.mouth === "surprisedO" ? 1.03 : 1.0);
       const kS = kochooPhoto.scale.x + (kPhotoScale - kochooPhoto.scale.x) * 0.2;
       kochooPhoto.scale.setScalar(kS);
-      kochooPhoto.position.y += ((0.62 - (kp.seated ? 0.1 : 0)) - kochooPhoto.position.y) * 0.2;
+      kochooPhoto.position.y += ((0.62 - (kp.seated ? 0.1 : 0) + kStep * 0.04) - kochooPhoto.position.y) * 0.2;
 
       kochooLeftArm.rotation.x += (kp.leftArmX - kochooLeftArm.rotation.x) * 0.22;
       kochooLeftArm.rotation.z += (kp.leftArmZ - kochooLeftArm.rotation.z) * 0.22;
@@ -1621,16 +1592,21 @@ export default function ClinicDual3DScene({
 
       // The photo is the character: it turns, nods and tilts with the head,
       // breathes gently, laughs a little bigger, and dips down when he sits
-      // on the exam chair.
-      pochooPhoto.rotation.y += (pp.headRotY * 0.6 - pochooPhoto.rotation.y) * 0.18;
-      pochooPhoto.rotation.x += (pp.headRotX * 0.6 - pochooPhoto.rotation.x) * 0.18;
-      pochooPhoto.rotation.z += (pp.headRotZ * 0.6 - pochooPhoto.rotation.z) * 0.18;
+      // on the exam chair. When he walks or runs, the photo steps instead
+      // of gliding: a step bounce on each footfall, a side-to-side sway, a
+      // slight forward lean, and a small alternating yaw.
+      const pStride = pp.walkStride;
+      const pStep = pStride > 0 ? Math.abs(Math.sin(t * 11 * pStride + 0.5)) : 0;
+      const pSway = pStride > 0 ? Math.sin(t * 11 * pStride + 0.5) : 0;
+      pochooPhoto.rotation.y += ((pp.headRotY * 0.6 + pSway * 0.08) - pochooPhoto.rotation.y) * 0.18;
+      pochooPhoto.rotation.x += ((pp.headRotX * 0.6 + (pStride > 0 ? 0.05 : 0)) - pochooPhoto.rotation.x) * 0.18;
+      pochooPhoto.rotation.z += ((pp.headRotZ * 0.6 + pSway * 0.05) - pochooPhoto.rotation.z) * 0.18;
       const pPhotoScale =
         (1 + Math.sin(t * 1.8 + 1.0) * 0.008) *
         (pp.mouth === "openLaugh" ? 1.05 : pp.mouth === "surprisedO" ? 1.03 : 1.0);
       const pS = pochooPhoto.scale.x + (pPhotoScale - pochooPhoto.scale.x) * 0.18;
       pochooPhoto.scale.setScalar(pS);
-      pochooPhoto.position.y += ((0.6 - (pp.seated ? 0.08 : 0)) - pochooPhoto.position.y) * 0.18;
+      pochooPhoto.position.y += ((0.6 - (pp.seated ? 0.08 : 0) + pStep * 0.04) - pochooPhoto.position.y) * 0.18;
 
       pochooLeftArm.rotation.x += (pp.leftArmX - pochooLeftArm.rotation.x) * 0.18;
       pochooLeftArm.rotation.z += (pp.leftArmZ - pochooLeftArm.rotation.z) * 0.18;
