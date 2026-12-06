@@ -541,17 +541,17 @@ export const ANIMATIONS_INVENTORY: AnimDefinition[] = [
   {
     id: "076", num: 76, category: "FUN_DUO", name: "Kochoo dances joyfully while Pochoo watches", isFun: true,
     kochooState: "Dancing", pochooState: "Observing", durationMs: 3200,
-    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); return kMove({ x: 1.55 * move, y: abs(sin(t * 9)) * 0.18, rotY: sin(t * 5) * 0.35, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "squint", mouth: "grin" }, { headRotY: 0.35 * move, headRotX: 0.06, eye: "normal", mouth: "smile" }, "none", "kochoo"); },
+    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); return kMove({ x: 2.55 * move, z: 0.16 * move, y: abs(sin(t * 9)) * 0.18, rotY: sin(t * 5) * 0.35, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "squint", mouth: "grin" }, { headRotY: 0.45 * move, headRotX: 0.06, eye: "normal", mouth: "smile" }, "none", "kochoo"); },
   },
   {
     id: "077", num: 77, category: "FUN_DUO", name: "Pochoo suddenly joins Kochoo's dance", isFun: true,
     kochooState: "Dancing", pochooState: "Dancing", durationMs: 3400,
-    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); return kMove({ x: 1.45 * move, y: abs(sin(t * 9)) * 0.18, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "squint", mouth: "openLaugh" }, { x: 0.85 * move, y: abs(sin(t * 9 + 0.4)) * 0.18, torsoRotX: 0, headRotX: -0.04, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "normal", mouth: "openLaugh" }, "none", "both"); },
+    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); return kMove({ x: 2.48 * move, z: 0.15 * move, y: abs(sin(t * 9)) * 0.18, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "squint", mouth: "openLaugh" }, { x: 2.08 * move, z: 0.12 * move, y: abs(sin(t * 9 + 0.4)) * 0.18, torsoRotX: 0, headRotX: -0.04, leftArmX: -2.1 + sin(t * 10) * 0.45, rightArmX: -2.1 - sin(t * 10) * 0.45, seated: move < 0.1, walkStride: 1, eye: "normal", mouth: "openLaugh" }, "none", "both"); },
   },
   {
     id: "078", num: 78, category: "FUN_DUO", name: "Both perform synchronized jumping", isFun: true,
     kochooState: "Dancing", pochooState: "Dancing", durationMs: 3000,
-    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); const j = abs(sin(t * 7.5)) * 0.36; return kMove({ x: 1.4 * move, y: j, leftArmX: -2.35, rightArmX: -2.35, seated: move < 0.1, mouth: "openLaugh" }, { x: 0.85 * move, y: j, torsoRotX: 0, headRotX: -0.05, leftArmX: -2.35, rightArmX: -2.35, seated: move < 0.1, eye: "wide", mouth: "openLaugh" }, "none", "both"); },
+    evaluate: (p, t) => { const move = easeInOut(pingPong(p)); const j = abs(sin(t * 7.5)) * 0.36; return kMove({ x: 2.45 * move, z: 0.14 * move, y: j, leftArmX: -2.35, rightArmX: -2.35, seated: move < 0.1, mouth: "openLaugh" }, { x: 2.08 * move, z: 0.12 * move, y: j, torsoRotX: 0, headRotX: -0.05, leftArmX: -2.35, rightArmX: -2.35, seated: move < 0.1, eye: "wide", mouth: "openLaugh" }, "none", "both"); },
   },
   {
     id: "079", num: 79, category: "FUN_DUO", name: "Kochoo runs playfully around Pochoo", isFun: true,
@@ -561,22 +561,22 @@ export const ANIMATIONS_INVENTORY: AnimDefinition[] = [
   {
     id: "080", num: 80, category: "FUN_DUO", name: "Pochoo runs away while Kochoo follows", isFun: true,
     kochooState: "Running", pochooState: "Running", durationMs: 3800,
-    evaluate: (p, t) => { const orb = p * pi * 2; const ch = orb - 0.65; return kMove({ x: 1.45 + cos(ch) * 0.48, z: sin(ch) * 0.35, y: abs(sin(t * 14)) * 0.14, rotY: -ch + pi, seated: false, walkStride: 1.6, mouth: "openLaugh" }, { x: 0.85 + cos(orb) * 0.48, z: sin(orb) * 0.35, y: abs(sin(t * 14 + 0.5)) * 0.14, rotY: -orb + pi, torsoRotX: 0.14, headRotX: -0.05, seated: false, walkStride: 1.6, eye: "wide", mouth: "openLaugh" }); },
+    evaluate: (p, t) => { const orb = p * pi * 2; const ch = orb - 0.65; return kMove({ x: 2.68 + cos(ch) * 0.42, z: 0.16 + sin(ch) * 0.28, y: abs(sin(t * 14)) * 0.14, rotY: -ch + pi, seated: false, walkStride: 1.6, mouth: "openLaugh" }, { x: 1.85 + cos(orb) * 0.42, z: 0.16 + sin(orb) * 0.28, y: abs(sin(t * 14 + 0.5)) * 0.14, rotY: -orb + pi, torsoRotX: 0.14, headRotX: -0.05, seated: false, walkStride: 1.6, eye: "wide", mouth: "openLaugh" }); },
   },
   {
     id: "081", num: 81, category: "FUN_DUO", name: "Kochoo pretends to hide behind Fun Base prop", isFun: true,
     kochooState: "Interacting", pochooState: "Observing", durationMs: 3200,
-    evaluate: (p) => { const s = easeInOut(pingPong(p)); return kMove({ x: 2.35 * s, z: -0.35 * s, y: -0.1 * s, rotY: 0.4, headRotX: 0.15, seated: s < 0.15, eye: "wink", mouth: "grin" }, { headRotY: 0.35 * s, headRotX: 0.05, eye: "normal" }, "none", "none", true); },
+    evaluate: (p) => { const s = easeInOut(pingPong(p)); return kMove({ x: 2.82 * s, z: -0.68 * s, y: -0.06 * s, rotY: 0.4, headRotX: 0.15, seated: s < 0.15, eye: "wink", mouth: "grin" }, { headRotY: 0.45 * s, headRotX: 0.05, eye: "normal" }, "none", "none", true); },
   },
   {
     id: "082", num: 82, category: "FUN_DUO", name: "Pochoo looks around searching for Kochoo", isFun: true,
     kochooState: "Observing", pochooState: "Observing", durationMs: 3100,
-    evaluate: (p) => kMove({ x: 2.25 * pingPong(p), z: -0.32 * pingPong(p), seated: false, eye: "squint" }, { torsoRotX: 0, headRotX: -0.04, headRotY: sin(p * pi * 4) * 0.65, eye: "confused", mouth: "calm" }, "none", "none", true),
+    evaluate: (p) => kMove({ x: 2.82 * pingPong(p), z: -0.66 * pingPong(p), seated: false, eye: "squint" }, { torsoRotX: 0, headRotX: -0.04, headRotY: sin(p * pi * 4) * 0.65, eye: "confused", mouth: "calm" }, "none", "none", true),
   },
   {
     id: "083", num: 83, category: "FUN_DUO", name: "Kochoo suddenly appears beside Pochoo", isFun: true,
     kochooState: "Interacting", pochooState: "Reacting", durationMs: 3000,
-    evaluate: (p) => { const pop = p > 0.35 ? 1 : 0; return kMove({ x: 0.45 * pingPong(p), y: pop * 0.18 * (1 - p), rotY: 0.85, leftArmX: -1.9 * pop, rightArmX: -1.9 * pop, mouth: "openLaugh" }, { y: pop * 0.16 * (1 - p), headRotX: -0.1, eye: pop ? "wide" : "sleepy", mouth: pop ? "surprisedO" : "calm" }, "none", pop ? "pochoo" : "none"); },
+    evaluate: (p) => { const pop = p > 0.35 ? 1 : 0; return kMove({ x: 0.42 * pingPong(p), z: 0.44 * pingPong(p), y: pop * 0.18 * (1 - p), rotY: 0.85, leftArmX: -1.9 * pop, rightArmX: -1.9 * pop, seated: false, mouth: "openLaugh" }, { y: pop * 0.16 * (1 - p), headRotX: -0.1, eye: pop ? "wide" : "sleepy", mouth: pop ? "surprisedO" : "calm" }, "none", pop ? "pochoo" : "none"); },
   },
   {
     id: "084", num: 84, category: "FUN_DUO", name: "Both laugh together joyfully", isFun: true,
@@ -621,17 +621,17 @@ export const ANIMATIONS_INVENTORY: AnimDefinition[] = [
   {
     id: "092", num: 92, category: "FUN_DUO", name: "Kochoo performs playful spinning dance", isFun: true,
     kochooState: "Dancing", pochooState: "Observing", durationMs: 3000,
-    evaluate: (p) => { const m = easeInOut(pingPong(p)); return kMove({ x: 1.45 * m, rotY: p * pi * 4, y: 0.12 * pingPong(p), leftArmX: -1.7, rightArmX: -1.7, seated: m < 0.1, mouth: "openLaugh" }, { headRotY: 0.4 * m, mouth: "smile" }, "none", "kochoo"); },
+    evaluate: (p) => { const m = easeInOut(pingPong(p)); return kMove({ x: 2.55 * m, z: 0.16 * m, rotY: p * pi * 4, y: 0.12 * pingPong(p), leftArmX: -1.7, rightArmX: -1.7, seated: m < 0.1, mouth: "openLaugh" }, { headRotY: 0.48 * m, mouth: "smile" }, "none", "kochoo"); },
   },
   {
     id: "093", num: 93, category: "FUN_DUO", name: "Pochoo copies Kochoo's spinning dance", isFun: true,
     kochooState: "Dancing", pochooState: "Dancing", durationMs: 3200,
-    evaluate: (p) => { const m = easeInOut(pingPong(p)); return kMove({ x: 1.55 * m, rotY: p * pi * 4, y: 0.12 * pingPong(p), seated: m < 0.1, mouth: "openLaugh" }, { x: 0.85 * m, rotY: p * pi * 4, y: 0.12 * pingPong(p), torsoRotX: 0, headRotX: 0, leftArmX: -1.65, rightArmX: -1.65, seated: m < 0.1, eye: "normal", mouth: "openLaugh" }, "none", "both"); },
+    evaluate: (p) => { const m = easeInOut(pingPong(p)); return kMove({ x: 2.55 * m, z: 0.15 * m, rotY: p * pi * 4, y: 0.12 * pingPong(p), seated: m < 0.1, mouth: "openLaugh" }, { x: 2.10 * m, z: 0.12 * m, rotY: p * pi * 4, y: 0.12 * pingPong(p), torsoRotX: 0, headRotX: 0, leftArmX: -1.65, rightArmX: -1.65, seated: m < 0.1, eye: "normal", mouth: "openLaugh" }, "none", "both"); },
   },
   {
     id: "094", num: 94, category: "FUN_DUO", name: "Both perform celebratory Fun Base dance", isFun: true,
     kochooState: "Celebrating", pochooState: "Celebrating", durationMs: 3400,
-    evaluate: (p, t) => { const m = easeInOut(pingPong(p)); return kMove({ x: 1.5 * m, y: abs(sin(t * 9)) * 0.16, torsoRotZ: sin(t * 7) * 0.15, leftArmX: -2.2, rightArmX: -2.2, seated: m < 0.1, eye: "squint", mouth: "openLaugh" }, { x: 0.85 * m, y: abs(sin(t * 9)) * 0.16, torsoRotX: 0, torsoRotZ: -sin(t * 7) * 0.15, headRotX: -0.04, leftArmX: -2.2, rightArmX: -2.2, seated: m < 0.1, eye: "squint", mouth: "openLaugh" }, "none", "both"); },
+    evaluate: (p, t) => { const m = easeInOut(pingPong(p)); return kMove({ x: 2.52 * m, z: 0.18 * m, y: abs(sin(t * 9)) * 0.16, torsoRotZ: sin(t * 7) * 0.15, leftArmX: -2.2, rightArmX: -2.2, seated: m < 0.1, eye: "squint", mouth: "openLaugh" }, { x: 2.12 * m, z: 0.14 * m, y: abs(sin(t * 9)) * 0.16, torsoRotX: 0, torsoRotZ: -sin(t * 7) * 0.15, headRotX: -0.04, leftArmX: -2.2, rightArmX: -2.2, seated: m < 0.1, eye: "squint", mouth: "openLaugh" }, "none", "both"); },
   },
   {
     id: "095", num: 95, category: "FUN_DUO", name: "Kochoo acts busy while Pochoo seeks attention", isFun: true,
@@ -651,7 +651,7 @@ export const ANIMATIONS_INVENTORY: AnimDefinition[] = [
   {
     id: "098", num: 98, category: "FUN_DUO", name: "Both perform funny side-to-side sway dance", isFun: true,
     kochooState: "Dancing", pochooState: "Dancing", durationMs: 3200,
-    evaluate: (p, t) => { const sway = sin(t * 7) * 0.28; return kMove({ x: 1.35 * easeInOut(pingPong(p)) + sway * 0.4, torsoRotZ: sway, headRotZ: -sway * 0.5, seated: false, mouth: "grin" }, { x: 0.85 * easeInOut(pingPong(p)) + sway * 0.4, torsoRotX: 0, torsoRotZ: sway, headRotZ: -sway * 0.5, headRotX: 0, seated: false, eye: "normal", mouth: "grin" }); },
+    evaluate: (p, t) => { const sway = sin(t * 7) * 0.28; const m = easeInOut(pingPong(p)); return kMove({ x: 2.48 * m + sway * 0.35, z: 0.18 * m, torsoRotZ: sway, headRotZ: -sway * 0.5, seated: false, mouth: "grin" }, { x: 2.08 * m + sway * 0.35, z: 0.14 * m, torsoRotX: 0, torsoRotZ: sway, headRotZ: -sway * 0.5, headRotX: 0, seated: false, eye: "normal", mouth: "grin" }); },
   },
   {
     id: "099", num: 99, category: "FUN_DUO", name: "Coordinated happy jump high-five", isFun: true,

@@ -47,7 +47,9 @@ function makeEcgScreenTexture(): THREE.CanvasTexture {
     ctx.lineTo(246, 68);
     ctx.stroke();
   }
-  return new THREE.CanvasTexture(c);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function makeLaptopScreenTexture(title: string): THREE.CanvasTexture {
@@ -71,20 +73,160 @@ function makeLaptopScreenTexture(title: string): THREE.CanvasTexture {
     ctx.fillStyle = "#10b981";
     ctx.fillRect(16, 120, 84, 20);
   }
-  return new THREE.CanvasTexture(c);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
-function makePlushPearGeometry(scaleRadius = 1): THREE.LatheGeometry {
+/**
+ * Soft oatmeal/cream procedural wool-fleece texture for Kochoo's plush body.
+ * Deterministic speckle grain gives a genuine cozy stuffed-toy look under studio lighting.
+ */
+function makePlushFleeceTexture(baseHex: string, speckDark: string, speckLight: string): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 256, 256);
+    let seed = 42197;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 4200; i++) {
+      const x = rand() * 256;
+      const y = rand() * 256;
+      const r = 0.6 + rand() * 1.4;
+      ctx.fillStyle = rand() > 0.5 ? speckLight : speckDark;
+      ctx.globalAlpha = 0.08 + rand() * 0.14;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeNoiseBumpTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, 128, 128);
+    let seed = 91823;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 2200; i++) {
+      const v = Math.floor(95 + rand() * 80);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(rand() * 128, rand() * 128, 2, 2);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  return tex;
+}
+
+/** Smooth squircle rounded box geometry — great for plush bean heads & soft CRT visor shells without UV pinching */
+function makeSquircleBoxGeometry(
+  w: number,
+  h: number,
+  d: number,
+  smoothness = 0.42,
+  segments = 16
+): THREE.BufferGeometry {
+  const geom = new THREE.BoxGeometry(w, h, d, segments, segments, segments);
+  const pos = geom.attributes.position;
+  const v = new THREE.Vector3();
+  const hw = w * 0.5;
+  const hh = h * 0.5;
+  const hd = d * 0.5;
+
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const nx = v.x / hw;
+    const ny = v.y / hh;
+    const nz = v.z / hd;
+    const x2 = nx * nx;
+    const y2 = ny * ny;
+    const z2 = nz * nz;
+    // Map cube onto ellipsoid and blend smoothly for puffy squircle silhouette
+    const sx = nx * Math.sqrt(Math.max(0, 1 - y2 * 0.5 - z2 * 0.5 + (y2 * z2) / 3));
+    const sy = ny * Math.sqrt(Math.max(0, 1 - z2 * 0.5 - x2 * 0.5 + (z2 * x2) / 3));
+    const sz = nz * Math.sqrt(Math.max(0, 1 - x2 * 0.5 - y2 * 0.5 + (x2 * y2) / 3));
+    const bx = THREE.MathUtils.lerp(nx, sx, smoothness) * hw;
+    const by = THREE.MathUtils.lerp(ny, sy, smoothness) * hh;
+    const bz = THREE.MathUtils.lerp(nz, sz, smoothness) * hd;
+    pos.setXYZ(i, bx, by, bz);
+  }
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function makeChubbyTorsoGeometry(scaleRadius = 1): THREE.LatheGeometry {
   const pts: THREE.Vector2[] = [
     new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.22 * scaleRadius, 0.03),
-    new THREE.Vector2(0.29 * scaleRadius, 0.16),
-    new THREE.Vector2(0.26 * scaleRadius, 0.34),
-    new THREE.Vector2(0.20 * scaleRadius, 0.50),
-    new THREE.Vector2(0.11 * scaleRadius, 0.56),
+    new THREE.Vector2(0.24 * scaleRadius, 0.03),
+    new THREE.Vector2(0.31 * scaleRadius, 0.16),
+    new THREE.Vector2(0.30 * scaleRadius, 0.34),
+    new THREE.Vector2(0.25 * scaleRadius, 0.49),
+    new THREE.Vector2(0.15 * scaleRadius, 0.55),
     new THREE.Vector2(0.0, 0.57),
   ];
-  return new THREE.LatheGeometry(pts, 28);
+  return new THREE.LatheGeometry(pts, 32);
+}
+
+/**
+ * Contoured open-jacket lathe shell hugging the exact outer curve of makeChubbyTorsoGeometry
+ * at scaleRadius * 1.08 with a front opening gap so there is zero Z-fighting against the inner shirt.
+ */
+function makeOpenJacketGeometry(scaleRadius = 1, halfFrontGapRad = 0.46): THREE.LatheGeometry {
+  const r = scaleRadius * 1.09;
+  const pts: THREE.Vector2[] = [
+    new THREE.Vector2(0.275 * r, 0.04),
+    new THREE.Vector2(0.315 * r, 0.16),
+    new THREE.Vector2(0.305 * r, 0.34),
+    new THREE.Vector2(0.255 * r, 0.48),
+    new THREE.Vector2(0.185 * r, 0.52),
+  ];
+  return new THREE.LatheGeometry(pts, 32, halfFrontGapRad, Math.PI * 2 - halfFrontGapRad * 2);
+}
+
+function makeEmblemTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(64, 64, 34, 0.45, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(32, 64);
+    ctx.lineTo(92, 64);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function disposeObject3D(root: THREE.Object3D) {
@@ -96,6 +238,7 @@ function disposeObject3D(root: THREE.Object3D) {
       for (const m of mats) {
         const std = m as THREE.MeshStandardMaterial;
         if (std.map) std.map.dispose();
+        if (std.bumpMap) std.bumpMap.dispose();
         m.dispose();
       }
     }
@@ -109,7 +252,7 @@ function buildChairOrStool(
 ): THREE.Group {
   const g = new THREE.Group();
   if (kind === "stool") {
-    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.075, 28), seatMat);
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.075, 28), seatMat);
     seat.position.y = 0.35;
     g.add(seat);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.31, 14), frameMat);
@@ -122,11 +265,11 @@ function buildChairOrStool(
   }
 
   if (kind === "swivel") {
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.08, 0.44), seatMat);
+    const seat = new THREE.Mesh(makeSquircleBoxGeometry(0.54, 0.09, 0.46, 0.35, 8), seatMat);
     seat.position.set(0, 0.35, 0);
     g.add(seat);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.08), seatMat);
-    back.position.set(0, 0.60, -0.20);
+    const back = new THREE.Mesh(makeSquircleBoxGeometry(0.48, 0.42, 0.08, 0.35, 8), seatMat);
+    back.position.set(0, 0.58, -0.22);
     g.add(back);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.31, 14), frameMat);
     stem.position.y = 0.175;
@@ -137,21 +280,21 @@ function buildChairOrStool(
     return g;
   }
 
-  const w = kind === "exam" ? 0.60 : 0.54;
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(w, 0.085, 0.48), seatMat);
+  const w = kind === "exam" ? 0.62 : 0.56;
+  const seat = new THREE.Mesh(makeSquircleBoxGeometry(w, 0.09, 0.48, 0.35, 8), seatMat);
   seat.position.set(0, 0.35, -0.02);
   g.add(seat);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, kind === "exam" ? 0.58 : 0.50, 0.08), seatMat);
-  back.position.set(0, kind === "exam" ? 0.66 : 0.62, -0.24);
+  const back = new THREE.Mesh(makeSquircleBoxGeometry(w - 0.02, kind === "exam" ? 0.52 : 0.44, 0.08, 0.35, 8), seatMat);
+  back.position.set(0, kind === "exam" ? 0.63 : 0.59, -0.24);
   g.add(back);
 
   for (const [lx, lz] of [
-    [-0.21, -0.22],
-    [0.21, -0.22],
-    [-0.21, 0.18],
-    [0.21, 0.18],
+    [-0.22, -0.22],
+    [0.22, -0.22],
+    [-0.22, 0.18],
+    [0.22, 0.18],
   ]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.02, 0.35, 12), frameMat);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.35, 12), frameMat);
     leg.position.set(lx, 0.175, lz);
     g.add(leg);
   }
@@ -162,23 +305,24 @@ function DualFallbackSvg({ portal, animName }: { portal: MusePortal; animName: s
   const coatColor = portal === "reception" || portal === "billing" ? "#087F5B" : "#FFFFFF";
   return (
     <svg viewBox="0 0 560 190" className="w-full h-full select-none bg-transparent" aria-label={`Kochoo and Pochoo — ${animName}`}>
-      {/* Work Base (Left) */}
+      {/* Work Base (Left): Fluffy Kochoo + Visor Buddy Pochoo */}
       <g>
-        <rect x="42" y="132" width="110" height="36" rx="8" fill="#15324B" />
-        <rect x="64" y="84" width="60" height="58" rx="26" fill={coatColor} stroke="#94a3b8" strokeWidth="1.5" />
-        <circle cx="94" cy="58" r="28" fill="#fde2cc" stroke="#e2b494" strokeWidth="1.5" />
-        <path d="M70 42 C70 21 118 21 118 42 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
-        <rect x="70" y="39" width="48" height="6" rx="2" fill="#f8fafc" stroke="#087F5B" strokeWidth="1.2" />
-        <circle cx="84" cy="57" r="4.2" fill="#15324B" />
-        <circle cx="104" cy="57" r="4.2" fill="#15324B" />
-        <path d="M85 69 Q94 76 103 69" fill="none" stroke="#087F5B" strokeWidth="2.8" strokeLinecap="round" />
+        <rect x="40" y="138" width="110" height="32" rx="8" fill="#15324B" />
+        <rect x="64" y="84" width="62" height="58" rx="28" fill={coatColor} stroke="#94a3b8" strokeWidth="1.5" />
+        <rect x="61" y="34" width="68" height="60" rx="28" fill="#f3ebdc" stroke="#dfd3be" strokeWidth="1.5" />
+        <rect x="74" y="47" width="42" height="33" rx="16" fill="#fbe5d2" />
+        <path d="M72 36 C74 19 116 19 118 36 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
+        <rect x="72" y="34" width="46" height="5" rx="2" fill="#f8fafc" stroke="#087F5B" strokeWidth="1.2" />
+        <ellipse cx="87" cy="61" rx="3" ry="4" fill="#111827" />
+        <ellipse cx="103" cy="61" rx="3" ry="4" fill="#111827" />
+        <path d="M90 69 Q95 73 100 69" fill="none" stroke="#3e2723" strokeWidth="2.2" strokeLinecap="round" />
 
-        <rect x="195" y="92" width="58" height="58" rx="9" fill="#15324B" />
-        <rect x="197" y="100" width="54" height="50" rx="24" fill="#93c5fd" stroke="#94a3b8" strokeWidth="1.5" />
-        <circle cx="224" cy="76" r="25" fill="#fbd8be" stroke="#ddb08f" strokeWidth="1.5" />
-        <path d="M202 67 C204 50 244 50 246 67 Z" fill="#3b2a22" />
-        <circle cx="215" cy="76" r="3.5" fill="#15324B" />
-        <circle cx="233" cy="76" r="3.5" fill="#15324B" />
+        <rect x="195" y="96" width="58" height="54" rx="10" fill="#15324B" />
+        <rect x="197" y="96" width="54" height="52" rx="24" fill="#7dd3fc" stroke="#94a3b8" strokeWidth="1.5" />
+        <rect x="192" y="48" width="64" height="52" rx="22" fill="#4b525c" />
+        <rect x="200" y="57" width="48" height="34" rx="13" fill="#0f172a" />
+        <rect x="211" y="68" width="7" height="14" rx="3.5" fill="#a5f3fc" />
+        <rect x="230" y="68" width="7" height="14" rx="3.5" fill="#a5f3fc" />
       </g>
 
       {/* Fun Base Platform (Right) */}
@@ -253,7 +397,7 @@ export default function ClinicDual3DScene({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.06;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
@@ -266,14 +410,15 @@ export default function ClinicDual3DScene({
 
     // Horizontal wide camera framing BOTH Work Base (left) and Fun Base (right) clearly
     const camera = new THREE.PerspectiveCamera(28, 3.6, 0.1, 35);
-    camera.position.set(0.05, 1.48, 5.45);
+    camera.position.set(0.05, 1.52, 5.45);
     camera.lookAt(0.05, 0.68, 0.05);
 
-    const hemi = new THREE.HemisphereLight(0xfffbeb, 0x334155, 1.15);
+    // Warm studio 3-point lighting inspired by plush reference video
+    const hemi = new THREE.HemisphereLight(0xfffbeb, 0x334155, 1.2);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.4);
-    keyLight.position.set(2.4, 4.8, 3.8);
+    const keyLight = new THREE.DirectionalLight(0xfff5e8, 1.45);
+    keyLight.position.set(-2.6, 4.6, 4.0);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 0.5;
@@ -285,68 +430,140 @@ export default function ClinicDual3DScene({
     keyLight.shadow.bias = -0.0008;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x6ee7b7, 0.62);
-    rimLight.position.set(-3.0, 2.2, -2.2);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.45);
+    fillLight.position.set(3.2, 2.2, 2.6);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0x6ee7b7, 0.55);
+    rimLight.position.set(0.4, 2.8, -3.2);
     scene.add(rimLight);
 
-    // Transparent floor shadow catcher across Work Base + Fun Base
+    // Transparent floor shadow catcher
     const shadowMat = new THREE.ShadowMaterial({ opacity: 0.22 });
-    const shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.6), shadowMat);
+    const shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 3.8), shadowMat);
     shadowCatcher.rotation.x = -Math.PI / 2;
     shadowCatcher.position.y = 0;
     shadowCatcher.receiveShadow = true;
     scene.add(shadowCatcher);
 
-    // Shared Velvet Plush PBR Materials
-    const skinKochoo = new THREE.MeshPhysicalMaterial({
-      color: 0xfde2cc,
-      roughness: 0.82,
-      sheen: 0.55,
-      sheenRoughness: 0.72,
-      sheenColor: new THREE.Color(0xfff1e6),
+    // Shared procedural plush fleece & knit bump textures
+    const fleeceTex = makePlushFleeceTexture("#f4ecdd", "#dfd2ba", "#fffdf8");
+    const fleeceBump = makeNoiseBumpTexture();
+
+    const creamPlushMat = new THREE.MeshPhysicalMaterial({
+      map: fleeceTex,
+      bumpMap: fleeceBump,
+      bumpScale: 0.012,
+      color: 0xfbf6ec,
+      roughness: 0.88,
+      sheen: 0.9,
+      sheenRoughness: 0.65,
+      sheenColor: new THREE.Color(0xffffff),
     });
-    const skinPochoo = new THREE.MeshPhysicalMaterial({
-      color: 0xfad8be,
-      roughness: 0.84,
-      sheen: 0.55,
-      sheenRoughness: 0.72,
-      sheenColor: new THREE.Color(0xfff1e6),
+
+    const kochooFaceMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfbe5d2,
+      roughness: 0.78,
+      sheen: 0.45,
+      sheenRoughness: 0.7,
+      sheenColor: new THREE.Color(0xfff5ed),
     });
-    const whitePlush = new THREE.MeshPhysicalMaterial({
+
+    const whiteTopiMat = new THREE.MeshPhysicalMaterial({
+      bumpMap: fleeceBump,
+      bumpScale: 0.008,
       color: 0xffffff,
-      roughness: 0.76,
-      sheen: 0.75,
-      sheenRoughness: 0.58,
+      roughness: 0.74,
+      sheen: 0.85,
+      sheenRoughness: 0.55,
       sheenColor: new THREE.Color(0xe8f5ef),
     });
-    const topiTrimMat = new THREE.MeshPhysicalMaterial({ color: 0xd1fae5, roughness: 0.55, metalness: 0.1, sheen: 0.6 });
+
+    const whiteCoatMat = new THREE.MeshPhysicalMaterial({
+      bumpMap: fleeceBump,
+      bumpScale: 0.008,
+      color: 0xf8fafc,
+      roughness: 0.76,
+      sheen: 0.75,
+      sheenRoughness: 0.6,
+      sheenColor: new THREE.Color(0xe8f5ef),
+    });
+
+    const topiTrimMat = new THREE.MeshPhysicalMaterial({ color: 0x10b981, roughness: 0.55, sheen: 0.5 });
+
     const amcGreenPlush = new THREE.MeshPhysicalMaterial({
+      bumpMap: fleeceBump,
+      bumpScale: 0.01,
       color: 0x087f5b,
-      roughness: 0.74,
-      sheen: 0.65,
+      roughness: 0.78,
+      sheen: 0.75,
       sheenRoughness: 0.58,
       sheenColor: new THREE.Color(0x6ee7b7),
     });
+
+    const pochooJacketMat = new THREE.MeshPhysicalMaterial({
+      bumpMap: fleeceBump,
+      bumpScale: 0.01,
+      color: 0x7dd3fc,
+      roughness: 0.80,
+      sheen: 0.80,
+      sheenRoughness: 0.60,
+      sheenColor: new THREE.Color(0xe0f2fe),
+    });
+
+    const pochooTeeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x111827,
+      roughness: 0.78,
+      sheen: 0.4,
+    });
+
+    const visorShellMat = new THREE.MeshPhysicalMaterial({
+      color: 0x525864,
+      roughness: 0.36,
+      metalness: 0.14,
+      clearcoat: 0.32,
+      clearcoatRoughness: 0.35,
+    });
+
+    const visorLimbMat = new THREE.MeshPhysicalMaterial({
+      color: 0x626976,
+      roughness: 0.38,
+      metalness: 0.12,
+      clearcoat: 0.25,
+    });
+
+    const visorGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0e131b,
+      roughness: 0.08,
+      metalness: 0.12,
+      clearcoat: 0.95,
+      clearcoatRoughness: 0.08,
+    });
+
+    const visorEyeGlowMat = new THREE.MeshStandardMaterial({
+      color: 0xdffcff,
+      emissive: 0x67e8f9,
+      emissiveIntensity: 0.72,
+      roughness: 0.15,
+    });
+
     const amcNavyMat = new THREE.MeshStandardMaterial({ color: 0x15324b, roughness: 0.56, metalness: 0.08 });
     const deskWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.48, metalness: 0.05 });
     const examPadMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.66 });
-    const cheekMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.85, transparent: true, opacity: 0.65 });
-    const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12 });
-    const irisEmeraldMat = new THREE.MeshStandardMaterial({ color: 0x064e3b, roughness: 0.08, metalness: 0.15 });
-    const irisNavyMat = new THREE.MeshStandardMaterial({ color: 0x15324b, roughness: 0.08, metalness: 0.15 });
-    const pupilMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.05 });
-    const mouthPinkMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.52 });
-    const browMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 });
-    const gloveMat = new THREE.MeshPhysicalMaterial({ color: 0x34d399, roughness: 0.48, sheen: 0.4 });
-    const pochooSweaterMat = new THREE.MeshPhysicalMaterial({
-      color: 0x93c5fd,
-      roughness: 0.82,
-      sheen: 0.75,
-      sheenRoughness: 0.62,
-      sheenColor: new THREE.Color(0xe0f2fe),
+    const softCheekMat = new THREE.MeshStandardMaterial({
+      color: 0xf4a29e,
+      roughness: 0.9,
+      transparent: true,
+      opacity: 0.46,
+      depthWrite: false,
     });
-    const pochooTrouserMat = new THREE.MeshPhysicalMaterial({ color: 0x475569, roughness: 0.82 });
-    const pochooHairMat = new THREE.MeshPhysicalMaterial({ color: 0x3b2a22, roughness: 0.78 });
+    const buttonEyeMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.12, metalness: 0.08 });
+    const eyeSpecMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const kSmileMat = new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.55 });
+    const mouthCoralMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.55 });
+    const gloveMat = new THREE.MeshPhysicalMaterial({ color: 0x34d399, roughness: 0.48, sheen: 0.4 });
+    const shoeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+    const shoeDarkMat = new THREE.MeshStandardMaterial({ color: 0x292f38, roughness: 0.48 });
     const metalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.65 });
     const amberMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 });
 
@@ -376,47 +593,48 @@ export default function ClinicDual3DScene({
     pochooChair.rotation.y = -0.22;
     workBase.add(pochooChair);
 
-    // Role Furniture at Work Base
+    // Role Furniture at Work Base (kept compact in height so Kochoo's cute face & open coat stay unobstructed)
     if (portal === "reception" || portal === "billing" || portal === "reports" || portal === "admin" || portal === "dashboard" || portal === "welcome") {
-      const desk = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.48, 0.34), amcNavyMat);
-      desk.position.set(KOCHOO_HOME_X + 0.04, 0.24, 0.46);
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.36, 0.30), amcNavyMat);
+      desk.position.set(KOCHOO_HOME_X - 0.06, 0.18, 0.48);
       workBase.add(desk);
 
-      const deskTop = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.05, 0.40), amcGreenPlush);
-      deskTop.position.set(KOCHOO_HOME_X + 0.04, 0.50, 0.46);
+      const deskTop = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.045, 0.36), amcGreenPlush);
+      deskTop.position.set(KOCHOO_HOME_X - 0.06, 0.38, 0.48);
       workBase.add(deskTop);
 
-      const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.025, 0.22), metalMat);
-      lapBase.position.set(KOCHOO_HOME_X + 0.06, 0.54, 0.44);
-      lapBase.rotation.y = -0.15;
+      const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.022, 0.20), metalMat);
+      lapBase.position.set(KOCHOO_HOME_X - 0.28, 0.415, 0.46);
+      lapBase.rotation.y = 0.28;
       workBase.add(lapBase);
 
       const lapTex = makeLaptopScreenTexture(portal === "reception" ? "RECEPTION" : "AMC HMS");
       const lapScreen = new THREE.Mesh(
-        new THREE.BoxGeometry(0.35, 0.22, 0.02),
+        new THREE.BoxGeometry(0.32, 0.19, 0.018),
         [metalMat, metalMat, metalMat, metalMat, new THREE.MeshBasicMaterial({ map: lapTex }), metalMat]
       );
-      lapScreen.position.set(KOCHOO_HOME_X + 0.08, 0.64, 0.54);
-      lapScreen.rotation.y = -0.15;
-      lapScreen.rotation.x = -0.26;
+      lapScreen.position.set(KOCHOO_HOME_X - 0.30, 0.50, 0.54);
+      lapScreen.rotation.y = 0.28;
+      lapScreen.rotation.x = -0.24;
       workBase.add(lapScreen);
     }
 
     if (portal === "doctor") {
-      const medDesk = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.48, 0.34), deskWhiteMat);
-      medDesk.position.set(KOCHOO_HOME_X + 0.04, 0.24, 0.46);
+      const medDesk = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.36, 0.30), deskWhiteMat);
+      medDesk.position.set(KOCHOO_HOME_X - 0.06, 0.18, 0.48);
       workBase.add(medDesk);
 
-      const top = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.05, 0.38), amcNavyMat);
-      top.position.set(KOCHOO_HOME_X + 0.04, 0.50, 0.46);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.045, 0.36), amcNavyMat);
+      top.position.set(KOCHOO_HOME_X - 0.06, 0.38, 0.48);
       workBase.add(top);
 
-      const chart = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.30), whitePlush);
-      chart.position.set(KOCHOO_HOME_X + 0.12, 0.535, 0.44);
+      const chart = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.018, 0.26), whiteCoatMat);
+      chart.position.set(KOCHOO_HOME_X - 0.24, 0.415, 0.46);
+      chart.rotation.y = 0.2;
       workBase.add(chart);
 
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.78, 14), metalMat);
-      pole.position.set(-1.02, 0.39, -0.28);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.034, 0.78, 14), metalMat);
+      pole.position.set(-1.04, 0.39, -0.30);
       workBase.add(pole);
 
       const ecgTex = makeEcgScreenTexture();
@@ -424,41 +642,41 @@ export default function ClinicDual3DScene({
         new THREE.BoxGeometry(0.45, 0.27, 0.07),
         [amcNavyMat, amcNavyMat, amcNavyMat, amcNavyMat, new THREE.MeshBasicMaterial({ map: ecgTex }), amcNavyMat]
       );
-      ecgMon.position.set(-1.02, 0.88, -0.26);
+      ecgMon.position.set(-1.04, 0.88, -0.28);
       workBase.add(ecgMon);
     }
 
     if (portal === "lab") {
-      const bench = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.48, 0.36), metalMat);
-      bench.position.set(KOCHOO_HOME_X + 0.04, 0.24, 0.46);
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.36, 0.32), metalMat);
+      bench.position.set(KOCHOO_HOME_X - 0.04, 0.18, 0.48);
       workBase.add(bench);
 
       [0xef4444, 0x0ea5e9, 0x10b981].forEach((col, i) => {
         const tube = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.026, 0.026, 0.15, 12),
+          new THREE.CylinderGeometry(0.024, 0.024, 0.14, 12),
           new THREE.MeshStandardMaterial({ color: col, roughness: 0.25 })
         );
-        tube.position.set(KOCHOO_HOME_X - 0.30 + i * 0.075, 0.56, 0.43);
+        tube.position.set(KOCHOO_HOME_X - 0.38 + i * 0.07, 0.43, 0.45);
         workBase.add(tube);
       });
 
-      const analyzer = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.22), whitePlush);
-      analyzer.position.set(KOCHOO_HOME_X + 0.04, 0.60, 0.45);
+      const analyzer = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.20, 0.20), whiteCoatMat);
+      analyzer.position.set(KOCHOO_HOME_X - 0.08, 0.46, 0.46);
       workBase.add(analyzer);
 
-      const microBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.20), amcNavyMat);
-      microBase.position.set(KOCHOO_HOME_X + 0.34, 0.505, 0.43);
+      const microBase = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.18), amcNavyMat);
+      microBase.position.set(KOCHOO_HOME_X + 0.28, 0.38, 0.45);
       workBase.add(microBase);
 
-      const microTube = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.21, 14), amcGreenPlush);
-      microTube.position.set(KOCHOO_HOME_X + 0.34, 0.635, 0.43);
+      const microTube = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.19, 14), amcGreenPlush);
+      microTube.position.set(KOCHOO_HOME_X + 0.28, 0.49, 0.45);
       microTube.rotation.z = 0.22;
       workBase.add(microTube);
     }
 
     if (portal === "pharmacy") {
-      const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.22, 0.20), whitePlush);
-      cabinet.position.set(KOCHOO_HOME_X - 0.50, 0.61, -0.36);
+      const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.22, 0.20), whiteCoatMat);
+      cabinet.position.set(KOCHOO_HOME_X - 0.50, 0.61, -0.38);
       cabinet.rotation.y = 0.32;
       workBase.add(cabinet);
 
@@ -466,21 +684,21 @@ export default function ClinicDual3DScene({
       for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 3; c++) {
           const item = new THREE.Mesh(
-            c === 1 ? new THREE.CylinderGeometry(0.052, 0.052, 0.17, 14) : new THREE.BoxGeometry(0.13, 0.15, 0.11),
+            c === 1 ? new THREE.CylinderGeometry(0.05, 0.05, 0.16, 14) : new THREE.BoxGeometry(0.13, 0.14, 0.11),
             new THREE.MeshStandardMaterial({ color: boxCols[(r + c) % boxCols.length], roughness: 0.45 })
           );
-          item.position.set(KOCHOO_HOME_X - 0.64 + c * 0.19, 0.35 + r * 0.31, -0.28 + c * 0.05);
+          item.position.set(KOCHOO_HOME_X - 0.64 + c * 0.19, 0.35 + r * 0.31, -0.30 + c * 0.05);
           item.rotation.y = 0.32;
           workBase.add(item);
         }
       }
 
-      const counter = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.48, 0.34), amcNavyMat);
-      counter.position.set(KOCHOO_HOME_X + 0.04, 0.24, 0.46);
+      const counter = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.36, 0.30), amcNavyMat);
+      counter.position.set(KOCHOO_HOME_X - 0.04, 0.18, 0.48);
       workBase.add(counter);
 
-      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.05, 0.38), amcGreenPlush);
-      counterTop.position.set(KOCHOO_HOME_X + 0.04, 0.50, 0.46);
+      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.045, 0.36), amcGreenPlush);
+      counterTop.position.set(KOCHOO_HOME_X - 0.04, 0.38, 0.48);
       workBase.add(counterTop);
     }
 
@@ -491,36 +709,34 @@ export default function ClinicDual3DScene({
       }
     });
 
-    // ================= AREA B: FUN BASE PLATFORM & PROPS (Right Side, x = +1.15) =================
+    // ================= AREA B: FUN BASE PLATFORM & PROPS (Right Side, x = +1.32) =================
     const funBase = new THREE.Group();
-    funBase.position.set(1.22, 0, 0);
+    funBase.position.set(1.32, 0, 0);
     scene.add(funBase);
 
     const playPlatform = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.12, 1.18, 0.045, 42),
+      new THREE.CylinderGeometry(1.06, 1.12, 0.045, 42),
       new THREE.MeshPhysicalMaterial({ color: 0xe8f5ef, roughness: 0.65, sheen: 0.4 })
     );
     playPlatform.position.y = 0.022;
     playPlatform.receiveShadow = true;
     funBase.add(playPlatform);
 
-    const playTrim = new THREE.Mesh(new THREE.TorusGeometry(1.14, 0.022, 10, 48), amcGreenPlush);
+    const playTrim = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.022, 10, 48), amcGreenPlush);
     playTrim.rotation.x = Math.PI / 2;
     playTrim.position.y = 0.042;
     funBase.add(playTrim);
 
-    // Cute bouncy foam star-ball prop
     const starBall = new THREE.Mesh(
-      new THREE.SphereGeometry(0.14, 20, 16),
-      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, roughness: 0.4, sheen: 0.6 })
+      new THREE.SphereGeometry(0.135, 24, 18),
+      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, roughness: 0.38, sheen: 0.6 })
     );
-    starBall.position.set(0.65, 0.18, 0.42);
+    starBall.position.set(0.68, 0.18, 0.38);
     starBall.castShadow = true;
     funBase.add(starBall);
 
-    // Playful Hide-and-Seek Pillar Prop
     const hidePropGroup = new THREE.Group();
-    hidePropGroup.position.set(-0.35, 0.04, -0.18);
+    hidePropGroup.position.set(-0.08, 0.04, -0.52);
     const hidePost = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.92, 24), amcGreenPlush);
     hidePost.position.y = 0.46;
     hidePost.castShadow = true;
@@ -531,72 +747,96 @@ export default function ClinicDual3DScene({
     hidePropGroup.add(hideStar);
     funBase.add(hidePropGroup);
 
-    // ================= CHARACTER 1: PLUSH KOCHOO (+ White Muslim Topi + Handheld Props) =================
+    // ================= CHARACTER 1: FLUFFY PLUSH KOCHOO (+ White Muslim Topi + Open Jacket) =================
     const kochooGroup = new THREE.Group();
     kochooGroup.position.set(KOCHOO_HOME_X, 0, 0);
     scene.add(kochooGroup);
 
     const kLegL = new THREE.Group();
-    kLegL.position.set(-0.11, 0.40, 0.04);
+    kLegL.position.set(-0.115, 0.40, 0.04);
     const kLegR = new THREE.Group();
-    kLegR.position.set(0.11, 0.40, 0.04);
+    kLegR.position.set(0.115, 0.40, 0.04);
     const kLegs = [kLegL, kLegR];
     for (const lg of kLegs) {
-      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.19, 10, 16), amcNavyMat);
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.17, 12, 18), creamPlushMat);
       thigh.rotation.x = Math.PI / 2;
-      thigh.position.set(0, 0, 0.10);
+      thigh.position.set(0, 0, 0.09);
       lg.add(thigh);
-      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.21, 10, 16), amcNavyMat);
-      shin.position.set(0, -0.19, 0.21);
+      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.18, 12, 18), creamPlushMat);
+      shin.position.set(0, -0.18, 0.20);
       lg.add(shin);
-      const boot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), amcNavyMat);
-      boot.scale.set(0.95, 0.65, 1.32);
-      boot.position.set(0, -0.35, 0.25);
-      lg.add(boot);
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.092, 18, 14), creamPlushMat);
+      paw.scale.set(0.95, 0.65, 1.25);
+      paw.position.set(0, -0.34, 0.24);
+      lg.add(paw);
       kochooGroup.add(lg);
     }
 
     const kochooTorso = new THREE.Group();
-    kochooTorso.position.set(0, 0.41, 0);
+    kochooTorso.position.set(0, 0.39, 0);
     kochooGroup.add(kochooTorso);
 
-    const kCoatMat = portal === "reception" || portal === "billing" ? amcGreenPlush : whitePlush;
-    kochooTorso.add(new THREE.Mesh(makePlushPearGeometry(1.04), kCoatMat));
+    // Fluffy cream plush inner torso
+    kochooTorso.add(new THREE.Mesh(makeChubbyTorsoGeometry(1.0), creamPlushMat));
 
-    const kBadge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.03), amcGreenPlush);
-    kBadge.position.set(0.12, 0.34, 0.24);
+    // Open tailored AMC coat/jacket contoured cleanly outside torso (zero Z-fighting)
+    const kJacketMat = portal === "reception" || portal === "billing" ? amcGreenPlush : whiteCoatMat;
+    const kJacketSideMat = kJacketMat.clone();
+    kJacketSideMat.side = THREE.DoubleSide;
+    const kJacket = new THREE.Mesh(makeOpenJacketGeometry(1.0, 0.46), kJacketSideMat);
+    kochooTorso.add(kJacket);
+
+    // Soft jacket lapels framing the cream chest
+    for (const sx of [-1, 1]) {
+      const lapel = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.36, 8, 14), kJacketMat);
+      lapel.position.set(sx * 0.135, 0.27, 0.272);
+      lapel.rotation.z = sx * 0.06;
+      kochooTorso.add(lapel);
+    }
+
+    const kBadge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.065, 0.025), amcGreenPlush);
+    kBadge.position.set(0.19, 0.34, 0.21);
+    kBadge.rotation.y = 0.45;
     kochooTorso.add(kBadge);
 
     if (portal === "doctor") {
-      const tube = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.024, 12, 28, Math.PI * 1.15), amcNavyMat);
-      tube.position.set(0, 0.48, 0.10);
+      const tube = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.022, 12, 28, Math.PI * 1.15), amcNavyMat);
+      tube.position.set(0, 0.49, 0.09);
       tube.rotation.x = 0.88;
       tube.rotation.z = Math.PI + 0.1;
       kochooTorso.add(tube);
-      const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.028, 20), metalMat);
+      const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.024, 20), metalMat);
       bell.rotation.x = Math.PI / 2;
-      bell.position.set(0, 0.28, 0.26);
+      bell.position.set(0, 0.31, 0.275);
       kochooTorso.add(bell);
     }
 
-    const kHandMat = portal === "lab" ? gloveMat : skinKochoo;
+    const kHandMat = portal === "lab" ? gloveMat : creamPlushMat;
     const kochooLeftArm = new THREE.Group();
-    kochooLeftArm.position.set(-0.27, 0.42, 0.03);
-    const kArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.20, 10, 16), kCoatMat);
-    kArmL.position.y = -0.13;
+    kochooLeftArm.position.set(-0.295, 0.43, 0.03);
+    const kArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.076, 0.18, 12, 16), kJacketMat);
+    kArmL.position.y = -0.12;
     kochooLeftArm.add(kArmL);
-    const kHandL = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 14), kHandMat);
-    kHandL.position.set(0, -0.26, 0.04);
+    const kCuffL = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.018, 10, 18), creamPlushMat);
+    kCuffL.rotation.x = Math.PI / 2;
+    kCuffL.position.y = -0.21;
+    kochooLeftArm.add(kCuffL);
+    const kHandL = new THREE.Mesh(new THREE.SphereGeometry(0.078, 18, 14), kHandMat);
+    kHandL.position.set(0, -0.26, 0.03);
     kochooLeftArm.add(kHandL);
     kochooTorso.add(kochooLeftArm);
 
     const kochooRightArm = new THREE.Group();
-    kochooRightArm.position.set(0.27, 0.42, 0.03);
-    const kArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.20, 10, 16), kCoatMat);
-    kArmR.position.y = -0.13;
+    kochooRightArm.position.set(0.295, 0.43, 0.03);
+    const kArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.076, 0.18, 12, 16), kJacketMat);
+    kArmR.position.y = -0.12;
     kochooRightArm.add(kArmR);
-    const kHandR = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 14), kHandMat);
-    kHandR.position.set(0, -0.26, 0.04);
+    const kCuffR = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.018, 10, 18), creamPlushMat);
+    kCuffR.rotation.x = Math.PI / 2;
+    kCuffR.position.y = -0.21;
+    kochooRightArm.add(kCuffR);
+    const kHandR = new THREE.Mesh(new THREE.SphereGeometry(0.078, 18, 14), kHandMat);
+    kHandR.position.set(0, -0.26, 0.03);
     kochooRightArm.add(kHandR);
 
     const kThumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.06, 8, 12), kHandMat);
@@ -604,12 +844,12 @@ export default function ClinicDual3DScene({
     kThumb.visible = false;
     kochooRightArm.add(kThumb);
 
-    // Handheld 3D Role Props attached to Kochoo's Hands!
+    // Handheld 3D Role Props attached to Kochoo's Hands
     const propMap: Record<Exclude<HeldProp, "none">, THREE.Object3D> = {
       clipboard: (() => {
         const g = new THREE.Group();
         g.position.set(-0.04, -0.28, 0.12);
-        const board = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.02), whitePlush);
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.02), whiteCoatMat);
         g.add(board);
         const clip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 0.03), amcGreenPlush);
         clip.position.y = 0.11;
@@ -672,106 +912,87 @@ export default function ClinicDual3DScene({
     }
     kochooTorso.add(kochooRightArm);
 
-    // KOCHOO Head + Plush Sculpted Cheeks + Big Sparkling Eyes + White Muslim Topi
+    // KOCHOO Head: Fluffy Oatmeal-Cream Hood + Smooth Peach-Cream Face Window + Tiny Button Eyes & Tiny Smile + White Muslim Topi
     const kochooHead = new THREE.Group();
-    kochooHead.position.set(0, 0.78, 0.01);
+    kochooHead.position.set(0, 0.77, 0.01);
     kochooTorso.add(kochooHead);
 
-    const kHeadMesh = new THREE.Mesh(new THREE.SphereGeometry(0.355, 32, 24), skinKochoo);
-    kHeadMesh.scale.set(1.06, 0.96, 1.0);
-    kochooHead.add(kHeadMesh);
+    const kHood = new THREE.Mesh(makeSquircleBoxGeometry(0.72, 0.60, 0.56, 0.62, 16), creamPlushMat);
+    kochooHead.add(kHood);
 
-    for (const sx of [-0.34, 0.34]) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), skinKochoo);
-      ear.position.set(sx, 0, 0);
-      kochooHead.add(ear);
-    }
+    // Warm face window inset cleanly ahead of hood center (z front = 0.30 vs hood 0.28 -> zero Z-fighting)
+    const kFaceWindow = new THREE.Mesh(makeSquircleBoxGeometry(0.47, 0.35, 0.16, 0.56, 12), kochooFaceMat);
+    kFaceWindow.position.set(0, -0.015, 0.22);
+    kochooHead.add(kFaceWindow);
 
+    // Traditional White Muslim Topi sitting cleanly above the plush hood (snug traditional flat-domed profile)
     const topiGroup = new THREE.Group();
-    topiGroup.position.set(0, 0.24, -0.01);
-    topiGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.295, 0.308, 0.145, 32), whitePlush));
+    topiGroup.position.set(0, 0.275, -0.01);
+    const topiBand = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.262, 0.082, 32), whiteTopiMat);
+    topiGroup.add(topiBand);
     const topiDome = new THREE.Mesh(
-      new THREE.SphereGeometry(0.295, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-      whitePlush
+      new THREE.SphereGeometry(0.245, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      whiteTopiMat
     );
-    topiDome.position.y = 0.065;
+    topiDome.scale.set(1, 0.48, 1);
+    topiDome.position.y = 0.038;
     topiGroup.add(topiDome);
-    const topiTrim = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.022, 12, 36), topiTrimMat);
+    const topiTrim = new THREE.Mesh(new THREE.TorusGeometry(0.260, 0.014, 12, 36), topiTrimMat);
     topiTrim.rotation.x = Math.PI / 2;
-    topiTrim.position.y = -0.055;
+    topiTrim.position.y = -0.038;
     topiGroup.add(topiTrim);
     kochooHead.add(topiGroup);
 
-    const kNose = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), skinKochoo);
-    kNose.position.set(0, -0.03, 0.355);
-    kochooHead.add(kNose);
-
-    for (const sx of [-0.18, 0.18]) {
-      const ch = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 12), cheekMat);
-      ch.scale.set(1.3, 0.85, 0.5);
-      ch.position.set(sx, -0.07, 0.295);
+    // Subtle soft coral cheek ovals flush on face inset
+    for (const sx of [-0.145, 0.145]) {
+      const ch = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), softCheekMat);
+      ch.scale.set(1.25, 0.72, 0.22);
+      ch.position.set(sx, -0.055, 0.296);
       kochooHead.add(ch);
     }
 
-    const kochooEyelids: THREE.Mesh[] = [];
-    const kochooBrows: THREE.Mesh[] = [];
-    for (const sx of [-0.125, 0.125]) {
-      const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.082, 22, 18), eyeWhiteMat);
-      eyeW.position.set(sx, 0.045, 0.285);
-      kochooHead.add(eyeW);
+    // Crisp small glossy black button eyes (animated smoothly by scale — zero Z-fighting!)
+    const kochooEyeGroups: THREE.Group[] = [];
+    for (const sx of [-0.095, 0.095]) {
+      const eg = new THREE.Group();
+      eg.position.set(sx, 0.025, 0.304);
 
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.054, 18, 16), irisEmeraldMat);
-      iris.position.set(sx, 0.045, 0.324);
-      kochooHead.add(iris);
+      const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(0.033, 18, 14), buttonEyeMat);
+      eyeBall.scale.set(0.88, 1.15, 0.55);
+      eg.add(eyeBall);
 
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 12), pupilMat);
-      pupil.position.set(sx, 0.045, 0.354);
-      kochooHead.add(pupil);
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.010, 10, 8), eyeSpecMat);
+      shine.position.set(0.010, 0.014, 0.019);
+      eg.add(shine);
 
-      const gl1 = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), eyeWhiteMat);
-      gl1.position.set(sx + 0.018, 0.064, 0.376);
-      kochooHead.add(gl1);
-
-      const lid = new THREE.Mesh(
-        new THREE.SphereGeometry(0.085, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-        skinKochoo
-      );
-      lid.position.set(sx, 0.045, 0.289);
-      lid.rotation.x = -0.3;
-      lid.scale.y = 0.06;
-      kochooHead.add(lid);
-      kochooEyelids.push(lid);
-
-      const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.075, 6, 8), browMat);
-      brow.rotation.z = Math.PI / 2;
-      brow.position.set(sx, 0.155, 0.315);
-      kochooHead.add(brow);
-      kochooBrows.push(brow);
+      kochooHead.add(eg);
+      kochooEyeGroups.push(eg);
     }
 
-    if (portal === "lab") {
-      const gogMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.3, roughness: 0.1 });
-      const frMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
-      for (const sx of [-0.125, 0.125]) {
-        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.115, 0.02), gogMat);
-        lens.position.set(sx, 0.045, 0.365);
-        kochooHead.add(lens);
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.012, 8, 20), frMat);
-        rim.position.set(sx, 0.045, 0.370);
-        kochooHead.add(rim);
-      }
-    }
-
-    const kochooSmile = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.019, 10, 24, Math.PI), amcGreenPlush);
-    kochooSmile.position.set(0, -0.105, 0.32);
+    // Tiny adorable delicate dark-warm smile right between eyes
+    const kochooSmile = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.0075, 10, 20, Math.PI), kSmileMat);
+    kochooSmile.position.set(0, -0.048, 0.308);
     kochooSmile.rotation.z = Math.PI;
     kochooHead.add(kochooSmile);
 
-    const kochooOpenMouth = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), mouthPinkMat);
-    kochooOpenMouth.scale.set(1.0, 1.15, 0.5);
-    kochooOpenMouth.position.set(0, -0.125, 0.33);
+    const kochooOpenMouth = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 12), mouthCoralMat);
+    kochooOpenMouth.scale.set(1.0, 1.25, 0.5);
+    kochooOpenMouth.position.set(0, -0.058, 0.308);
     kochooOpenMouth.visible = false;
     kochooHead.add(kochooOpenMouth);
+
+    if (portal === "lab") {
+      const gogMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.25, roughness: 0.1 });
+      const frMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
+      for (const sx of [-0.095, 0.095]) {
+        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.09, 0.015), gogMat);
+        lens.position.set(sx, 0.025, 0.324);
+        kochooHead.add(lens);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.009, 8, 20), frMat);
+        rim.position.set(sx, 0.025, 0.328);
+        kochooHead.add(rim);
+      }
+    }
 
     kochooGroup.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
@@ -780,7 +1001,7 @@ export default function ClinicDual3DScene({
       }
     });
 
-    // ================= CHARACTER 2: PLUSH POCHOO =================
+    // ================= CHARACTER 2: VISOR-SCREEN BUDDY POCHOO (Sky-Blue Jacket + Glowing Pill Eyes, ZERO Hair Clipping) =================
     const pochooGroup = new THREE.Group();
     pochooGroup.position.set(POCHOO_HOME_X, 0, 0.04);
     scene.add(pochooGroup);
@@ -791,127 +1012,113 @@ export default function ClinicDual3DScene({
     pLegR.position.set(0.11, 0.40, 0.04);
     const pLegs = [pLegL, pLegR];
     for (const lg of pLegs) {
-      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.20, 10, 14), pochooTrouserMat);
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.070, 0.18, 12, 16), visorLimbMat);
       thigh.rotation.x = Math.PI / 2;
-      thigh.position.set(0, 0, 0.11);
+      thigh.position.set(0, 0, 0.10);
       lg.add(thigh);
-      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.22, 10, 14), pochooTrouserMat);
-      shin.position.set(0, -0.19, 0.23);
+      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.19, 12, 16), visorLimbMat);
+      shin.position.set(0, -0.18, 0.21);
       lg.add(shin);
-      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.084, 14, 12), amcNavyMat);
-      shoe.scale.set(0.95, 0.65, 1.3);
-      shoe.position.set(0, -0.35, 0.27);
+      // Cute dual-tone sneaker
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 12), shoeDarkMat);
+      shoe.scale.set(0.95, 0.62, 1.32);
+      shoe.position.set(0, -0.34, 0.25);
       lg.add(shoe);
+      const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.086, 0.022, 16), shoeWhiteMat);
+      sole.scale.set(0.95, 1, 1.3);
+      sole.position.set(0, -0.378, 0.25);
+      lg.add(sole);
       pochooGroup.add(lg);
     }
 
     const pochooTorso = new THREE.Group();
-    pochooTorso.position.set(0, 0.41, -0.02);
+    pochooTorso.position.set(0, 0.39, -0.02);
     pochooGroup.add(pochooTorso);
 
-    pochooTorso.add(new THREE.Mesh(makePlushPearGeometry(0.96), pochooSweaterMat));
+    // Dark inner shirt + AMC emblem + sky-blue zip jacket
+    pochooTorso.add(new THREE.Mesh(makeChubbyTorsoGeometry(0.93), pochooTeeMat));
 
-    const pCollar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.036, 10, 24), whitePlush);
-    pCollar.rotation.x = Math.PI / 2 + 0.15;
-    pCollar.position.set(0, 0.46, 0.02);
+    const pEmblem = new THREE.Mesh(
+      new THREE.CircleGeometry(0.085, 24),
+      new THREE.MeshBasicMaterial({ map: makeEmblemTexture() })
+    );
+    pEmblem.position.set(0, 0.27, 0.285);
+    pochooTorso.add(pEmblem);
+
+    const pJacketSideMat = pochooJacketMat.clone();
+    pJacketSideMat.side = THREE.DoubleSide;
+    const pJacket = new THREE.Mesh(makeOpenJacketGeometry(0.93, 0.48), pJacketSideMat);
+    pochooTorso.add(pJacket);
+
+    for (const sx of [-1, 1]) {
+      const lapel = new THREE.Mesh(new THREE.CapsuleGeometry(0.031, 0.35, 8, 14), pochooJacketMat);
+      lapel.position.set(sx * 0.13, 0.265, 0.256);
+      lapel.rotation.z = sx * 0.05;
+      pochooTorso.add(lapel);
+    }
+
+    const pCollar = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.032, 10, 24, Math.PI * 1.45), pochooJacketMat);
+    pCollar.rotation.x = Math.PI / 2 + 0.12;
+    pCollar.rotation.z = Math.PI * 0.78;
+    pCollar.position.set(0, 0.47, 0.01);
     pochooTorso.add(pCollar);
 
     const pochooLeftArm = new THREE.Group();
-    pochooLeftArm.position.set(-0.24, 0.40, 0.02);
-    const pArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.20, 10, 14), pochooSweaterMat);
-    pArmL.position.y = -0.13;
+    pochooLeftArm.position.set(-0.27, 0.41, 0.02);
+    const pArmL = new THREE.Mesh(new THREE.CapsuleGeometry(0.066, 0.18, 12, 16), pochooJacketMat);
+    pArmL.position.y = -0.12;
     pochooLeftArm.add(pArmL);
-    const pHandL = new THREE.Mesh(new THREE.SphereGeometry(0.064, 14, 12), skinPochoo);
-    pHandL.position.y = -0.26;
+    const pHandL = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 14), visorLimbMat);
+    pHandL.position.set(0, -0.25, 0.02);
     pochooLeftArm.add(pHandL);
     pochooTorso.add(pochooLeftArm);
 
     const pochooRightArm = new THREE.Group();
-    pochooRightArm.position.set(0.24, 0.40, 0.02);
-    const pArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.060, 0.20, 10, 14), pochooSweaterMat);
-    pArmR.position.y = -0.13;
+    pochooRightArm.position.set(0.27, 0.41, 0.02);
+    const pArmR = new THREE.Mesh(new THREE.CapsuleGeometry(0.066, 0.18, 12, 16), pochooJacketMat);
+    pArmR.position.y = -0.12;
     pochooRightArm.add(pArmR);
-    const pHandR = new THREE.Mesh(new THREE.SphereGeometry(0.064, 14, 12), skinPochoo);
-    pHandR.position.y = -0.26;
+    const pHandR = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 14), visorLimbMat);
+    pHandR.position.set(0, -0.25, 0.02);
     pochooRightArm.add(pHandR);
     pochooTorso.add(pochooRightArm);
 
+    // POCHOO Head: Smooth rounded charcoal CRT/visor helmet + dark glossy curved screen + glowing pill eyes
     const pochooHead = new THREE.Group();
-    pochooHead.position.set(0, 0.74, 0.02);
+    pochooHead.position.set(0, 0.75, 0.02);
     pochooTorso.add(pochooHead);
 
-    const pHeadMesh = new THREE.Mesh(new THREE.SphereGeometry(0.325, 32, 24), skinPochoo);
-    pHeadMesh.scale.set(1.06, 0.96, 1.0);
-    pochooHead.add(pHeadMesh);
+    const pHelmet = new THREE.Mesh(makeSquircleBoxGeometry(0.66, 0.54, 0.56, 0.44, 16), visorShellMat);
+    pochooHead.add(pHelmet);
 
-    const pHair = new THREE.Mesh(
-      new THREE.SphereGeometry(0.335, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
-      pochooHairMat
-    );
-    pHair.rotation.x = -0.22;
-    pochooHead.add(pHair);
-
-    const pCurl = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), pochooHairMat);
-    pCurl.position.set(0, 0.33, 0.14);
-    pochooHead.add(pCurl);
-
-    for (const sx of [-0.31, 0.31]) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.060, 14, 12), skinPochoo);
-      ear.position.set(sx, 0, 0);
-      pochooHead.add(ear);
+    for (const sx of [-0.32, 0.32]) {
+      const sideCap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 20), visorLimbMat);
+      sideCap.rotation.z = Math.PI / 2;
+      sideCap.position.set(sx, 0, -0.02);
+      pochooHead.add(sideCap);
     }
 
-    const pNose = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 12), skinPochoo);
-    pNose.position.set(0, -0.025, 0.325);
-    pochooHead.add(pNose);
+    // Glossy obsidian screen inset cleanly forward (z = 0.165 + half-depth 0.135 -> surface z = 0.30, well ahead of pHelmet!)
+    const pScreen = new THREE.Mesh(makeSquircleBoxGeometry(0.49, 0.35, 0.25, 0.36, 12), visorGlassMat);
+    pScreen.position.set(0, 0.005, 0.175);
+    pochooHead.add(pScreen);
 
-    for (const sx of [-0.165, 0.165]) {
-      const ch = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 12), cheekMat);
-      ch.scale.set(1.25, 0.85, 0.5);
-      ch.position.set(sx, -0.065, 0.27);
-      pochooHead.add(ch);
+    // Glowing rounded pill eyes on the dark visor
+    const pochooEyePills: THREE.Mesh[] = [];
+    for (const sx of [-0.095, 0.095]) {
+      const pill = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.062, 10, 16), visorEyeGlowMat);
+      pill.scale.set(1.0, 1.0, 0.35);
+      pill.position.set(sx, 0.015, 0.305);
+      pochooHead.add(pill);
+      pochooEyePills.push(pill);
     }
 
-    const pochooEyelids: THREE.Mesh[] = [];
-    for (const sx of [-0.11, 0.11]) {
-      const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.072, 20, 16), eyeWhiteMat);
-      eyeW.position.set(sx, 0.035, 0.265);
-      pochooHead.add(eyeW);
-
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.046, 16, 14), irisNavyMat);
-      iris.position.set(sx, 0.035, 0.302);
-      pochooHead.add(iris);
-
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.027, 12, 10), pupilMat);
-      pupil.position.set(sx, 0.035, 0.328);
-      pochooHead.add(pupil);
-
-      const gl = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 10), eyeWhiteMat);
-      gl.position.set(sx + 0.015, 0.052, 0.346);
-      pochooHead.add(gl);
-
-      const lid = new THREE.Mesh(
-        new THREE.SphereGeometry(0.075, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-        skinPochoo
-      );
-      lid.position.set(sx, 0.035, 0.269);
-      lid.rotation.x = -0.15;
-      lid.scale.y = 0.62;
-      pochooHead.add(lid);
-      pochooEyelids.push(lid);
-    }
-
-    const pochooMouth = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.015, 10, 20, Math.PI), browMat);
-    pochooMouth.position.set(0, -0.095, 0.295);
-    pochooMouth.rotation.z = Math.PI;
-    pochooMouth.scale.set(0.9, 0.45, 1);
-    pochooHead.add(pochooMouth);
-
-    const pochooOpenMouth = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 12), mouthPinkMat);
-    pochooOpenMouth.scale.set(1.0, 1.2, 0.5);
-    pochooOpenMouth.position.set(0, -0.105, 0.305);
-    pochooOpenMouth.visible = false;
-    pochooHead.add(pochooOpenMouth);
+    // Subtle LED open-mouth indicator ONLY visible on laugh/surprised/yawn
+    const pochooLedMouth = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 10), visorEyeGlowMat);
+    pochooLedMouth.scale.set(1.2, 0.85, 0.3);
+    pochooLedMouth.position.set(0, -0.075, 0.305);
+    pochooLedMouth.visible = false;
+    pochooHead.add(pochooLedMouth);
 
     pochooGroup.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
@@ -942,7 +1149,6 @@ export default function ClinicDual3DScene({
       const h = Math.max(120, container.clientHeight);
       const aspect = w / h;
       camera.aspect = aspect;
-      // Pull back gracefully on narrower phones so Work Base & Fun Base both stay completely framed
       camera.position.z = aspect < 1.8 ? 8.2 : aspect < 2.8 ? 6.6 : 5.3;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -951,35 +1157,43 @@ export default function ClinicDual3DScene({
     const ro = new ResizeObserver(handleResize);
     ro.observe(container);
 
-    function eyeTargetScale(expr: EyeExpr, t: number, defaultLid: number): number {
-      if (expr === "sleepy") return 0.68;
-      if (expr === "squint") return 0.78;
-      if (expr === "wide") return 0.02;
-      if (expr === "wink") return 0.85;
-      if (expr === "confused") return 0.24;
-      return t % 3.6 > 3.42 ? 0.94 : defaultLid;
+    function eyeScaleYForExpr(expr: EyeExpr, t: number, defaultY: number): number {
+      if (expr === "sleepy") return 0.36;
+      if (expr === "squint") return 0.26;
+      if (expr === "wide") return 1.24;
+      if (expr === "wink") return 0.14;
+      if (expr === "confused") return 0.72;
+      return t % 3.8 > 3.64 ? 0.10 : defaultY;
     }
 
-    function applyMouth(mExpr: MouthExpr, openMesh: THREE.Mesh, smileMesh: THREE.Mesh) {
+    function applyKochooMouth(mExpr: MouthExpr) {
       if (mExpr === "openLaugh" || mExpr === "surprisedO" || mExpr === "yawn") {
-        openMesh.visible = true;
-        smileMesh.visible = false;
-        openMesh.scale.set(
+        kochooOpenMouth.visible = true;
+        kochooSmile.visible = false;
+        kochooOpenMouth.scale.set(
           mExpr === "openLaugh" ? 1.2 : 0.9,
-          mExpr === "yawn" ? 1.35 : 1.1,
+          mExpr === "yawn" ? 1.35 : 1.05,
           0.5
         );
       } else {
-        openMesh.visible = false;
-        smileMesh.visible = true;
-        const sy = mExpr === "grin" ? 1.25 : mExpr === "funny" ? 0.65 : mExpr === "calm" ? 0.42 : 0.95;
-        smileMesh.scale.set(1, sy, 1);
+        kochooOpenMouth.visible = false;
+        kochooSmile.visible = true;
+        const sy = mExpr === "grin" ? 1.25 : mExpr === "funny" ? 0.7 : mExpr === "calm" ? 0.55 : 1.0;
+        kochooSmile.scale.set(1, sy, 1);
+      }
+    }
+
+    function applyPochooMouth(mExpr: MouthExpr) {
+      if (mExpr === "openLaugh" || mExpr === "surprisedO" || mExpr === "yawn") {
+        pochooLedMouth.visible = true;
+        pochooLedMouth.scale.set(mExpr === "openLaugh" ? 1.35 : 0.9, mExpr === "yawn" ? 1.25 : 0.9, 0.3);
+      } else {
+        pochooLedMouth.visible = false;
       }
     }
 
     function applyLegPose(legs: THREE.Group[], pose: CharacterPose, t: number) {
       const stride = pose.walkStride;
-      const targetThighX = pose.seated ? 0 : -Math.PI / 2;
       legs.forEach((lg, idx) => {
         const swing = stride > 0 ? Math.sin(t * 11 * stride + idx * Math.PI) * 0.45 : 0;
         const thigh = lg.children[0] as THREE.Mesh;
@@ -994,7 +1208,6 @@ export default function ClinicDual3DScene({
           thigh.position.z += (0 - thigh.position.z) * 0.2;
           shin.position.z += (0 - shin.position.z) * 0.2;
         }
-        void targetThighX;
       });
     }
 
@@ -1021,21 +1234,15 @@ export default function ClinicDual3DScene({
       const pp = frame.pochoo;
       const d = st.dragOffsets;
 
-      // Toggle handheld prop cleanly
       for (const [k, obj] of Object.entries(propMap)) {
         obj.visible = k === frame.prop;
       }
       kThumb.visible = Boolean(kp.thumbUp);
-      topiGroup.position.y += ((0.24 + (kp.topiLift || 0)) - topiGroup.position.y) * 0.22;
+      topiGroup.position.y += ((0.275 + (kp.topiLift || 0)) - topiGroup.position.y) * 0.22;
 
-      // Hide prop emphasis in Fun Base
       starBall.position.y = 0.18 + Math.abs(Math.sin(t * 2.5)) * 0.05;
       hideStar.rotation.y = t * 1.4;
-      if (frame.showHideProp) {
-        hidePropGroup.scale.setScalar(1.06);
-      } else {
-        hidePropGroup.scale.setScalar(1.0);
-      }
+      hidePropGroup.scale.setScalar(frame.showHideProp ? 1.06 : 1.0);
 
       // Smooth Pose Blending for KOCHOO
       kochooGroup.position.x += (KOCHOO_HOME_X + kp.x + d.kx - kochooGroup.position.x) * 0.18;
@@ -1045,7 +1252,7 @@ export default function ClinicDual3DScene({
 
       kochooTorso.rotation.x += (kp.torsoRotX - kochooTorso.rotation.x) * 0.18;
       kochooTorso.rotation.z += (kp.torsoRotZ - kochooTorso.rotation.z) * 0.18;
-      kochooTorso.scale.y = 1 + Math.sin(t * 2.6) * 0.016;
+      kochooTorso.scale.y = 1 + Math.sin(t * 2.6) * 0.015;
 
       kochooHead.rotation.x += (kp.headRotX - kochooHead.rotation.x) * 0.2;
       kochooHead.rotation.y += (kp.headRotY - kochooHead.rotation.y) * 0.2;
@@ -1058,16 +1265,13 @@ export default function ClinicDual3DScene({
 
       applyLegPose(kLegs, kp, t);
 
-      const kLid = eyeTargetScale(kp.eye, t, 0.06);
-      kochooEyelids.forEach((lid, i) => {
-        const tgt = kp.eye === "wink" && i === 0 ? 0.06 : kLid;
-        lid.scale.y += (tgt - lid.scale.y) * 0.3;
+      const kEyeSY = eyeScaleYForExpr(kp.eye, t, 1.0);
+      kochooEyeGroups.forEach((eg, i) => {
+        const tgt = kp.eye === "wink" && i === 0 ? 1.0 : kEyeSY;
+        eg.scale.y += (tgt - eg.scale.y) * 0.28;
+        eg.scale.x += ((kp.eye === "wide" ? 1.18 : 1.0) - eg.scale.x) * 0.25;
       });
-      kochooBrows.forEach((b, i) => {
-        b.rotation.z =
-          Math.PI / 2 + (kp.eye === "confused" ? (i === 0 ? 0.25 : -0.25) : 0);
-      });
-      applyMouth(kp.mouth, kochooOpenMouth, kochooSmile);
+      applyKochooMouth(kp.mouth);
 
       // Smooth Pose Blending for POCHOO
       pochooGroup.position.x += (POCHOO_HOME_X + pp.x + d.px - pochooGroup.position.x) * 0.16;
@@ -1090,14 +1294,14 @@ export default function ClinicDual3DScene({
 
       applyLegPose(pLegs, pp, t);
 
-      const pLid = eyeTargetScale(pp.eye, t + 1.4, 0.58);
-      pochooEyelids.forEach((lid, i) => {
-        const tgt = pp.eye === "wink" && i === 0 ? 0.08 : pLid;
-        lid.scale.y += (tgt - lid.scale.y) * 0.25;
+      const pEyeSY = eyeScaleYForExpr(pp.eye, t + 1.6, 0.92);
+      pochooEyePills.forEach((pill, i) => {
+        const tgt = pp.eye === "wink" && i === 0 ? 0.95 : pEyeSY;
+        pill.scale.y += (tgt - pill.scale.y) * 0.26;
+        pill.scale.x += ((pp.eye === "wide" ? 1.15 : pp.eye === "squint" ? 1.18 : 1.0) - pill.scale.x) * 0.25;
       });
-      applyMouth(pp.mouth, pochooOpenMouth, pochooMouth);
+      applyPochooMouth(pp.mouth);
 
-      // Sparkles when celebratory / heart action active
       sparkles.forEach((sm, idx) => {
         const mat = sm.material as THREE.MeshStandardMaterial;
         if (frame.sparkles !== "none") {

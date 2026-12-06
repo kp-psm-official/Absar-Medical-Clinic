@@ -475,12 +475,12 @@ export default function RoleMuseMascot({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             onPointerDown={(e) => startDragInteraction("duo", e)}
             title="Drag here to move BOTH Kochoo and Pochoo together!"
-            className={`touch-none select-none px-2 py-1 rounded-lg text-[11px] font-bold border transition ${
+            className={`touch-none select-none px-2 py-0.5 rounded-lg text-[10.5px] font-bold border transition ${
               draggingTarget === "duo"
                 ? "bg-amber-500 text-white border-amber-500 cursor-grabbing"
                 : "bg-amber-50 text-amber-900 border-amber-300 cursor-grab hover:bg-amber-100"
@@ -491,21 +491,21 @@ export default function RoleMuseMascot({
           <button
             type="button"
             onClick={singleTapKochoo}
-            className="bg-amc-green text-white px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-amc-dark transition"
+            className="bg-amc-green text-white px-2 py-0.5 rounded-lg text-[10.5px] font-bold hover:bg-amc-dark transition"
           >
             Tap Kochoo
           </button>
           <button
             type="button"
             onClick={singleTapPochoo}
-            className="bg-amc-navy text-white px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-amc-dark transition"
+            className="bg-amc-navy text-white px-2 py-0.5 rounded-lg text-[10.5px] font-bold hover:bg-amc-dark transition"
           >
             Tap Pochoo
           </button>
           <button
             type="button"
             onClick={triggerDuoFun}
-            className="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-amc-dark transition"
+            className="bg-emerald-600 text-white px-2 py-0.5 rounded-lg text-[10.5px] font-bold hover:bg-amc-dark transition"
           >
             Duo Fun!
           </button>
@@ -516,7 +516,7 @@ export default function RoleMuseMascot({
                 setDragOffsets(ZERO_OFFSETS);
                 persistOffsets(ZERO_OFFSETS);
               }}
-              className="border border-slate-300 bg-white text-slate-700 px-2 py-1 rounded-lg text-[10px] font-bold hover:bg-slate-50"
+              className="border border-slate-300 bg-white text-slate-700 px-2 py-0.5 rounded-lg text-[10px] font-bold hover:bg-slate-50"
             >
               Return to Stage
             </button>
@@ -524,14 +524,14 @@ export default function RoleMuseMascot({
           <button
             type="button"
             onClick={() => updatePrefs({ drawerOpen: !prefs.drawerOpen })}
-            className="bg-emerald-50 border border-emerald-200 text-amc-navy px-2 py-1 rounded-lg text-[10px] font-bold hover:bg-emerald-100"
+            className="bg-emerald-50 border border-emerald-200 text-amc-navy px-2 py-0.5 rounded-lg text-[10px] font-bold hover:bg-emerald-100"
           >
             {prefs.drawerOpen ? "Close Actions" : `100 Actions (${workCount}+25)`}
           </button>
           <button
             type="button"
             onClick={() => updatePrefs({ animationsEnabled: !prefs.animationsEnabled })}
-            className="border border-slate-300 bg-white text-slate-700 px-2 py-1 rounded-lg text-[10px] font-bold hover:bg-slate-50"
+            className="border border-slate-300 bg-white text-slate-700 px-2 py-0.5 rounded-lg text-[10px] font-bold hover:bg-slate-50"
           >
             {animationsOn ? "Motion On" : "Motion Off"}
           </button>
@@ -539,7 +539,7 @@ export default function RoleMuseMascot({
             type="button"
             onClick={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
             title="Sound effects (muted by default)"
-            className="border border-slate-300 bg-white text-slate-700 px-2 py-1 rounded-lg text-[11px] font-bold hover:bg-slate-50"
+            className="border border-slate-300 bg-white text-slate-700 px-2 py-0.5 rounded-lg text-[10.5px] font-bold hover:bg-slate-50"
           >
             {prefs.soundEnabled ? "🔊" : "🔇"}
           </button>
