@@ -1,9 +1,6 @@
-// ABSAR MEDICAL CLINIC (AMC) - Prisma schema v2
+// ABSAR MEDICAL CLINIC (AMC) - Prisma schema v3 (Enterprise RBAC + Integrated HMS)
 // Production / Vercel: Postgres (Neon, free tier, region Singapore / sin1)
-// DATABASE_URL is set in Vercel by the Neon integration (amc-clinic-db).
-// The Vercel build runs prisma db push + the seed (see scripts/vercel-db-setup.mjs).
-// Localhost: set DATABASE_URL to the same Neon Postgres URL in .env
-// (the old local SQLite dev.db is no longer used by the app).
+// All additions use safe defaults or nullable fields to preserve existing data.
 generator client {
   provider = "prisma-client-js"
 }
@@ -14,67 +11,114 @@ datasource db {
 }
 
 model Doctor {
-  id           Int           @id @default(autoincrement())
-  name         String
-  department   String // speciality / department, e.g. General Medicine
-  fee          Int // consultation fee in PKR
-  qualification String       @default("")
-  about        String        @default("")
-  photoUrl     String        @default("")
-  showOnHome   Boolean       @default(false) // Admin ticks this to show the doctor on the home page (only with a photo)
-  mainDoctor   Boolean       @default(false) // Main doctor: sees ALL medicines and ALL lab tests in the Doctor portal. Other doctors see only their own speciality's medicines/tests.
-  active       Boolean       @default(true)
-  createdAt    DateTime      @default(now())
-  visits       Visit[]
-  appointments Appointment[]
-  staffAccount Staff? // the doctor's own Staff login account (role DOCTOR), set by Admin in the Admin portal. One login per doctor.
+  id            Int             @id @default(autoincrement())
+  name          String
+  department    String
+  fee           Int
+  qualification String          @default("")
+  about         String          @default("")
+  photoUrl      String          @default("")
+  showOnHome    Boolean         @default(false)
+  mainDoctor    Boolean         @default(false)
+  active        Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  visits        Visit[]
+  appointments  Appointment[]
+  recalls       PatientRecall[]
+  staffAccount  Staff?
 }
 
 model Patient {
-  id         Int      @id @default(autoincrement())
-  name       String
-  fatherName String   @default("")
-  cnic       String   @default("")
-  phone      String
-  address    String   @default("")
-  age        Int      @default(0)
-  gender     String   @default("Male")
-  createdAt  DateTime @default(now())
-  visits     Visit[]
-  directSales DirectSale[]
+  id               Int             @id @default(autoincrement())
+  name             String
+  fatherName       String          @default("")
+  cnic             String          @default("")
+  phone            String
+  address          String          @default("")
+  age              Int             @default(0)
+  gender           String          @default("Male")
+  dob              String          @default("")
+  emergencyContact String          @default("")
+  allergies        String          @default("")
+  medicalHistory   String          @default("")
+  createdAt        DateTime        @default(now())
+  visits           Visit[]
+  directSales      DirectSale[]
+  recalls          PatientRecall[]
+
+  @@index([name])
+  @@index([phone])
+  @@index([cnic])
 }
 
 model Medicine {
-  id           Int      @id @default(autoincrement())
-  brandName    String
-  generic      String // formula / generic composition
-  strength     String   @default("")
-  category     String   @default("General")
-  dosageForm   String   @default("Tablet")
-  manufacturer String   @default("")
-  expiry       String   @default("")
-  stock        Int      @default(0)
-  lowStockAt   Int      @default(10)
-  price        Int // price in PKR per packSize as listed
-  packSize     String   @default("10 tablets")
-  tabletsPerPack Int    @default(10)
-  source       String   @default("curated") // "curated" (AMC list) or "medinfobase-drap-2026-12-05" (DRAP official MRP list)
-  drapRegNo    String   @default("") // DRAP registration number, when known
-  createdAt    DateTime @default(now())
-  prescriptions PrescriptionItem[]
+  id             Int                @id @default(autoincrement())
+  brandName      String
+  generic        String
+  strength       String             @default("")
+  category       String             @default("General")
+  dosageForm     String             @default("Tablet")
+  manufacturer   String             @default("")
+  expiry         String             @default("")
+  stock          Int                @default(0)
+  lowStockAt     Int                @default(10)
+  price          Int
+  purchasePrice  Int                @default(0)
+  supplier       String             @default("")
+  packSize       String             @default("10 tablets")
+  tabletsPerPack Int                @default(10)
+  source         String             @default("curated")
+  drapRegNo      String             @default("")
+  createdAt      DateTime           @default(now())
+  prescriptions  PrescriptionItem[]
+  batches        MedicineBatch[]
+  movements      StockMovement[]
 
   @@index([brandName])
   @@index([category])
   @@index([generic])
 }
 
-model LabTest {
+model MedicineBatch {
+  id         Int      @id @default(autoincrement())
+  medicineId Int
+  medicine   Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  batchNo    String
+  expiry     String   @default("")
+  qty        Int      @default(0)
+  supplier   String   @default("")
+  costPrice  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([medicineId])
+  @@index([batchNo])
+}
+
+model StockMovement {
   id          Int      @id @default(autoincrement())
-  name        String
-  category    String   @default("Blood")
-  price       Int // price in PKR
-  normalRange String   @default("")
+  medicineId  Int
+  medicine    Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  batchNo     String   @default("")
+  kind        String // PURCHASE, DISPENSE, DIRECT_SALE, ADJUSTMENT, RETURN
+  delta       Int // positive for restock/return, negative for dispense/sale
+  balanceAfter Int     @default(0)
+  reference   String   @default("") // e.g. Visit #12 or DirectSale #5
+  staffId     Int?
+  note        String   @default("")
   createdAt   DateTime @default(now())
+
+  @@index([medicineId])
+  @@index([kind])
+  @@index([createdAt])
+}
+
+model LabTest {
+  id          Int                @id @default(autoincrement())
+  name        String
+  category    String             @default("Blood")
+  price       Int
+  normalRange String             @default("")
+  createdAt   DateTime           @default(now())
   orders      LabOrder[]
   parameters  LabTestParameter[]
 
@@ -82,11 +126,6 @@ model LabTest {
   @@index([name])
 }
 
-// Standard parameters of a lab test (Pakistani standard).
-// e.g. CBC has Haemoglobin, Platelets, WBC, RBC, Haematocrit, MCV,
-// MCH, MCHC, Neutrophils, Lymphocytes, Monocytes, Eosinophils,
-// Basophils, RDW. Each has its normal range; the result is left
-// blank for lab staff to enter on each order.
 model LabTestParameter {
   id          Int     @id @default(autoincrement())
   labTestId   Int
@@ -99,8 +138,6 @@ model LabTestParameter {
   @@index([labTestId])
 }
 
-// One entered result per parameter per lab order. Blank until the
-// lab staff enters the actual result.
 model LabOrderResult {
   id          Int      @id @default(autoincrement())
   labOrderId  Int
@@ -114,28 +151,46 @@ model LabOrderResult {
 }
 
 model Visit {
-  id              Int      @id @default(autoincrement())
-  patientId       Int
-  patient         Patient  @relation(fields: [patientId], references: [id])
-  doctorId        Int
-  doctor          Doctor   @relation(fields: [doctorId], references: [id])
-  status          String   @default("DOCTOR") // RECEPTION, DOCTOR, LAB, BILLING, PHARMACY, COMPLETED, CANCELLED
-  registrationFee Int      @default(200)
-  consultationFee Int      @default(500)
-  symptoms        String   @default("")
-  diagnosis       String   @default("")
-  bp              String   @default("")
-  hr              String   @default("")
-  temp            String   @default("")
-  spo2            String   @default("")
-  concessionAdvice Int     @default(0) // doctor-advised concession in PKR, for Reception to apply
-  concessionNote  String   @default("")
-  createdAt       DateTime @default(now())
-  prescriptions   PrescriptionItem[]
-  labOrders       LabOrder[]
-  bill            Bill?
-  appointmentId   Int?
-  appointment     Appointment? @relation(fields: [appointmentId], references: [id])
+  id                   Int                @id @default(autoincrement())
+  patientId            Int
+  patient              Patient            @relation(fields: [patientId], references: [id])
+  doctorId             Int
+  doctor               Doctor             @relation(fields: [doctorId], references: [id])
+  // Centralized state machine:
+  // Legacy values (DOCTOR, LAB, BILLING, PHARMACY, COMPLETED, CANCELLED) remain supported
+  // alongside granular states (WAITING_FOR_DOCTOR, CONSULTATION_IN_PROGRESS, WAITING_FOR_LAB,
+  // LAB_PROCESSING, RESULTS_AWAITING_VERIFICATION, RESULTS_RELEASED, AWAITING_DOCTOR_REVIEW,
+  // AWAITING_BILLING, PAYMENT_PENDING, PAYMENT_COMPLETED, AWAITING_PHARMACY,
+  // PARTIALLY_DISPENSED, MEDICINES_DISPENSED, FOLLOW_UP_REQUIRED, COMPLETED, CANCELLED)
+  status               String             @default("DOCTOR")
+  visitReason          String             @default("")
+  registrationFee      Int                @default(200)
+  consultationFee      Int                @default(500)
+  symptoms             String             @default("")
+  medicalHistoryNote   String             @default("")
+  examFindings         String             @default("")
+  clinicalAssessment   String             @default("")
+  diagnosis            String             @default("")
+  treatmentPlan        String             @default("")
+  clinicalNotes        String             @default("")
+  followUpInstructions String             @default("")
+  bp                   String             @default("")
+  hr                   String             @default("")
+  temp                 String             @default("")
+  spo2                 String             @default("")
+  concessionAdvice     Int                @default(0)
+  concessionNote       String             @default("")
+  checkedInBy          Int?
+  consultedBy          Int?
+  labReviewedAt        DateTime?
+  completedAt          DateTime?
+  createdAt            DateTime           @default(now())
+  prescriptions        PrescriptionItem[]
+  labOrders            LabOrder[]
+  bill                 Bill?
+  appointmentId        Int?
+  appointment          Appointment?       @relation(fields: [appointmentId], references: [id])
+  recalls              PatientRecall[]
 
   @@index([patientId])
   @@index([doctorId])
@@ -144,32 +199,58 @@ model Visit {
 }
 
 model PrescriptionItem {
-  id         Int      @id @default(autoincrement())
-  visitId    Int
-  visit      Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
-  medicineId Int
-  medicine   Medicine @relation(fields: [medicineId], references: [id])
-  qty        Int      @default(1)
-  unit       String   @default("TABLET") // TABLET = loose tablets, BOX = whole box/pack
-  price      Int // unit price in PKR at time of prescribing (per tablet, or per box)
-  dosage     String   @default("")
-  duration   String   @default("")
-  dispensed  Boolean  @default(false)
+  id              Int      @id @default(autoincrement())
+  visitId         Int
+  visit           Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  medicineId      Int
+  medicine        Medicine @relation(fields: [medicineId], references: [id])
+  qty             Int      @default(1)
+  unit            String   @default("TABLET")
+  price           Int
+  dosage          String   @default("")
+  frequency       String   @default("")
+  duration        String   @default("")
+  route           String   @default("Oral")
+  instructions    String   @default("")
+  notes           String   @default("")
+  finalized       Boolean  @default(true)
+  dispensed       Boolean  @default(false)
+  dispensedQty    Int      @default(0)
+  batchNo         String   @default("")
+  dispensedAt     DateTime?
+  dispensedBy     Int?
+  unavailable     Boolean  @default(false)
+  unavailableNote String   @default("")
 
   @@index([visitId])
   @@index([medicineId])
+  @@index([finalized])
 }
 
 model LabOrder {
-  id        Int      @id @default(autoincrement())
-  visitId   Int
-  visit     Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
-  labTestId Int
-  labTest   LabTest  @relation(fields: [labTestId], references: [id])
-  price     Int // price in PKR at time of ordering
-  result    String   @default("")
-  status    String   @default("PENDING") // PENDING, COMPLETED
-  results   LabOrderResult[]
+  id                 Int              @id @default(autoincrement())
+  visitId            Int
+  visit              Visit            @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  labTestId          Int
+  labTest            LabTest          @relation(fields: [labTestId], references: [id])
+  price              Int
+  result             String           @default("")
+  // Statuses: PENDING / ORDERED, SAMPLE_COLLECTED, PROCESSING, AWAITING_VERIFICATION, VERIFIED, RELEASED / COMPLETED, REJECTED, CANCELLED
+  status             String           @default("PENDING")
+  priority           String           @default("ROUTINE") // ROUTINE, URGENT
+  clinicalNotes      String           @default("")
+  sampleId           String           @default("")
+  sampleType         String           @default("")
+  sampleCollectedAt  DateTime?
+  sampleCollectedBy  Int?
+  rejectionReason    String           @default("")
+  observations       String           @default("")
+  verifiedBy         Int?
+  verifiedAt         DateTime?
+  releasedAt         DateTime?
+  reviewedByDoctorAt DateTime?
+  createdAt          DateTime         @default(now())
+  results            LabOrderResult[]
 
   @@index([visitId])
   @@index([labTestId])
@@ -177,78 +258,98 @@ model LabOrder {
 }
 
 model Bill {
-  id            Int      @id @default(autoincrement())
-  visitId       Int      @unique
-  visit         Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
-  discount      Int      @default(0)
-  paymentMethod String   @default("Cash")
+  id            Int                  @id @default(autoincrement())
+  visitId       Int                  @unique
+  visit         Visit                @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  discount      Int                  @default(0)
+  paymentMethod String               @default("Cash")
   total         Int
-  paid          Boolean  @default(false)
-  createdAt     DateTime @default(now())
+  paidAmount    Int                  @default(0)
+  paid          Boolean              @default(false)
+  // UNPAID, PARTIALLY_PAID, PAID, REFUNDED, CANCELLED
+  status        String               @default("UNPAID")
+  refundAmount  Int                  @default(0)
+  refundReason  String               @default("")
+  createdAt     DateTime             @default(now())
+  transactions  PaymentTransaction[]
 
   @@index([paid])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model PaymentTransaction {
+  id         Int      @id @default(autoincrement())
+  billId     Int
+  bill       Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  reference  String   @unique
+  kind       String   @default("PAYMENT") // PAYMENT, REFUND, ADJUSTMENT
+  amount     Int
+  method     String   @default("Cash")
+  note       String   @default("")
+  recordedBy Int?
+  createdAt  DateTime @default(now())
+
+  @@index([billId])
   @@index([createdAt])
 }
 
 model Appointment {
-  id        Int      @id @default(autoincrement())
-  patientName String
-  phone     String
-  doctorId  Int
-  doctor    Doctor   @relation(fields: [doctorId], references: [id])
-  date      String // YYYY-MM-DD
-  time      String // e.g. 10:00
-  status    String   @default("SCHEDULED") // SCHEDULED, CHECKED_IN, CANCELLED
-  createdAt DateTime @default(now())
-  visits    Visit[]
+  id           Int      @id @default(autoincrement())
+  patientName  String
+  phone        String
+  doctorId     Int
+  doctor       Doctor   @relation(fields: [doctorId], references: [id])
+  date         String
+  time         String
+  reason       String   @default("")
+  cancelReason String   @default("")
+  status       String   @default("SCHEDULED") // SCHEDULED, ARRIVED, CHECKED_IN, CANCELLED
+  createdAt    DateTime @default(now())
+  visits       Visit[]
 
   @@index([doctorId])
   @@index([date])
   @@index([status])
 }
 
-// Staff accounts for the Staff Login portal. Login is by username
-// and password. Passwords are stored only as a scrypt hash
-// (see src/lib/auth.ts); Admin sets or resets them in the Admin portal.
 model Staff {
-  id                 Int      @id @default(autoincrement())
-  name               String
-  username           String?  @unique
-  passwordHash       String   @default("")
-  pin                String   @default("") // legacy field, kept for migration only; not used for login
-  role               String // ADMIN, DOCTOR, RECEPTIONIST, LAB, PHARMACIST, NURSE, OTHER
-  department         String   @default("")
-  photoUrl           String   @default("")
-  about              String   @default("")
-  phone              String   @default("")
-  showOnHome         Boolean  @default(false) // Admin ticks this to show the staff member on the home page (only with a photo)
-  canReceptionBilling Boolean @default(false) // admin can grant Billing+Reception in the same portal
-  active             Boolean  @default(true)
-  createdAt          DateTime @default(now())
-  doctorId           Int?     @unique // linked Doctor record, when this staff account is a doctor's own login (role DOCTOR). Null for other staff.
-  doctor             Doctor?  @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  id                  Int       @id @default(autoincrement())
+  name                String
+  username            String?   @unique
+  passwordHash        String    @default("")
+  pin                 String    @default("")
+  // Roles: ADMIN, RECEPTIONIST, DOCTOR, LAB, PHARMACIST, ACCOUNTANT, NURSE, OTHER
+  role                String
+  department          String    @default("")
+  photoUrl            String    @default("")
+  about               String    @default("")
+  phone               String    @default("")
+  showOnHome          Boolean   @default(false)
+  canReceptionBilling Boolean   @default(false)
+  canVerifyLab        Boolean   @default(false)
+  active              Boolean   @default(true)
+  lastLoginAt         DateTime?
+  createdAt           DateTime  @default(now())
+  doctorId            Int?      @unique
+  doctor              Doctor?   @relation(fields: [doctorId], references: [id], onDelete: SetNull)
 
   @@index([role])
   @@index([name])
   @@index([doctorId])
 }
 
-// Simple key/value clinic settings managed by admin (fees etc).
 model ClinicSetting {
   id    Int    @id @default(autoincrement())
   key   String @unique
   value String @default("")
 }
 
-// Direct lab / pharmacy sale without a doctor referral.
-// items is JSON text: [{name, qty, unit, price, result?}]
-// Visible to all staff on the Dashboard / Lab / Pharmacy pages and
-// added to the patient's record with date and time.
 model DirectSale {
   id            Int      @id @default(autoincrement())
   patientId     Int
   patient       Patient  @relation(fields: [patientId], references: [id])
-  kind          String   // LAB or PHARMACY
+  kind          String
   items         String   @default("[]")
   total         Int      @default(0)
   paid          Boolean  @default(false)
@@ -257,5 +358,84 @@ model DirectSale {
 
   @@index([patientId])
   @@index([kind])
+  @@index([createdAt])
+}
+
+model PatientRecall {
+  id                   Int      @id @default(autoincrement())
+  patientId            Int
+  patient              Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId             Int
+  doctor               Doctor   @relation(fields: [doctorId], references: [id])
+  sourceVisitId        Int?
+  sourceVisit          Visit?   @relation(fields: [sourceVisitId], references: [id], onDelete: SetNull)
+  reason               String
+  preferredDate        String   @default("")
+  priority             String   @default("ROUTINE") // ROUTINE, HIGH, URGENT
+  clinicalInstructions String   @default("")
+  // Statuses: RECALL_REQUESTED, RECEPTION_NOTIFIED, PATIENT_CONTACTED, APPOINTMENT_SCHEDULED, PATIENT_ARRIVED, COMPLETED, CANCELLED
+  status               String   @default("RECALL_REQUESTED")
+  receptionNote        String   @default("")
+  appointmentId        Int?
+  createdByStaffId     Int?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model WorkflowNotification {
+  id        Int      @id @default(autoincrement())
+  fromDept  String // RECEPTION, DOCTOR, LAB, PHARMACY, ADMIN
+  toDept    String // RECEPTION, DOCTOR, LAB, PHARMACY, ADMIN
+  title     String
+  message   String
+  visitId   Int?
+  patientId Int?
+  recallId  Int?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([toDept, read])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id            Int      @id @default(autoincrement())
+  userId        Int?
+  userRole      String   @default("")
+  userName      String   @default("")
+  action        String
+  entityType    String   @default("")
+  entityId      Int?
+  patientId     Int?
+  visitId       Int?
+  previousValue String   @default("")
+  newValue      String   @default("")
+  reason        String   @default("")
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([patientId])
+  @@index([visitId])
+  @@index([createdAt])
+}
+
+model LoginAudit {
+  id        Int      @id @default(autoincrement())
+  username  String
+  staffId   Int?
+  role      String   @default("")
+  success   Boolean
+  ipAddress String   @default("")
+  reason    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([username, createdAt])
+  @@index([staffId])
   @@index([createdAt])
 }

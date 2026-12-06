@@ -57,7 +57,8 @@ export default function AdminStaffQuickAdd({ staffCount }: { staffCount: number 
             {role === "OTHER" ? (
               <select name="role" defaultValue="NURSE" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
                 <option value="NURSE">Nurse</option>
-                <option value="ADMIN">Clinic Admin</option>
+                <option value="ACCOUNTANT">Accountant</option>
+                <option value="ADMIN">Super Administrator</option>
                 <option value="OTHER">Other Staff</option>
               </select>
             ) : (
@@ -80,6 +81,12 @@ export default function AdminStaffQuickAdd({ staffCount }: { staffCount: number 
               <label className="text-xs sm:text-sm flex items-center gap-2 py-1">
                 <input type="checkbox" name="canReceptionBilling" className="w-4 h-4" />
                 <span>Reception + Billing access</span>
+              </label>
+            )}
+            {role === "LAB" && (
+              <label className="text-xs sm:text-sm flex items-center gap-2 py-1">
+                <input type="checkbox" name="canVerifyLab" className="w-4 h-4" />
+                <span>Can verify lab results</span>
               </label>
             )}
             <label className="text-xs sm:text-sm flex items-center gap-2 py-1">

@@ -1,5 +1,7 @@
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { prisma } from "@/lib/prisma";
+import { hasAnyPermission, hasPermission, type Permission, type StaffAuthRecord } from "@/lib/rbac";
 
 // Signed staff session stored in httpOnly cookie "amc-staff":
 // "<id>:<role>:<url-encoded name>:<hmacHex>"
@@ -45,6 +47,27 @@ export function getStaffSession(): StaffSession | null {
   return verifySessionToken(raw);
 }
 
+export async function getActiveStaffRecord(): Promise<StaffAuthRecord | null> {
+  const s = getStaffSession();
+  if (!s) return null;
+  const staff = await prisma.staff.findUnique({
+    where: { id: s.id },
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      role: true,
+      department: true,
+      active: true,
+      canReceptionBilling: true,
+      canVerifyLab: true,
+      doctorId: true,
+    },
+  });
+  if (!staff || !staff.active) return null;
+  return staff;
+}
+
 export function requireStaff(): StaffSession {
   const s = getStaffSession();
   if (!s) {
@@ -53,6 +76,27 @@ export function requireStaff(): StaffSession {
     throw e;
   }
   return s;
+}
+
+export async function requireActiveStaff(): Promise<StaffAuthRecord> {
+  const staff = await getActiveStaffRecord();
+  if (!staff) {
+    const e = new Error("Please sign in with an active staff account.");
+    (e as Error & { status?: number }).status = 401;
+    throw e;
+  }
+  return staff;
+}
+
+export async function requirePermission(perm: Permission | Permission[]): Promise<StaffAuthRecord> {
+  const staff = await requireActiveStaff();
+  const list = Array.isArray(perm) ? perm : [perm];
+  if (!hasAnyPermission(staff, list)) {
+    const e = new Error(`Access denied. Your role (${staff.role}) is not permitted to perform this action.`);
+    (e as Error & { status?: number }).status = 403;
+    throw e;
+  }
+  return staff;
 }
 
 export function requireAdmin(): StaffSession {
@@ -64,3 +108,5 @@ export function requireAdmin(): StaffSession {
   }
   return s;
 }
+
+export { hasPermission, hasAnyPermission };

@@ -25,7 +25,16 @@ export const TIME_SLOTS = [
 
 export const PAYMENT_METHODS = ["Cash", "JazzCash", "EasyPaisa", "Card"];
 
-export const STAFF_ROLES = ["ADMIN", "DOCTOR", "RECEPTIONIST", "LAB", "PHARMACIST", "NURSE", "OTHER"];
+export const STAFF_ROLES = [
+  "ADMIN",
+  "RECEPTIONIST",
+  "DOCTOR",
+  "LAB",
+  "PHARMACIST",
+  "ACCOUNTANT",
+  "NURSE",
+  "OTHER",
+];
 
 // QR code for a receipt (public QR generator, no key needed).
 export function qrUrl(text: string): string {

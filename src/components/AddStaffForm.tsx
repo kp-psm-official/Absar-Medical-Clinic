@@ -158,7 +158,8 @@ export default function AddStaffForm({
             {type === "other" ? (
               <select name="role" defaultValue="NURSE" className="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm bg-white">
                 <option value="NURSE">Nurse</option>
-                <option value="ADMIN">Clinic Admin</option>
+                <option value="ACCOUNTANT">Accountant</option>
+                <option value="ADMIN">Super Administrator</option>
                 <option value="OTHER">Other Staff</option>
               </select>
             ) : (
@@ -200,6 +201,12 @@ export default function AddStaffForm({
               <label className="text-sm flex items-center gap-2 py-1">
                 <input type="checkbox" name="canReceptionBilling" className="w-4 h-4" />
                 <span>Reception + Billing access</span>
+              </label>
+            )}
+            {type === "lab" && (
+              <label className="text-sm flex items-center gap-2 py-1">
+                <input type="checkbox" name="canVerifyLab" className="w-4 h-4" />
+                <span>Authorized to verify &amp; release lab results</span>
               </label>
             )}
             <label className="text-sm flex items-center gap-2 py-1">

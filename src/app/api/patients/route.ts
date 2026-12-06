@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getStaffSession } from "@/lib/session";
+import { getActiveStaffRecord, hasAnyPermission } from "@/lib/session";
 
-// GET /api/patients?q=... — fast patient search for authenticated Reception/Lab/Pharmacy staff.
+// GET /api/patients?q=... — restricted to staff permitted to search patients
+// (Admin, Receptionist, Doctor, Nurse). Lab & Pharmacy cannot enumerate all patients.
 export async function GET(req: Request) {
-  const session = getStaffSession();
-  if (!session) {
+  const staff = await getActiveStaffRecord();
+  if (!staff) {
     return NextResponse.json({ ok: false, error: "Please sign in as staff first." }, { status: 401 });
+  }
+  if (!hasAnyPermission(staff, ["PATIENT_SEARCH_RECEPTION", "PATIENT_SEARCH_CLINICAL"])) {
+    return NextResponse.json({ ok: false, error: `Access denied for role ${staff.role}.` }, { status: 403 });
   }
 
   const { searchParams } = new URL(req.url);

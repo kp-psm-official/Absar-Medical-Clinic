@@ -30,9 +30,8 @@ export default function StaffLoginPage() {
         setBusy(false);
         return;
       }
-      // Doctors land straight in the Doctor portal; everyone else goes
-      // to the Dashboard.
-      window.location.href = data.role === "DOCTOR" ? "/doctor" : "/dashboard";
+      // Send each employee directly to their role-specific portal.
+      window.location.href = data.redirectTo || (data.role === "DOCTOR" ? "/doctor" : "/dashboard");
     } catch {
       setError("Sign-in is unavailable right now. Please try again.");
       setBusy(false);

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { pkr, STAFF_ROLES } from "@/lib/utils";
-import { getStaffSession } from "@/lib/session";
+import { getActiveStaffRecord } from "@/lib/session";
 import AddStaffForm from "@/components/AddStaffForm";
 import AdminStaffQuickAdd from "@/components/AdminStaffQuickAdd";
 import PhotoCropUploader from "@/components/PhotoCropUploader";
@@ -20,9 +20,9 @@ export default async function AdminPage({
 }: {
   searchParams: { q?: string; page?: string; error?: string; cleared?: string; photo?: string; crop?: string; saved?: string };
 }) {
-  const session = getStaffSession();
-  if (!session) redirect("/staff-login");
-  if (session.role !== "ADMIN") redirect("/dashboard");
+  const staffRecord = await getActiveStaffRecord();
+  if (!staffRecord) redirect("/staff-login");
+  if (staffRecord.role !== "ADMIN") redirect("/dashboard");
 
   const q = (searchParams.q || "").trim();
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
@@ -64,7 +64,7 @@ export default async function AdminPage({
 
   return (
     <div className="space-y-6">
-      <HmsNav role={session.role} />
+      <HmsNav staff={staffRecord} />
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
@@ -294,8 +294,14 @@ export default async function AdminPage({
                 <input type="checkbox" name="canReceptionBilling" defaultChecked={s.canReceptionBilling} className="w-4 h-4" /> Reception+Billing
               </label>
               <label className="text-xs flex items-center gap-1.5 py-1">
+                <input type="checkbox" name="canVerifyLab" defaultChecked={s.canVerifyLab} className="w-4 h-4" /> Lab Verify
+              </label>
+              <label className="text-xs flex items-center gap-1.5 py-1">
                 <input type="checkbox" name="active" defaultChecked={s.active} value="on" className="w-4 h-4" /> Active
               </label>
+              <div className="text-[11px] text-slate-500 flex items-center">
+                Last login: {s.lastLoginAt ? s.lastLoginAt.toLocaleString() : "Never"}
+              </div>
               <div className="flex gap-4 items-center py-1">
                 <button className="text-amc-dark font-bold hover:underline">Save</button>
                 <button formAction="/api/admin/staff/delete" className="text-red-600 font-bold hover:underline">Remove</button>
