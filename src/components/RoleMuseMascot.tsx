@@ -20,6 +20,7 @@ import {
   pickNextAutonomousAnimation,
   playMuseChime,
   POCHOO_MESSAGES,
+  VISIT_STORY_STEPS,
   type MusePortal,
   type MusePreferences,
 } from "@/lib/muse-config";
@@ -89,6 +90,11 @@ export default function RoleMuseMascot({
   const animEndsAtRef = useRef<number>(0);
   const queuedAnimRef = useRef<AnimDefinition | null>(null);
   const finishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // "Visit Story" player: Kochoo works, Pochoo teases, Kochoo orders, Pochoo obeys
+  const storyPlayingRef = useRef<boolean>(false);
+  const storyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [storyPlaying, setStoryPlaying] = useState<boolean>(false);
+  const [storyStep, setStoryStep] = useState<number>(0);
   const lastAnimIdRef = useRef<string>(initialDefaultId);
   const recentIdsRef = useRef<string[]>([initialDefaultId]);
   const lastKLineRef = useRef<string>("");
@@ -224,6 +230,46 @@ export default function RoleMuseMascot({
     [playAnimation]
   );
 
+  // "Visit Story" player: plays VISIT_STORY_STEPS in order, each for its full
+  // duration, so the scene reads like one real visit instead of random jumps.
+  const stopStory = useCallback(() => {
+    if (storyTimerRef.current) clearTimeout(storyTimerRef.current);
+    storyTimerRef.current = null;
+    storyPlayingRef.current = false;
+    setStoryPlaying(false);
+    setStoryStep(0);
+  }, []);
+
+  const playStoryStep = useCallback(
+    (index: number) => {
+      if (index >= VISIT_STORY_STEPS.length) {
+        stopStory();
+        return;
+      }
+      const step = VISIT_STORY_STEPS[index];
+      setStoryStep(index + 1);
+      const def = ANIMATION_BY_ID[step.animId] || ANIMATIONS_INVENTORY[0];
+      playAnimation(def, { kochooLine: step.kochooLine, pochooLine: step.pochooLine });
+      storyTimerRef.current = setTimeout(() => playStoryStep(index + 1), def.durationMs);
+    },
+    [playAnimation, stopStory]
+  );
+
+  const startStory = useCallback(() => {
+    stopStory();
+    storyPlayingRef.current = true;
+    setStoryPlaying(true);
+    setStoryStep(0);
+    playStoryStep(0);
+  }, [playStoryStep, stopStory]);
+
+  // Stop a running story if the component unmounts mid-story
+  useEffect(() => {
+    return () => {
+      if (storyTimerRef.current) clearTimeout(storyTimerRef.current);
+    };
+  }, []);
+
   // Autonomous Animation Scheduler (2,000–3,000 ms, pauses on hidden tab, respects longer sequences)
   useEffect(() => {
     if (!animationsOn) return;
@@ -234,6 +280,11 @@ export default function RoleMuseMascot({
       const intervalMs = 2000 + Math.floor(Math.random() * 1001);
       timer = setTimeout(() => {
         if (!alive) return;
+        if (storyPlayingRef.current) {
+          // Never interrupt the Visit Story mid-scene — just wait for it
+          scheduleNext();
+          return;
+        }
         if (typeof document !== "undefined" && document.visibilityState === "hidden") {
           scheduleNext();
           return;
@@ -280,6 +331,7 @@ export default function RoleMuseMascot({
   // Real ticker transitions trigger workflow-appropriate actions cleanly
   useEffect(() => {
     if (!tasks) return;
+    if (storyPlayingRef.current) return; // never interrupt the Visit Story
     const nextMap: Record<string, number> = {};
     for (const t of tasks) nextMap[t.id] = t.count;
     const prev = prevCountsRef.current;
@@ -297,40 +349,45 @@ export default function RoleMuseMascot({
   }, [tasks, portal, playAnimById]);
 
   const singleTapKochoo = useCallback(() => {
+    stopStory();
     const pool = ["008", "019", "024", "048", "076", "087", "089"];
     const pick = pool[Math.floor(Math.random() * pool.length)];
     playAnimById(pick, { playSound: true });
     sayKochoo();
-  }, [playAnimById, sayKochoo]);
+  }, [playAnimById, sayKochoo, stopStory]);
 
   const doubleTapKochoo = useCallback(() => {
+    stopStory();
     const pool = ["077", "079", "085", "088", "092", "094", "099"];
     const pick = pool[Math.floor(Math.random() * pool.length)];
     playAnimById(pick, { playSound: true });
     sayKochoo("Come on, Pochoo!");
-  }, [playAnimById, sayKochoo]);
+  }, [playAnimById, sayKochoo, stopStory]);
 
   const singleTapPochoo = useCallback(() => {
+    stopStory();
     const pool = ["084", "089", "091", "096"];
     const pick = pool[Math.floor(Math.random() * pool.length)];
     playAnimById(pick, { playSound: true });
     sayPochoo();
-  }, [playAnimById, sayPochoo]);
+  }, [playAnimById, sayPochoo, stopStory]);
 
   const doubleTapPochoo = useCallback(() => {
+    stopStory();
     const pool = ["077", "080", "086", "093", "096"];
     const pick = pool[Math.floor(Math.random() * pool.length)];
     playAnimById(pick, { playSound: true });
     sayPochoo("Kochooooo!");
-  }, [playAnimById, sayPochoo]);
+  }, [playAnimById, sayPochoo, stopStory]);
 
   const triggerDuoFun = useCallback(() => {
+    stopStory();
     const fun = getFunAnimations();
     const pick = fun[Math.floor(Math.random() * fun.length)];
     playAnimation(pick, { playSound: true });
     sayKochoo();
     sayPochoo();
-  }, [playAnimation, sayKochoo, sayPochoo]);
+  }, [playAnimation, sayKochoo, sayPochoo, stopStory]);
 
   // Pointer Drag + Single/Double-Tap Handler across Work & Fun Base
   function startDragInteraction(target: "kochoo" | "pochoo" | "duo", e: React.PointerEvent) {
@@ -471,7 +528,9 @@ export default function RoleMuseMascot({
             #{activeDef.id} &middot; {activeDef.kochooState}
           </span>
           <span className="hidden md:inline text-[11px] text-slate-600 truncate">
-            {activeDef.name}
+            {storyPlaying && storyStep > 0
+              ? `Story ${storyStep}/${VISIT_STORY_STEPS.length} — ${VISIT_STORY_STEPS[storyStep - 1]?.label}`
+              : activeDef.name}
           </span>
         </div>
 
@@ -508,6 +567,18 @@ export default function RoleMuseMascot({
             className="bg-emerald-600 text-white px-2 py-0.5 rounded-lg text-[10.5px] font-bold hover:bg-amc-dark transition"
           >
             Duo Fun!
+          </button>
+          <button
+            type="button"
+            onClick={storyPlaying ? stopStory : startStory}
+            title="Play the full clinic visit story: Kochoo works, Pochoo teases him, Kochoo gives an order, Pochoo obeys."
+            className={`px-2 py-0.5 rounded-lg text-[10.5px] font-bold transition ${
+              storyPlaying
+                ? "bg-amber-500 text-white hover:bg-amber-600"
+                : "bg-teal-600 text-white hover:bg-amc-dark"
+            }`}
+          >
+            {storyPlaying ? `■ Stop Story (${storyStep}/${VISIT_STORY_STEPS.length})` : "▶ Visit Story"}
           </button>
           {hasDragged && (
             <button
@@ -620,12 +691,13 @@ export default function RoleMuseMascot({
               <button
                 key={a.id}
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  stopStory();
                   playAnimById(a.id, {
                     kochooLine: a.isFun ? undefined : undefined,
                     playSound: true,
-                  })
-                }
+                  });
+                }}
                 className={`text-left text-[10px] px-2 py-1 rounded-lg border truncate transition ${
                   activeAnimId === a.id
                     ? "bg-amc-green text-white border-amc-green font-bold"

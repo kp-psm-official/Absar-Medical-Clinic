@@ -305,24 +305,40 @@ function DualFallbackSvg({ portal, animName }: { portal: MusePortal; animName: s
   const coatColor = portal === "reception" || portal === "billing" ? "#087F5B" : "#FFFFFF";
   return (
     <svg viewBox="0 0 560 190" className="w-full h-full select-none bg-transparent" aria-label={`Kochoo and Pochoo — ${animName}`}>
-      {/* Work Base (Left): Fluffy Kochoo + Visor Buddy Pochoo */}
+      {/* Work Base (Left): Soft round Kochoo with headphones + round Pochoo with headphones */}
       <g>
         <rect x="40" y="138" width="110" height="32" rx="8" fill="#15324B" />
         <rect x="64" y="84" width="62" height="58" rx="28" fill={coatColor} stroke="#94a3b8" strokeWidth="1.5" />
-        <rect x="61" y="34" width="68" height="60" rx="28" fill="#f3ebdc" stroke="#dfd3be" strokeWidth="1.5" />
-        <rect x="74" y="47" width="42" height="33" rx="16" fill="#fbe5d2" />
-        <path d="M72 36 C74 19 116 19 118 36 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
-        <rect x="72" y="34" width="46" height="5" rx="2" fill="#f8fafc" stroke="#087F5B" strokeWidth="1.2" />
-        <ellipse cx="87" cy="61" rx="3" ry="4" fill="#111827" />
-        <ellipse cx="103" cy="61" rx="3" ry="4" fill="#111827" />
-        <path d="M90 69 Q95 73 100 69" fill="none" stroke="#3e2723" strokeWidth="2.2" strokeLinecap="round" />
+        {/* Kochoo: big round fluffy head, round face, topi, headphones */}
+        <circle cx="95" cy="64" r="32" fill="#f3ebdc" stroke="#dfd3be" strokeWidth="1.5" />
+        <ellipse cx="95" cy="66" rx="21" ry="17" fill="#fbe5d2" />
+        <path d="M57 64 A38 38 0 0 1 133 64" fill="none" stroke="#1f2937" strokeWidth="5" strokeLinecap="round" />
+        <circle cx="57" cy="64" r="8" fill="#1f2937" />
+        <circle cx="133" cy="64" r="8" fill="#1f2937" />
+        <circle cx="57" cy="64" r="8" fill="none" stroke="#087F5B" strokeWidth="1.5" />
+        <circle cx="133" cy="64" r="8" fill="none" stroke="#087F5B" strokeWidth="1.5" />
+        <path d="M72 38 C74 21 116 21 118 38 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
+        <rect x="72" y="36" width="46" height="5" rx="2" fill="#f8fafc" stroke="#087F5B" strokeWidth="1.2" />
+        <ellipse cx="86" cy="62" rx="4" ry="5.5" fill="#111827" />
+        <ellipse cx="104" cy="62" rx="4" ry="5.5" fill="#111827" />
+        <circle cx="88" cy="60" r="1.4" fill="#ffffff" />
+        <circle cx="106" cy="60" r="1.4" fill="#ffffff" />
+        <ellipse cx="80" cy="70" rx="4" ry="2.5" fill="#f4a29e" opacity="0.8" />
+        <ellipse cx="110" cy="70" rx="4" ry="2.5" fill="#f4a29e" opacity="0.8" />
+        <path d="M89 71 Q95 76 101 71" fill="none" stroke="#3e2723" strokeWidth="2.2" strokeLinecap="round" />
 
         <rect x="195" y="96" width="58" height="54" rx="10" fill="#15324B" />
         <rect x="197" y="96" width="54" height="52" rx="24" fill="#7dd3fc" stroke="#94a3b8" strokeWidth="1.5" />
-        <rect x="192" y="48" width="64" height="52" rx="22" fill="#4b525c" />
-        <rect x="200" y="57" width="48" height="34" rx="13" fill="#0f172a" />
-        <rect x="211" y="68" width="7" height="14" rx="3.5" fill="#a5f3fc" />
-        <rect x="230" y="68" width="7" height="14" rx="3.5" fill="#a5f3fc" />
+        {/* Pochoo: big round charcoal head, rounded screen, glowing pill eyes, headphones */}
+        <circle cx="224" cy="74" r="30" fill="#4b525c" />
+        <ellipse cx="224" cy="76" rx="22" ry="16" fill="#0f172a" />
+        <path d="M188 74 A36 36 0 0 1 260 74" fill="none" stroke="#1f2937" strokeWidth="5" strokeLinecap="round" />
+        <circle cx="188" cy="74" r="7" fill="#1f2937" />
+        <circle cx="260" cy="74" r="7" fill="#1f2937" />
+        <circle cx="188" cy="74" r="7" fill="none" stroke="#087F5B" strokeWidth="1.5" />
+        <circle cx="260" cy="74" r="7" fill="none" stroke="#087F5B" strokeWidth="1.5" />
+        <rect x="211" y="68" width="8" height="16" rx="4" fill="#a5f3fc" />
+        <rect x="229" y="68" width="8" height="16" rx="4" fill="#a5f3fc" />
       </g>
 
       {/* Fun Base Platform (Right) */}
@@ -548,6 +564,9 @@ export default function ClinicDual3DScene({
     });
 
     const amcNavyMat = new THREE.MeshStandardMaterial({ color: 0x15324b, roughness: 0.56, metalness: 0.08 });
+    // Soft over-ear headphones (like the friendly video mascots): dark slate band + cups, green AMC ring
+    const headphoneMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.35, metalness: 0.15 });
+    const headphoneCushionMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.9 });
     const deskWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.48, metalness: 0.05 });
     const examPadMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.66 });
     const softCheekMat = new THREE.MeshStandardMaterial({
@@ -912,22 +931,25 @@ export default function ClinicDual3DScene({
     }
     kochooTorso.add(kochooRightArm);
 
-    // KOCHOO Head: Fluffy Oatmeal-Cream Hood + Smooth Peach-Cream Face Window + Tiny Button Eyes & Tiny Smile + White Muslim Topi
+    // KOCHOO Head: Soft round fluffy cream head + smooth peach face + big friendly eyes, gentle smile, white topi, over-ear headphones
     const kochooHead = new THREE.Group();
     kochooHead.position.set(0, 0.77, 0.01);
     kochooTorso.add(kochooHead);
 
-    const kHood = new THREE.Mesh(makeSquircleBoxGeometry(0.72, 0.60, 0.56, 0.62, 16), creamPlushMat);
+    // Big soft round fluffy head (sphere, not a square box) so Kochoo looks like a cuddly mascot
+    const kHood = new THREE.Mesh(new THREE.SphereGeometry(0.37, 48, 32), creamPlushMat);
+    kHood.scale.set(1.02, 0.88, 0.95);
     kochooHead.add(kHood);
 
-    // Warm face window inset cleanly ahead of hood center (z front = 0.30 vs hood 0.28 -> zero Z-fighting)
-    const kFaceWindow = new THREE.Mesh(makeSquircleBoxGeometry(0.47, 0.35, 0.16, 0.56, 12), kochooFaceMat);
-    kFaceWindow.position.set(0, -0.015, 0.22);
+    // Warm round face, gently proud of the fluffy head so the eyes and smile sit cleanly on it
+    const kFaceWindow = new THREE.Mesh(new THREE.SphereGeometry(0.24, 32, 24), kochooFaceMat);
+    kFaceWindow.scale.set(1.05, 0.85, 0.55);
+    kFaceWindow.position.set(0, -0.015, 0.23);
     kochooHead.add(kFaceWindow);
 
-    // Traditional White Muslim Topi sitting cleanly above the plush hood (snug traditional flat-domed profile)
+    // Traditional White Muslim Topi sitting on the round head (snug traditional flat-domed profile)
     const topiGroup = new THREE.Group();
-    topiGroup.position.set(0, 0.275, -0.01);
+    topiGroup.position.set(0, 0.26, -0.01);
     const topiBand = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.262, 0.082, 32), whiteTopiMat);
     topiGroup.add(topiBand);
     const topiDome = new THREE.Mesh(
@@ -943,41 +965,61 @@ export default function ClinicDual3DScene({
     topiGroup.add(topiTrim);
     kochooHead.add(topiGroup);
 
+    // Over-ear headphones over the topi: band arches above the head, cups hug the sides
+    const kPhones = new THREE.Group();
+    const kBand = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.03, 12, 40, Math.PI), headphoneMat);
+    kPhones.add(kBand);
+    for (const sx of [-1, 1]) {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.055, 24), headphoneMat);
+      cup.rotation.z = Math.PI / 2;
+      cup.position.set(sx * 0.45, 0, 0);
+      kPhones.add(cup);
+      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.02, 24), headphoneCushionMat);
+      cushion.rotation.z = Math.PI / 2;
+      cushion.position.set(sx * 0.415, 0, 0);
+      kPhones.add(cushion);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.01, 8, 28), amcGreenPlush);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(sx * 0.48, 0, 0);
+      kPhones.add(ring);
+    }
+    kochooHead.add(kPhones);
+
     // Subtle soft coral cheek ovals flush on face inset
     for (const sx of [-0.145, 0.145]) {
       const ch = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), softCheekMat);
       ch.scale.set(1.25, 0.72, 0.22);
-      ch.position.set(sx, -0.055, 0.296);
+      ch.position.set(sx, -0.055, 0.345);
       kochooHead.add(ch);
     }
 
-    // Crisp small glossy black button eyes (animated smoothly by scale — zero Z-fighting!)
+    // Big friendly glossy eyes with a bright shine (animated smoothly by scale — zero Z-fighting!)
     const kochooEyeGroups: THREE.Group[] = [];
     for (const sx of [-0.095, 0.095]) {
       const eg = new THREE.Group();
-      eg.position.set(sx, 0.025, 0.304);
+      eg.position.set(sx, 0.03, 0.345);
 
-      const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(0.033, 18, 14), buttonEyeMat);
+      const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(0.045, 18, 14), buttonEyeMat);
       eyeBall.scale.set(0.88, 1.15, 0.55);
       eg.add(eyeBall);
 
-      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.010, 10, 8), eyeSpecMat);
-      shine.position.set(0.010, 0.014, 0.019);
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), eyeSpecMat);
+      shine.position.set(0.013, 0.018, 0.024);
       eg.add(shine);
 
       kochooHead.add(eg);
       kochooEyeGroups.push(eg);
     }
 
-    // Tiny adorable delicate dark-warm smile right between eyes
-    const kochooSmile = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.0075, 10, 20, Math.PI), kSmileMat);
-    kochooSmile.position.set(0, -0.048, 0.308);
+    // Warm gentle smile right between the eyes
+    const kochooSmile = new THREE.Mesh(new THREE.TorusGeometry(0.037, 0.009, 10, 20, Math.PI), kSmileMat);
+    kochooSmile.position.set(0, -0.05, 0.35);
     kochooSmile.rotation.z = Math.PI;
     kochooHead.add(kochooSmile);
 
     const kochooOpenMouth = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 12), mouthCoralMat);
     kochooOpenMouth.scale.set(1.0, 1.25, 0.5);
-    kochooOpenMouth.position.set(0, -0.058, 0.308);
+    kochooOpenMouth.position.set(0, -0.058, 0.35);
     kochooOpenMouth.visible = false;
     kochooHead.add(kochooOpenMouth);
 
@@ -986,10 +1028,10 @@ export default function ClinicDual3DScene({
       const frMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
       for (const sx of [-0.095, 0.095]) {
         const lens = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.09, 0.015), gogMat);
-        lens.position.set(sx, 0.025, 0.324);
+        lens.position.set(sx, 0.03, 0.355);
         kochooHead.add(lens);
         const rim = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.009, 8, 20), frMat);
-        rim.position.set(sx, 0.025, 0.328);
+        rim.position.set(sx, 0.03, 0.36);
         kochooHead.add(rim);
       }
     }
@@ -1083,32 +1125,49 @@ export default function ClinicDual3DScene({
     pochooRightArm.add(pHandR);
     pochooTorso.add(pochooRightArm);
 
-    // POCHOO Head: Smooth rounded charcoal CRT/visor helmet + dark glossy curved screen + glowing pill eyes
+    // POCHOO Head: Soft round charcoal head + dark glossy rounded screen + big glowing pill eyes + headphones
     const pochooHead = new THREE.Group();
     pochooHead.position.set(0, 0.75, 0.02);
     pochooTorso.add(pochooHead);
 
-    const pHelmet = new THREE.Mesh(makeSquircleBoxGeometry(0.66, 0.54, 0.56, 0.44, 16), visorShellMat);
+    // Big soft round head (sphere, not a square box) so Pochoo matches the cuddly video style
+    const pHelmet = new THREE.Mesh(new THREE.SphereGeometry(0.34, 48, 32), visorShellMat);
+    pHelmet.scale.set(1.0, 0.9, 0.95);
     pochooHead.add(pHelmet);
 
-    for (const sx of [-0.32, 0.32]) {
-      const sideCap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 20), visorLimbMat);
+    // Over-ear headphones: band arches above the head, cups hug the sides
+    const pBand = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 12, 40, Math.PI), headphoneMat);
+    pochooHead.add(pBand);
+    for (const sx of [-1, 1]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.01, 8, 28), amcGreenPlush);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(sx * 0.435, 0, -0.02);
+      pochooHead.add(ring);
+    }
+
+    for (const sx of [-0.40, 0.40]) {
+      const sideCap = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 20), headphoneMat);
       sideCap.rotation.z = Math.PI / 2;
       sideCap.position.set(sx, 0, -0.02);
       pochooHead.add(sideCap);
+      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.02, 20), headphoneCushionMat);
+      cushion.rotation.z = Math.PI / 2;
+      cushion.position.set(sx * 0.92, 0, -0.02);
+      pochooHead.add(cushion);
     }
 
-    // Glossy obsidian screen inset cleanly forward (z = 0.165 + half-depth 0.135 -> surface z = 0.30, well ahead of pHelmet!)
-    const pScreen = new THREE.Mesh(makeSquircleBoxGeometry(0.49, 0.35, 0.25, 0.36, 12), visorGlassMat);
-    pScreen.position.set(0, 0.005, 0.175);
+    // Glossy obsidian screen: a soft rounded dome, gently proud of the round head
+    const pScreen = new THREE.Mesh(new THREE.SphereGeometry(0.26, 32, 24), visorGlassMat);
+    pScreen.scale.set(1.0, 0.78, 0.5);
+    pScreen.position.set(0, 0.005, 0.20);
     pochooHead.add(pScreen);
 
-    // Glowing rounded pill eyes on the dark visor
+    // Big glowing rounded pill eyes on the dark visor
     const pochooEyePills: THREE.Mesh[] = [];
     for (const sx of [-0.095, 0.095]) {
-      const pill = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.062, 10, 16), visorEyeGlowMat);
+      const pill = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.08, 10, 16), visorEyeGlowMat);
       pill.scale.set(1.0, 1.0, 0.35);
-      pill.position.set(sx, 0.015, 0.305);
+      pill.position.set(sx, 0.015, 0.318);
       pochooHead.add(pill);
       pochooEyePills.push(pill);
     }
@@ -1116,7 +1175,7 @@ export default function ClinicDual3DScene({
     // Subtle LED open-mouth indicator ONLY visible on laugh/surprised/yawn
     const pochooLedMouth = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 10), visorEyeGlowMat);
     pochooLedMouth.scale.set(1.2, 0.85, 0.3);
-    pochooLedMouth.position.set(0, -0.075, 0.305);
+    pochooLedMouth.position.set(0, -0.075, 0.318);
     pochooLedMouth.visible = false;
     pochooHead.add(pochooLedMouth);
 
@@ -1238,7 +1297,7 @@ export default function ClinicDual3DScene({
         obj.visible = k === frame.prop;
       }
       kThumb.visible = Boolean(kp.thumbUp);
-      topiGroup.position.y += ((0.275 + (kp.topiLift || 0)) - topiGroup.position.y) * 0.22;
+      topiGroup.position.y += ((0.26 + (kp.topiLift || 0)) - topiGroup.position.y) * 0.22;
 
       starBall.position.y = 0.18 + Math.abs(Math.sin(t * 2.5)) * 0.05;
       hideStar.rotation.y = t * 1.4;
