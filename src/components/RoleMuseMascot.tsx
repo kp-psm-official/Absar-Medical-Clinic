@@ -27,6 +27,12 @@ import {
   type MusePreferences,
   type StaffRoleId,
 } from "@/lib/muse-config";
+import KochooPochooPhotoStage, { type PhotoDisplay } from "@/components/KochooPochooPhotoStage";
+import {
+  portalScene,
+  sceneForAnimId,
+  VISIT_STORY_SCENES,
+} from "@/lib/kochoo-pochoo-scenes";
 import type { DragWorldOffsets } from "@/components/ClinicDual3DScene";
 import type { TickerTaskItem } from "@/lib/ticker";
 
@@ -150,6 +156,29 @@ export default function RoleMuseMascot({
 
   const [dragOffsets, setDragOffsets] = useState<DragWorldOffsets>(ZERO_OFFSETS);
   const [draggingTarget, setDraggingTarget] = useState<"kochoo" | "pochoo" | "duo" | null>(null);
+
+  // Stage mode: "photo" is the DEFAULT — the animated photo itself (the
+  // real illustrated doctor and patient, both in one frame, moving
+  // smoothly like a video). "3d" keeps the moveable 3D characters
+  // behind a toggle so they can be restored. The user said the 3D
+  // figures still look totally different from her animated photo.
+  const STAGE_MODE_KEY = "amc-kp-stage-mode-v1";
+  const [stageMode, setStageMode] = useState<"photo" | "3d">(() => {
+    if (typeof window === "undefined") return "photo";
+    try {
+      return window.localStorage.getItem(STAGE_MODE_KEY) === "3d" ? "3d" : "photo";
+    } catch {
+      return "photo";
+    }
+  });
+  // What the photo stage shows: the portal's own scene first, then the
+  // animated GIF. Story steps, taps and Duo Fun switch it (see below).
+  const [photoDisplay, setPhotoDisplay] = useState<PhotoDisplay>(() => ({
+    type: "still",
+    key: portalScene(portal),
+  }));
+  const photoRevertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const photoIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [kochooSpeech, setKochooSpeech] = useState("");
   const [pochooSpeech, setPochooSpeech] = useState("");
@@ -317,6 +346,8 @@ export default function RoleMuseMascot({
     setStoryPlaying(false);
     setStoryStep(0);
     setStoryStaff(STAFF_BY_PORTAL[portal]);
+    // Photo stage: back to the animated GIF once the story ends.
+    setPhotoDisplay({ type: "gif", key: "story" });
   }, [portal]);
 
   const playStoryStep = useCallback(
@@ -328,6 +359,8 @@ export default function RoleMuseMascot({
       const step = VISIT_STORY_STEPS[index];
       setStoryStep(index + 1);
       setStoryStaff(step.staff);
+      // Photo stage: the scene for this step of the visit.
+      setPhotoDisplay({ type: "still", key: VISIT_STORY_SCENES[index] || "together" });
       const def = ANIMATION_BY_ID[step.animId] || ANIMATIONS_INVENTORY[0];
       // At least 3,200 ms per step, so each beat is readable (total ~38 s);
       // the speech lines stay up for the whole step. The previous version
@@ -348,6 +381,22 @@ export default function RoleMuseMascot({
     setStoryStaff(VISIT_STORY_STEPS[0].staff);
     playStoryStep(0);
   }, [playStoryStep, stopStory]);
+
+  // Photo stage: open on the portal's own scene, then after 5 s crossfade
+  // to the animated GIF (the animated photo, moving like a video) — unless
+  // the Visit Story is playing. Any tap, story step or Duo Fun overrides
+  // this and the GIF comes back when the moment ends.
+  useEffect(() => {
+    if (stageMode !== "photo") return;
+    setPhotoDisplay({ type: "still", key: portalScene(portal) });
+    if (photoIdleTimerRef.current) clearTimeout(photoIdleTimerRef.current);
+    photoIdleTimerRef.current = setTimeout(() => {
+      if (!storyPlayingRef.current) setPhotoDisplay({ type: "gif", key: "story" });
+    }, 5000);
+    return () => {
+      if (photoIdleTimerRef.current) clearTimeout(photoIdleTimerRef.current);
+    };
+  }, [portal, stageMode]);
 
   // Stop a running story if the component unmounts mid-story
   useEffect(() => {
@@ -425,10 +474,13 @@ export default function RoleMuseMascot({
     if (hasPrev) {
       if (portal === "lab" && (nextMap["lab-proc"] || 0) > (prev["lab-proc"] || 0)) {
         playAnimById("056", { kochooLine: "Let's get to work!" });
+        setPhotoDisplay({ type: "still", key: "lab" });
       } else if (portal === "doctor" && (nextMap["doc-rev"] || 0) > (prev["doc-rev"] || 0)) {
         playAnimById("045", { kochooLine: "Back to work!" });
+        setPhotoDisplay({ type: "still", key: "consult" });
       } else if (portal === "pharmacy" && (nextMap["pharm-q"] || 0) > (prev["pharm-q"] || 0)) {
         playAnimById("070", { kochooLine: "Come on, Pochoo!" });
+        setPhotoDisplay({ type: "still", key: "pharmacy" });
       }
     }
     prevCountsRef.current = nextMap;
@@ -439,38 +491,44 @@ export default function RoleMuseMascot({
     const pool = ["008", "019", "024", "048", "076", "087", "089"];
     const pick = pool[Math.floor(Math.random() * pool.length)];
     playAnimById(pick, { playSound: true });
+    setPhotoDisplay({ type: "still", key: sceneForAnimId(pick, portal) });
     sayKochoo();
-  }, [playAnimById, sayKochoo, stopStory]);
+  }, [playAnimById, sayKochoo, stopStory, portal]);
 
   const doubleTapKochoo = useCallback(() => {
     stopStory();
     const pool = ["077", "079", "085", "088", "092", "094", "099"];
     const pick = pool[Math.floor(Math.random() * pool.length)];
     playAnimById(pick, { playSound: true });
+    setPhotoDisplay({ type: "still", key: sceneForAnimId(pick, portal) });
     sayKochoo("Come on, Pochoo!");
-  }, [playAnimById, sayKochoo, stopStory]);
+  }, [playAnimById, sayKochoo, stopStory, portal]);
 
   const singleTapPochoo = useCallback(() => {
     stopStory();
     const pool = ["084", "089", "091", "096"];
     const pick = pool[Math.floor(Math.random() * pool.length)];
     playAnimById(pick, { playSound: true });
+    setPhotoDisplay({ type: "still", key: sceneForAnimId(pick, portal) });
     sayPochoo();
-  }, [playAnimById, sayPochoo, stopStory]);
+  }, [playAnimById, sayPochoo, stopStory, portal]);
 
   const doubleTapPochoo = useCallback(() => {
     stopStory();
     const pool = ["077", "080", "086", "093", "096"];
     const pick = pool[Math.floor(Math.random() * pool.length)];
     playAnimById(pick, { playSound: true });
+    setPhotoDisplay({ type: "still", key: sceneForAnimId(pick, portal) });
     sayPochoo("Kochooooo!");
-  }, [playAnimById, sayPochoo, stopStory]);
+  }, [playAnimById, sayPochoo, stopStory, portal]);
 
   const triggerDuoFun = useCallback(() => {
     stopStory();
     const fun = getFunAnimations();
     const pick = fun[Math.floor(Math.random() * fun.length)];
     playAnimation(pick, { playSound: true });
+    // Photo stage: Duo Fun plays the full animated visit story GIF.
+    setPhotoDisplay({ type: "gif", key: "extended" });
     sayKochoo();
     sayPochoo();
   }, [playAnimation, sayKochoo, sayPochoo, stopStory]);
@@ -498,6 +556,9 @@ export default function RoleMuseMascot({
       if (!ds.hasMoved && Math.hypot(dxPx, dyPx) > 6) {
         ds.hasMoved = true;
         setDraggingTarget(ds.target);
+        // Photo stage: dragging plays the walk animation.
+        if (photoRevertTimerRef.current) clearTimeout(photoRevertTimerRef.current);
+        setPhotoDisplay({ type: "gif", key: "walk" });
       }
       if (ds.hasMoved) {
         const dxW = dxPx / 95;
@@ -546,6 +607,11 @@ export default function RoleMuseMascot({
 
       if (ds.hasMoved) {
         persistOffsets(latestOffsetsRef.current);
+        // Photo stage: back to the animated GIF shortly after the drag ends.
+        if (photoRevertTimerRef.current) clearTimeout(photoRevertTimerRef.current);
+        photoRevertTimerRef.current = setTimeout(() => {
+          if (!storyPlayingRef.current) setPhotoDisplay({ type: "gif", key: "story" });
+        }, 2500);
         return;
       }
 
@@ -696,6 +762,26 @@ export default function RoleMuseMascot({
           </button>
           <button
             type="button"
+            onClick={() => {
+              const next = stageMode === "photo" ? "3d" : "photo";
+              setStageMode(next);
+              try {
+                window.localStorage.setItem(STAGE_MODE_KEY, next);
+              } catch {
+                /* ignore */
+              }
+            }}
+            title={
+              stageMode === "photo"
+                ? "Now showing the animated photo. Tap to switch back to the moveable 3D characters."
+                : "Now showing the moveable 3D characters. Tap to switch back to the animated photo."
+            }
+            className="border border-slate-300 bg-white text-slate-700 px-2 py-0.5 rounded-lg text-[10px] font-bold hover:bg-slate-50"
+          >
+            {stageMode === "photo" ? "3D view" : "Photo view"}
+          </button>
+          <button
+            type="button"
             onClick={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
             title="Sound effects (muted by default)"
             className="border border-slate-300 bg-white text-slate-700 px-2 py-0.5 rounded-lg text-[10.5px] font-bold hover:bg-slate-50"
@@ -732,19 +818,34 @@ export default function RoleMuseMascot({
           </div>
         )}
 
-        <ClinicDual3DScene
-          portal={portal}
-          activeAnimId={activeAnimId}
-          animStartedAt={animStartedAt}
-          animated={animationsOn}
-          dragOffsets={dragOffsets}
-          draggingTarget={draggingTarget}
-          staffRole={staffOnDuty.id}
-          staffName={staffOnDuty.name}
-          onStartDragKochoo={(e) => startDragInteraction("kochoo", e)}
-          onStartDragPochoo={(e) => startDragInteraction("pochoo", e)}
-          onDoubleTapDuo={triggerDuoFun}
-        />
+        {/* The stage: by default the ANIMATED PHOTO (the real illustrated
+            doctor and patient, both in one frame, moving like a video).
+            The moveable 3D characters are still there behind the
+            "3D view" toggle. */}
+        {stageMode === "photo" ? (
+          <KochooPochooPhotoStage
+            display={photoDisplay}
+            dragOffsets={dragOffsets}
+            animated={animationsOn}
+            onStartDragKochoo={(e) => startDragInteraction("kochoo", e)}
+            onStartDragPochoo={(e) => startDragInteraction("pochoo", e)}
+            onDoubleTapDuo={triggerDuoFun}
+          />
+        ) : (
+          <ClinicDual3DScene
+            portal={portal}
+            activeAnimId={activeAnimId}
+            animStartedAt={animStartedAt}
+            animated={animationsOn}
+            dragOffsets={dragOffsets}
+            draggingTarget={draggingTarget}
+            staffRole={staffOnDuty.id}
+            staffName={staffOnDuty.name}
+            onStartDragKochoo={(e) => startDragInteraction("kochoo", e)}
+            onStartDragPochoo={(e) => startDragInteraction("pochoo", e)}
+            onDoubleTapDuo={triggerDuoFun}
+          />
+        )}
       </div>
 
       {/* Meet the clinic team — every staff member with their own outfit and
@@ -820,6 +921,8 @@ export default function RoleMuseMascot({
                     kochooLine: a.isFun ? undefined : undefined,
                     playSound: true,
                   });
+                  // Photo stage: show the scene for this animation.
+                  setPhotoDisplay({ type: "still", key: sceneForAnimId(a.id, portal) });
                 }}
                 className={`text-left text-[10px] px-2 py-1 rounded-lg border truncate transition ${
                   activeAnimId === a.id
