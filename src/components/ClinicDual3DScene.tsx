@@ -305,17 +305,17 @@ function DualFallbackSvg({ portal, animName }: { portal: MusePortal; animName: s
   const coatColor = portal === "reception" || portal === "billing" ? "#087F5B" : "#FFFFFF";
   return (
     <svg viewBox="0 0 560 190" className="w-full h-full select-none bg-transparent" aria-label={`Kochoo and Pochoo — ${animName}`}>
-      {/* Work Base (Left): Kochoo the doctor (white coat, stethoscope, topi) + Pochoo the patient (teal kurta, hair, warm face) */}
+      {/* Work Base (Left): Kochoo the doctor (white coat, blue stethoscope, topi, short dark hair, trimmed beard) + Pochoo the patient (olive shirt, wavy hair, beard, cheeky grin) */}
       <g>
         <rect x="40" y="138" width="110" height="32" rx="8" fill="#15324B" />
-        {/* Kochoo: open white coat over a mint shirt, stethoscope, green AMC badge */}
+        {/* Kochoo: open white coat over a white kurta shirt, blue stethoscope, green AMC badge */}
         <rect x="64" y="84" width="62" height="58" rx="28" fill={coatColor} stroke="#94a3b8" strokeWidth="1.5" />
-        <path d="M86 88 L95 104 L104 88 L104 142 L86 142 Z" fill="#E8F5EF" stroke="#94a3b8" strokeWidth="1" />
+        <path d="M86 88 L95 104 L104 88 L104 142 L86 142 Z" fill="#FFFFFF" stroke="#94a3b8" strokeWidth="1" />
         <path d="M78 88 Q95 112 112 88" fill="none" stroke="#15324B" strokeWidth="3" />
         <circle cx="112" cy="112" r="4" fill="#cbd5e1" stroke="#64748b" strokeWidth="1" />
         <rect x="112" y="100" width="10" height="8" rx="2" fill="#087F5B" />
         <path d="M115 102 h4 M117 100 v4" stroke="#ffffff" strokeWidth="1.4" />
-        {/* Kochoo: big round fluffy head, brows, nose, topi, headphones */}
+        {/* Kochoo: big round fluffy head, short dark hair under the topi, trimmed beard, topi, headphones */}
         <circle cx="95" cy="64" r="30" fill="#f3ebdc" stroke="#dfd3be" strokeWidth="1.5" />
         <ellipse cx="95" cy="66" rx="20" ry="16" fill="#fbe5d2" />
         <path d="M59 64 A36 36 0 0 1 131 64" fill="none" stroke="#1f2937" strokeWidth="5" strokeLinecap="round" />
@@ -325,6 +325,7 @@ function DualFallbackSvg({ portal, animName }: { portal: MusePortal; animName: s
         <circle cx="131" cy="64" r="8" fill="none" stroke="#087F5B" strokeWidth="1.5" />
         <path d="M73 40 C75 23 115 23 117 40 Z" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
         <rect x="73" y="38" width="44" height="5" rx="2" fill="#f8fafc" stroke="#087F5B" strokeWidth="1.2" />
+        <path d="M75 45 Q95 38 115 45" fill="none" stroke="#23201d" strokeWidth="4" strokeLinecap="round" />
         <path d="M82 52 L90 51" stroke="#3a2e2a" strokeWidth="2.4" strokeLinecap="round" />
         <path d="M100 51 L108 52" stroke="#3a2e2a" strokeWidth="2.4" strokeLinecap="round" />
         <ellipse cx="86" cy="62" rx="4" ry="5.5" fill="#111827" />
@@ -334,32 +335,40 @@ function DualFallbackSvg({ portal, animName }: { portal: MusePortal; animName: s
         <circle cx="95" cy="66" r="1.8" fill="#fbe5d2" stroke="#d9a06b" strokeWidth="0.8" />
         <ellipse cx="80" cy="70" rx="4" ry="2.5" fill="#f4a29e" opacity="0.8" />
         <ellipse cx="110" cy="70" rx="4" ry="2.5" fill="#f4a29e" opacity="0.8" />
+        <path d="M87 68 Q95 65 103 68" fill="none" stroke="#241c18" strokeWidth="2.5" strokeLinecap="round" />
         <path d="M89 71 Q95 76 101 71" fill="none" stroke="#3e2723" strokeWidth="2.2" strokeLinecap="round" />
+        <ellipse cx="95" cy="79" rx="2.5" ry="3" fill="#241c18" />
+        <path d="M79 72 Q95 94 111 72" fill="none" stroke="#241c18" strokeWidth="5" strokeLinecap="round" />
 
         <rect x="195" y="96" width="58" height="54" rx="10" fill="#15324B" />
-        {/* Pochoo: teal kurta with placket + buttons, cream shalwar */}
-        <rect x="197" y="96" width="54" height="52" rx="24" fill="#4fb3a5" stroke="#3d8f84" strokeWidth="1.5" />
+        {/* Pochoo: olive-green kurta with placket + buttons, cream shalwar */}
+        <rect x="197" y="96" width="54" height="52" rx="24" fill="#8f9161" stroke="#6f7150" strokeWidth="1.5" />
         <rect x="221" y="98" width="6" height="34" rx="3" fill="#f8fafc" />
         <circle cx="224" cy="106" r="1.8" fill="#f8fafc" />
         <circle cx="224" cy="116" r="1.8" fill="#f8fafc" />
-        {/* Pochoo: warm skin face, dark hair, worried brows, brown eyes, headphones */}
-        <circle cx="224" cy="74" r="30" fill="#e9b58c" stroke="#d9a06b" strokeWidth="1.5" />
-        <path d="M196 70 A30 30 0 0 1 252 70 L252 62 A30 30 0 0 0 196 62 Z" fill="#3a2e2a" />
+        {/* Pochoo: warm skin face, wavy side-swept hair, thick cheeky brows, beard, brown eyes, headphones */}
+        <circle cx="224" cy="74" r="30" fill="#eec096" stroke="#d9a06b" strokeWidth="1.5" />
+        <path d="M196 70 A30 30 0 0 1 252 70 L252 62 A30 30 0 0 0 196 62 Z" fill="#2a211c" />
+        <path d="M206 52 q6 -8 12 -2 q6 -8 12 0" fill="none" stroke="#2a211c" strokeWidth="3" strokeLinecap="round" />
+        <path d="M238 52 q4 10 -2 16" fill="none" stroke="#2a211c" strokeWidth="3" strokeLinecap="round" />
         <path d="M190 74 A34 34 0 0 1 258 74" fill="none" stroke="#1f2937" strokeWidth="5" strokeLinecap="round" />
         <circle cx="190" cy="74" r="7" fill="#1f2937" />
         <circle cx="258" cy="74" r="7" fill="#1f2937" />
         <circle cx="190" cy="74" r="7" fill="none" stroke="#087F5B" strokeWidth="1.5" />
         <circle cx="258" cy="74" r="7" fill="none" stroke="#087F5B" strokeWidth="1.5" />
-        <path d="M209 60 L217 62" stroke="#3a2e2a" strokeWidth="2.4" strokeLinecap="round" />
-        <path d="M231 62 L239 60" stroke="#3a2e2a" strokeWidth="2.4" strokeLinecap="round" />
-        <ellipse cx="213" cy="70" rx="3.8" ry="5.2" fill="#3a2e2a" />
-        <ellipse cx="235" cy="70" rx="3.8" ry="5.2" fill="#3a2e2a" />
+        <path d="M209 58 L217 60" stroke="#2a211c" strokeWidth="3.4" strokeLinecap="round" />
+        <path d="M231 62 L239 60" stroke="#2a211c" strokeWidth="3.4" strokeLinecap="round" />
+        <ellipse cx="213" cy="70" rx="3.8" ry="5.2" fill="#3b2416" />
+        <ellipse cx="235" cy="70" rx="3.8" ry="5.2" fill="#3b2416" />
         <circle cx="215" cy="68" r="1.3" fill="#ffffff" />
         <circle cx="237" cy="68" r="1.3" fill="#ffffff" />
-        <circle cx="224" cy="75" r="1.7" fill="#e9b58c" stroke="#d9a06b" strokeWidth="0.8" />
+        <circle cx="224" cy="75" r="1.7" fill="#eec096" stroke="#d9a06b" strokeWidth="0.8" />
         <ellipse cx="206" cy="79" rx="3.6" ry="2.2" fill="#f4a29e" opacity="0.8" />
         <ellipse cx="242" cy="79" rx="3.6" ry="2.2" fill="#f4a29e" opacity="0.8" />
-        <path d="M218 80 Q224 85 230 80" fill="none" stroke="#3e2723" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M216 77 Q224 74 232 77" fill="none" stroke="#241c18" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M217 80 Q224 86 231 80" fill="none" stroke="#3e2723" strokeWidth="2.4" strokeLinecap="round" />
+        <ellipse cx="224" cy="88" rx="2.5" ry="3" fill="#241c18" />
+        <path d="M208 78 Q224 98 240 78" fill="none" stroke="#241c18" strokeWidth="5" strokeLinecap="round" />
       </g>
 
       {/* Fun Base Platform (Right) */}
@@ -539,11 +548,11 @@ export default function ClinicDual3DScene({
     });
 
     // (Pochoo's old robot-visor materials are gone: he is a human patient now —
-    // warm skin, hair and a teal kurta, see the materials defined below.)
+    // warm skin, hair and an olive kurta, see the materials defined below.)
 
-    // Kochoo (doctor): white shirt under the open coat + mint collar
+    // Kochoo (doctor): white kurta shirt under the open coat + white collar
     const shirtMat = new THREE.MeshPhysicalMaterial({
-      color: 0xe8f5ef,
+      color: 0xf8fafc,
       roughness: 0.75,
       sheen: 0.6,
       sheenRoughness: 0.6,
@@ -551,24 +560,31 @@ export default function ClinicDual3DScene({
     });
     const shirtCollarMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.7, sheen: 0.6 });
 
-    // Pochoo (patient): warm skin, dark hair, soft teal kurta, cream shalwar, brown shoes
+    // Pochoo (patient): warm light skin like the reference person, dark wavy
+    // hair, trimmed beard, olive-green shirt, cream shalwar, brown shoes
     const pochooSkinMat = new THREE.MeshPhysicalMaterial({
-      color: 0xe9b58c,
+      color: 0xeec096,
       roughness: 0.72,
       sheen: 0.45,
       sheenRoughness: 0.65,
       sheenColor: new THREE.Color(0xfff1dd),
     });
-    const pochooHairMat = new THREE.MeshPhysicalMaterial({ color: 0x3a2e2a, roughness: 0.88, sheen: 0.25 });
+    const pochooHairMat = new THREE.MeshPhysicalMaterial({ color: 0x2a211c, roughness: 0.88, sheen: 0.25 });
+    // Trimmed beard + moustache (both men have one, Pochoo's is a touch fuller)
+    const beardMat = new THREE.MeshStandardMaterial({ color: 0x241c18, roughness: 0.95 });
+    // Kochoo's short dark hair, like the doctor in the reference photo
+    const kochooHairMat = new THREE.MeshStandardMaterial({ color: 0x23201d, roughness: 0.9 });
+    // Pochoo's big dark brown eyes (Kochoo's stay near-black)
+    const pochooEyeMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.12, metalness: 0.08 });
     const eyebrowMat = new THREE.MeshStandardMaterial({ color: 0x3a2e2a, roughness: 0.6 });
     const kurtaMat = new THREE.MeshPhysicalMaterial({
       bumpMap: fleeceBump,
       bumpScale: 0.01,
-      color: 0x4fb3a5,
+      color: 0x8f9161,
       roughness: 0.80,
       sheen: 0.75,
       sheenRoughness: 0.60,
-      sheenColor: new THREE.Color(0xd1fae5),
+      sheenColor: new THREE.Color(0xe8e6c8),
     });
     const shoeBrownMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.5 });
 
@@ -978,8 +994,9 @@ export default function ClinicDual3DScene({
     kochooTorso.add(kochooRightArm);
 
     // KOCHOO Head: soft round fluffy cream head, a little smaller than before
-    // so the body reads as a person, not a toy — big friendly eyes, brows, a
-    // small nose, gentle smile, white topi, over-ear headphones
+    // so the body reads as a person, not a toy — the doctor from the reference
+    // photo: short dark hair under the topi, trimmed beard, big friendly eyes,
+    // a small nose, gentle smile, white topi, over-ear headphones
     const kochooHead = new THREE.Group();
     kochooHead.position.set(0, 0.77, 0.01);
     kochooTorso.add(kochooHead);
@@ -1012,6 +1029,53 @@ export default function ClinicDual3DScene({
     topiTrim.position.y = -0.038;
     topiGroup.add(topiTrim);
     kochooHead.add(topiGroup);
+
+    // Kochoo's short dark hair, like the doctor in the reference photo: a neat
+    // fringe peeking out under the topi at the hairline, and short side hair
+    for (const [hx, hy, hz, rx] of [
+      [-0.13, 0.13, 0.27, 0.25],
+      [0, 0.145, 0.28, 0],
+      [0.13, 0.13, 0.27, -0.25],
+    ] as const) {
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), kochooHairMat);
+      tuft.scale.set(1.2, 0.7, 0.6);
+      tuft.position.set(hx, hy, hz);
+      tuft.rotation.z = rx;
+      kochooHead.add(tuft);
+    }
+    for (const sx of [-1, 1]) {
+      const sideHair = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), kochooHairMat);
+      sideHair.scale.set(0.6, 1.0, 0.7);
+      sideHair.position.set(sx * 0.29, 0.06, 0.12);
+      kochooHead.add(sideHair);
+      // Neat sideburn joining the hair to the beard
+      const burn = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.06, 6, 10), kochooHairMat);
+      burn.position.set(sx * 0.20, 0.0, 0.27);
+      kochooHead.add(burn);
+    }
+
+    // Kochoo's neat trimmed beard + moustache, like the doctor in the photo:
+    // tidy jaw beard, moustache above the smile, small soul patch below it
+    {
+      const chin = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 14), beardMat);
+      chin.scale.set(1.05, 0.5, 0.55);
+      chin.position.set(0, -0.185, 0.24);
+      kochooHead.add(chin);
+      for (const sx of [-1, 1]) {
+        const jaw = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.10, 6, 10), beardMat);
+        jaw.position.set(sx * 0.14, -0.10, 0.29);
+        jaw.rotation.z = -sx * 0.5;
+        kochooHead.add(jaw);
+        const mo = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), beardMat);
+        mo.scale.set(1.3, 0.5, 0.45);
+        mo.position.set(sx * 0.027, -0.008, 0.335);
+        kochooHead.add(mo);
+      }
+      const soul = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), beardMat);
+      soul.scale.set(1, 1.2, 0.45);
+      soul.position.set(0, -0.105, 0.325);
+      kochooHead.add(soul);
+    }
 
     // Over-ear headphones over the topi: band arches above the head, cups hug the sides
     const kPhones = new THREE.Group();
@@ -1105,9 +1169,10 @@ export default function ClinicDual3DScene({
       }
     });
 
-    // ================= CHARACTER 2: POCHOO THE PATIENT (warm human face, hair,
-    // teal kurta + cream shalwar, brown shoes) — clearly a person, clearly not
-    // the doctor, and no robot visor any more =================
+    // ================= CHARACTER 2: POCHOO THE PATIENT (the reference person:
+    // wavy side-swept hair, thick cheeky brows, big brown eyes, trimmed beard
+    // with soul patch, olive shirt + cream shalwar, brown shoes) — clearly a
+    // person, clearly not the doctor, and no robot visor any more =================
     const pochooGroup = new THREE.Group();
     pochooGroup.position.set(POCHOO_HOME_X, 0, 0.04);
     scene.add(pochooGroup);
@@ -1143,7 +1208,8 @@ export default function ClinicDual3DScene({
     pochooTorso.position.set(0, 0.38, -0.02);
     pochooGroup.add(pochooTorso);
 
-    // Soft teal kurta — everyday patient clothes, not a doctor's coat, not a robot suit
+    // Olive-green kurta, like the reference person's shirt — everyday patient
+    // clothes, not a doctor's coat, not a robot suit
     pochooTorso.add(new THREE.Mesh(makeChubbyTorsoGeometry(0.93), kurtaMat));
 
     // Kurta collar + front placket with two buttons, so the kurta reads as a kurta
@@ -1192,8 +1258,9 @@ export default function ClinicDual3DScene({
     const pochooRightArm = buildPochooArm(1);
     pochooTorso.add(pochooRightArm);
 
-    // POCHOO Head: a warm human face — soft skin, dark hair, big brown eyes,
-    // brows that can look worried then relieved, a real smile, headphones
+    // POCHOO Head: the reference person's face — light warm skin, dark wavy
+    // side-swept hair, thick cheeky brows, big brown eyes, trimmed beard,
+    // a real smile, headphones
     const pochooHead = new THREE.Group();
     pochooHead.position.set(0, 0.74, 0.02);
     pochooTorso.add(pochooHead);
@@ -1203,7 +1270,9 @@ export default function ClinicDual3DScene({
     pHead.scale.set(1.0, 0.92, 0.95);
     pochooHead.add(pHead);
 
-    // Dark hair cap over the top and back of the head (not a helmet, not a visor)
+    // Dark wavy hair, swept to one side like the reference person: a cap over
+    // the top and back, plus soft wave tufts sweeping across the forehead and
+    // one fringe lock falling down over the forehead on the right side
     const pHair = new THREE.Mesh(
       new THREE.SphereGeometry(0.325, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
       pochooHairMat
@@ -1211,6 +1280,24 @@ export default function ClinicDual3DScene({
     pHair.scale.set(1.0, 0.92, 0.95);
     pHair.position.set(0, 0.02, -0.015);
     pochooHead.add(pHair);
+    for (const [tx, ty, tz, rz, s] of [
+      [-0.12, 0.25, 0.08, 0.35, 1.0],
+      [0.0, 0.28, 0.07, 0.15, 1.1],
+      [0.13, 0.25, 0.07, -0.2, 1.05],
+      [0.23, 0.17, 0.06, -0.45, 0.9],
+    ] as const) {
+      const wave = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), pochooHairMat);
+      wave.scale.set(1.3 * s, 0.6 * s, 1.0 * s);
+      wave.position.set(tx, ty, tz);
+      wave.rotation.z = rz;
+      pochooHead.add(wave);
+    }
+    // Fringe lock falling over the forehead, like the reference person's hair
+    const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), pochooHairMat);
+    fringe.scale.set(1.0, 1.5, 0.5);
+    fringe.position.set(0.17, 0.09, 0.26);
+    fringe.rotation.z = -0.3;
+    pochooHead.add(fringe);
 
     // Over-ear headphones over the hair: band arches above the head, cups hug the sides
     const pBand = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.03, 12, 40, Math.PI), headphoneMat);
@@ -1230,12 +1317,12 @@ export default function ClinicDual3DScene({
       pochooHead.add(ring);
     }
 
-    // Big warm brown eyes with a bright shine — the same living eyes as Kochoo
+    // Big dark brown eyes with a bright shine, like the reference person
     const pochooEyeGroups: THREE.Group[] = [];
     for (const sx of [-0.085, 0.085]) {
       const eg = new THREE.Group();
       eg.position.set(sx, 0.03, 0.29);
-      const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(0.042, 18, 14), buttonEyeMat);
+      const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(0.046, 18, 14), pochooEyeMat);
       eyeBall.scale.set(0.88, 1.15, 0.55);
       eg.add(eyeBall);
       const shine = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), eyeSpecMat);
@@ -1245,12 +1332,13 @@ export default function ClinicDual3DScene({
       pochooEyeGroups.push(eg);
     }
 
-    // Worried-then-relieved brows: inner ends lifted, so Pochoo can look
-    // anxious when the doctor orders him and relieved when he obeys
+    // Thick brows like the reference person, one cheekily raised higher than
+    // the other — the mischievous look. (Worried inner lift is gone; he is
+    // playful now, worried only when the doctor orders him.)
     for (const sx of [-1, 1]) {
-      const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.05, 6, 12), eyebrowMat);
-      brow.position.set(sx * 0.082, 0.105, 0.285);
-      brow.rotation.z = Math.PI / 2 + sx * 0.28;
+      const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.06, 6, 12), eyebrowMat);
+      brow.position.set(sx * 0.082, sx === -1 ? 0.115 : 0.10, 0.285);
+      brow.rotation.z = Math.PI / 2 + sx * 0.12;
       pochooHead.add(brow);
     }
 
@@ -1264,6 +1352,33 @@ export default function ClinicDual3DScene({
       ch.scale.set(1.25, 0.72, 0.22);
       ch.position.set(sx, -0.05, 0.285);
       pochooHead.add(ch);
+    }
+
+    // Pochoo's trimmed beard + moustache with a soul patch, like the reference
+    // person — a touch fuller and wavier than Kochoo's neat doctor beard
+    {
+      const chin = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), beardMat);
+      chin.scale.set(1.05, 0.55, 0.6);
+      chin.position.set(0, -0.19, 0.18);
+      pochooHead.add(chin);
+      for (const sx of [-1, 1]) {
+        const jaw = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.11, 6, 10), beardMat);
+        jaw.position.set(sx * 0.15, -0.10, 0.27);
+        jaw.rotation.z = -sx * 0.5;
+        pochooHead.add(jaw);
+        const mo = new THREE.Mesh(new THREE.SphereGeometry(0.023, 12, 10), beardMat);
+        mo.scale.set(1.35, 0.5, 0.45);
+        mo.position.set(sx * 0.028, -0.01, 0.305);
+        pochooHead.add(mo);
+        // Sideburn joining the wavy hair to the beard
+        const burn = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.08, 6, 10), pochooHairMat);
+        burn.position.set(sx * 0.27, 0.02, 0.14);
+        pochooHead.add(burn);
+      }
+      const soul = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), beardMat);
+      soul.scale.set(1, 1.3, 0.45);
+      soul.position.set(0, -0.10, 0.29);
+      pochooHead.add(soul);
     }
 
     // A real smile, plus an open mouth for laughing and surprised "O" moments

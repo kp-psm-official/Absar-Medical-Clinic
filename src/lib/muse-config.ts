@@ -60,13 +60,13 @@ export interface VisitStoryStep {
 
 export const VISIT_STORY_STEPS: VisitStoryStep[] = [
   { animId: "031", label: "Kochoo reviews the patient chart", kochooLine: "Let me check your chart first." },
-  { animId: "095", label: "Pochoo wants attention", pochooLine: "Doctor, doctor! Look at me!" },
+  { animId: "095", label: "Pochoo wants attention", pochooLine: "Doctor, doctor! Look at me — I'm right here! Hehe!" },
   { animId: "096", label: "Pochoo taps Kochoo's shoulder", pochooLine: "Kochooooo!" },
   { animId: "097", label: "Kochoo turns around, surprised", kochooLine: "Arrey! One moment, Pochoo." },
-  { animId: "080", label: "Pochoo runs off, Kochoo follows", pochooLine: "Catch me!", kochooLine: "Come back here!" },
+  { animId: "080", label: "Pochoo runs off, Kochoo follows", pochooLine: "Catch me if you can! Hehe!", kochooLine: "Come back here!" },
   { animId: "013", label: "Kochoo gives the order", kochooLine: "Please sit on the exam chair and wait." },
   { animId: "046", label: "Kochoo nods warmly", kochooLine: "Good — just like that." },
-  { animId: "100", label: "Pochoo obeys and both return to work", pochooLine: "Okay, okay!", kochooLine: "Now we can begin." },
+  { animId: "100", label: "Pochoo obeys and both return to work", pochooLine: "Okay okay, fine! You win, Doctor!", kochooLine: "Now we can begin." },
 ];
 
 export interface MusePortalConfig {
