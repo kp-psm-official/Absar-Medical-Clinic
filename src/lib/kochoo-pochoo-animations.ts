@@ -198,7 +198,7 @@ export const ANIMATIONS_INVENTORY: AnimDefinition[] = [
   {
     id: "009", num: 9, category: "RECEPTION", name: "Stands up from reception chair",
     kochooState: "Walking", pochooState: "Idle", durationMs: 2400,
-    evaluate: (p) => { const s = easeInOut(p); return kMove({ y: 0.18 * s, z: -0.12 * s, seated: s < 0.35, leftArmX: -0.25, rightArmX: -0.25 }); },
+    evaluate: (p) => { const s = easeInOut(p); return kMove({ y: 0.02 * s, z: -0.12 * s, seated: s < 0.35, leftArmX: -0.25, rightArmX: -0.25 }); },
   },
   {
     id: "010", num: 10, category: "RECEPTION", name: "Walks around reception desk",
@@ -208,7 +208,7 @@ export const ANIMATIONS_INVENTORY: AnimDefinition[] = [
   {
     id: "011", num: 11, category: "RECEPTION", name: "Returns and sits on reception chair",
     kochooState: "Returning to Work", pochooState: "Idle", durationMs: 2400,
-    evaluate: (p) => { const s = 1 - easeInOut(p); return kMove({ x: 0.28 * s, y: 0.14 * s, rotY: 0.16 + 0.5 * s, seated: p > 0.55, walkStride: s > 0.2 ? 0.8 : 0 }); },
+    evaluate: (p) => { const s = 1 - easeInOut(p); return kMove({ x: 0.28 * s, y: 0.02 * s, rotY: 0.16 + 0.5 * s, seated: p > 0.55, walkStride: s > 0.2 ? 0.8 : 0 }); },
   },
   {
     id: "012", num: 12, category: "RECEPTION", name: "Looks at appointment schedule",
@@ -345,7 +345,7 @@ export const ANIMATIONS_INVENTORY: AnimDefinition[] = [
   {
     id: "038", num: 38, category: "DOCTOR", name: "Stands up from doctor chair",
     kochooState: "Walking", pochooState: "Observing", durationMs: 2500,
-    evaluate: (p) => { const s = easeInOut(p); return kMove({ y: 0.18 * s, z: -0.1 * s, seated: s < 0.35, leftArmX: -0.3, rightArmX: -0.3 }); },
+    evaluate: (p) => { const s = easeInOut(p); return kMove({ y: 0.02 * s, z: -0.1 * s, seated: s < 0.35, leftArmX: -0.3, rightArmX: -0.3 }); },
   },
   {
     id: "039", num: 39, category: "DOCTOR", name: "Walks cheerfully toward Pochoo",

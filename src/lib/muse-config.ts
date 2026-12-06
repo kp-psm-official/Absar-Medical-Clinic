@@ -48,11 +48,14 @@ export const POCHOO_MESSAGES: string[] = [
 export type StaffRoleId = "receptionist" | "doctor" | "labtech" | "pharmacist" | "admin";
 
 /**
- * The clinic's real staff team — one cartoon character per role, each with
- * their own outfit and their own duty. All portraits are the same
- * illustrated style, each wears the AMC logo, and nobody wears headwear.
- * Pochoo the patient is always beside the staff member on duty, in every
- * scene and every step — never a staff member alone, never the patient alone.
+ * The clinic's real staff team — one semi-realistic 3D figure per role,
+ * each with their own outfit and their own duty. All share the doctor's
+ * face (the user's rule: same face, different outfit per role) and wear
+ * the AMC logo; nobody wears headwear and nobody wears a stethoscope by
+ * default. Pochoo the patient is always beside the staff member on duty,
+ * in every scene and every step — never a staff member alone, never the
+ * patient alone. Pochoo wears a light-blue shalwar kameez with brown
+ * khussa shoes; the Doctor wears a white coat over green AMC scrubs.
  */
 export interface StaffCharacter {
   id: StaffRoleId;

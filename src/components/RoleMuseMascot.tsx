@@ -47,11 +47,12 @@ function clamp(v: number, min: number, max: number) {
 }
 
 // Small drawn cartoon figure for the "Meet the clinic team" strip — the
-// SAME moveable cartoon characters as on the stage, drawn small straight
+// SAME moveable 3D characters as on the stage, drawn small straight
 // onto the page. NO photo, NO framed portrait card: just the figure plus
 // plain text (name, role, duty). All staff share the doctor's face (the
 // user's rule: same face, different outfit per role); Pochoo keeps his
-// own face (wavy hair, olive shirt).
+// own face (wavy hair, light-blue shalwar kameez). No stethoscope anywhere
+// in the default appearance.
 function TeamFigure({ role }: { role: StaffRoleId | "pochoo" }) {
   const isPochoo = role === "pochoo";
   const skin = isPochoo ? "#f6c2a6" : "#f6b194";
@@ -59,9 +60,9 @@ function TeamFigure({ role }: { role: StaffRoleId | "pochoo" }) {
     role === "receptionist" || role === "admin"
       ? "#15324b"
       : isPochoo
-        ? "#8f9161"
+        ? "#a9cdea"
         : "#f8fafc";
-  const legs = isPochoo ? "#f5f0e1" : "#15324b";
+  const legs = isPochoo ? "#a9cdea" : role === "doctor" ? "#087f5b" : "#15324b";
   return (
     <svg viewBox="0 0 72 96" className="w-14 h-[4.5rem] mx-auto select-none" aria-hidden="true">
       {/* legs */}
@@ -78,13 +79,6 @@ function TeamFigure({ role }: { role: StaffRoleId | "pochoo" }) {
       {/* AMC badge on the chest */}
       <circle cx="47" cy="58" r="4.5" fill="#087f5b" />
       <path d="M47 55.5 v5 M44.5 58 h5" stroke="#ffffff" strokeWidth="1.6" />
-      {/* stethoscope for the doctor */}
-      {role === "doctor" && (
-        <g>
-          <path d="M24 52 q12 10 24 0" fill="none" stroke="#1d4e89" strokeWidth="2.4" />
-          <circle cx="36" cy="63" r="2.6" fill="#94a3b8" />
-        </g>
-      )}
       {/* head — the doctor's face for every staff member, Pochoo's own face */}
       <circle cx="36" cy="26" r="17" fill={skin} stroke="#15324B" strokeWidth="1" />
       {isPochoo ? (
