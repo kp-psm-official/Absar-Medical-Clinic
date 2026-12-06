@@ -18,15 +18,19 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: { q?: string; page?: string; error?: string; cleared?: string; photo?: string; crop?: string; saved?: string };
+  searchParams: { q?: string; labQ?: string; page?: string; error?: string; cleared?: string; photo?: string; crop?: string; saved?: string };
 }) {
   const staffRecord = await getActiveStaffRecord();
   if (!staffRecord) redirect("/staff-login");
   if (staffRecord.role !== "ADMIN") redirect("/dashboard");
 
   const q = (searchParams.q || "").trim();
+  const labQ = (searchParams.labQ || "").trim();
   const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
   const perPage = 50;
+  const labWhere: Prisma.LabTestWhereInput = labQ
+    ? { OR: [{ name: { contains: labQ, mode: "insensitive" } }, { category: { contains: labQ, mode: "insensitive" } }] }
+    : {};
   const medWhere: Prisma.MedicineWhereInput = q
     ? {
         OR: [
@@ -40,7 +44,7 @@ export default async function AdminPage({
   const [staff, doctors, labTests, settings, totalMeds, filteredMeds, medicines] = await Promise.all([
     prisma.staff.findMany({ orderBy: [{ role: "asc" }, { name: "asc" }] }),
     prisma.doctor.findMany({ orderBy: { name: "asc" }, include: { staffAccount: { select: { id: true, username: true } } } }),
-    prisma.labTest.findMany({ orderBy: { category: "asc" } }),
+    prisma.labTest.findMany({ where: labWhere, orderBy: { category: "asc" } }),
     prisma.clinicSetting.findMany(),
     prisma.medicine.count(),
     prisma.medicine.count({ where: medWhere }),
@@ -350,6 +354,10 @@ export default async function AdminPage({
       {/* Lab tests */}
       <section id="lab-section" className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3 scroll-mt-24">
         <h2 className="font-bold text-lg text-amc-navy">Lab Tests ({labTests.length})</h2>
+        <form action="/admin#lab-section" className="flex flex-col sm:flex-row gap-2">
+          <input name="labQ" defaultValue={labQ} placeholder="Search lab tests by name or category…" className="flex-1 border border-slate-300 rounded-lg p-2 text-sm" />
+          <button className="bg-amc-navy text-white px-4 py-2 rounded-lg font-bold text-sm">Search Tests</button>
+        </form>
         <form action="/api/admin/lab-test/add" method="post" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 border border-slate-200 rounded-lg p-3">
           <input name="name" required placeholder="Test name *" className="border border-slate-300 rounded-lg p-2 text-sm" />
           <input name="category" placeholder="Category (e.g. Blood)" className="border border-slate-300 rounded-lg p-2 text-sm" />

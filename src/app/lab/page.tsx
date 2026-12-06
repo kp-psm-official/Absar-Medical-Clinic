@@ -5,6 +5,8 @@ import { pkr } from "@/lib/utils";
 import { getActiveStaffRecord, hasPermission } from "@/lib/session";
 import { canAccessPortal } from "@/lib/rbac";
 import { LAB_ORDER_STATUS_LABELS } from "@/lib/workflow";
+import { evaluateLabResult } from "@/lib/lab-range";
+import LabTestSelector from "@/components/LabTestSelector";
 import HmsNav from "@/components/HmsNav";
 import DeptNotifications from "@/components/DeptNotifications";
 import PortalRestricted from "@/components/PortalRestricted";
@@ -14,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function LabPage({
   searchParams,
 }: {
-  searchParams: { released?: string; corrected?: string; error?: string };
+  searchParams: { q?: string; released?: string; corrected?: string; error?: string };
 }) {
   const staff = await getActiveStaffRecord();
   if (!staff) redirect("/staff-login");
@@ -32,7 +34,8 @@ export default async function LabPage({
   const canVerify = hasPermission(staff, "LAB_VERIFY");
   const canCorrect = hasPermission(staff, "LAB_CORRECT");
 
-  const [orders, labTests, direct] = await Promise.all([
+  const q = (searchParams.q || "").trim().toLowerCase();
+  const [rawOrders, labTests, rawDirect] = await Promise.all([
     prisma.labOrder.findMany({
       orderBy: { id: "asc" },
       include: {
@@ -45,10 +48,30 @@ export default async function LabPage({
     prisma.directSale.findMany({
       where: { kind: "LAB" },
       orderBy: { createdAt: "desc" },
-      take: 10,
+      take: 15,
       include: { patient: true },
     }),
   ]);
+
+  const orders = q
+    ? rawOrders.filter(
+        (o) =>
+          o.labTest.name.toLowerCase().includes(q) ||
+          o.labTest.category.toLowerCase().includes(q) ||
+          o.visit.patient.name.toLowerCase().includes(q) ||
+          o.visit.patient.phone.includes(q) ||
+          (o.sampleId || "").toLowerCase().includes(q)
+      )
+    : rawOrders;
+
+  const direct = q
+    ? rawDirect.filter(
+        (s) =>
+          s.patient.name.toLowerCase().includes(q) ||
+          s.patient.phone.includes(q) ||
+          s.items.toLowerCase().includes(q)
+      )
+    : rawDirect;
 
   const toCollect = orders.filter((o) => o.status === "PENDING" || o.status === "ORDERED");
   const inProcessing = orders.filter((o) => o.status === "SAMPLE_COLLECTED" || o.status === "PROCESSING");
@@ -83,6 +106,23 @@ export default async function LabPage({
       </div>
 
       <DeptNotifications dept="LAB" backPath="/lab" />
+
+      <form className="bg-white rounded-xl p-3 shadow flex flex-wrap gap-2">
+        <input
+          name="q"
+          defaultValue={searchParams.q || ""}
+          placeholder="Search lab queue & reports by patient name, phone, test name, or sample ID…"
+          className="flex-1 min-w-[220px] border rounded-lg px-3 py-2 text-sm"
+        />
+        <button className="bg-amc-navy text-white px-4 py-2 rounded-lg font-bold text-sm">
+          Search Lab Tests / Queue
+        </button>
+        {searchParams.q && (
+          <Link href="/lab" className="border border-slate-300 px-3 py-2 rounded-lg text-sm font-bold text-slate-600">
+            Clear
+          </Link>
+        )}
+      </form>
 
       {searchParams.released && (
         <div className="bg-emerald-100 border border-emerald-300 text-emerald-900 p-3 rounded-lg font-bold text-sm">
@@ -262,16 +302,41 @@ export default async function LabPage({
                 </div>
                 {o.results.length > 0 ? (
                   <div className="grid sm:grid-cols-3 gap-1 text-xs bg-white border rounded p-2">
-                    {o.results.map((r) => (
-                      <div key={r.id}>
-                        {r.parameter}: <b>{r.result || "—"}</b> {r.unit} <span className="text-slate-400">({r.normalRange})</span>
-                      </div>
-                    ))}
+                    {o.results.map((r) => {
+                      const ev = evaluateLabResult(r.result, r.normalRange, o.visit.patient.gender);
+                      return (
+                        <div key={r.id}>
+                          {r.parameter}:{" "}
+                          <span className={ev.isAbnormal ? "font-extrabold text-red-700" : "font-normal"}>
+                            {r.result || "—"}
+                          </span>{" "}
+                          {r.unit} <span className="text-slate-400">({r.normalRange})</span>
+                          {ev.label ? (
+                            <span className={`ml-1 text-[10px] ${ev.isAbnormal ? "font-extrabold text-red-700" : "text-emerald-700"}`}>
+                              [{ev.label}]
+                            </span>
+                          ) : null}
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
-                  <div className="text-xs bg-white border rounded p-2">
-                    Result: <b>{o.result || "—"}</b>
-                  </div>
+                  (() => {
+                    const ev = evaluateLabResult(o.result, o.labTest.normalRange, o.visit.patient.gender);
+                    return (
+                      <div className="text-xs bg-white border rounded p-2">
+                        Result:{" "}
+                        <span className={ev.isAbnormal ? "font-extrabold text-red-700" : "font-normal"}>
+                          {o.result || "—"}
+                        </span>
+                        {ev.label ? (
+                          <span className={`ml-1 text-[10px] ${ev.isAbnormal ? "font-extrabold text-red-700" : "text-emerald-700"}`}>
+                            [{ev.label}]
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  })()
                 )}
                 {o.observations && <div className="text-xs text-slate-700">Observations: {o.observations}</div>}
               </div>
@@ -356,16 +421,12 @@ export default async function LabPage({
             <input name="age" type="number" placeholder="Age" className="border rounded p-2 text-sm" />
             <select name="gender" className="border rounded p-2 text-sm"><option>Male</option><option>Female</option><option>Other</option></select>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {labTests.map((t) => (
-              <label key={t.id} className="text-xs border rounded px-2 py-1">
-                <input type="checkbox" name="labTestId" value={t.id} className="mr-1" />
-                {t.name} ({t.category}) - {pkr(t.price)}
-              </label>
-            ))}
-          </div>
+          <LabTestSelector
+            tests={labTests}
+            placeholder="Search walk-in lab tests by name or category…"
+          />
           <button className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold text-sm">
-            Create direct lab receipt &amp; print
+            Create direct lab receipt (collect payment at Reception)
           </button>
         </form>
       )}
@@ -411,11 +472,10 @@ export default async function LabPage({
                       <button className="text-amc-dark font-bold text-xs">Save direct result</button>
                     </form>
                   ))}
-                {!s.paid && hasPermission(staff, "BILLING_COLLECT") && (
-                  <form action="/api/direct/mark-paid" method="post" className="mt-1">
-                    <input type="hidden" name="saleId" value={s.id} />
-                    <button className="text-amc-dark font-bold text-xs underline">Mark direct lab receipt paid</button>
-                  </form>
+                {!s.paid && (
+                  <div className="mt-1 text-xs font-semibold text-amber-800">
+                    Unpaid &mdash; patient must complete payment at Reception Billing counter.
+                  </div>
                 )}
               </div>
             );

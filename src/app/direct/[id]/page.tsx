@@ -4,6 +4,7 @@ import AmcLogo from "@/components/AmcLogo";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getActiveStaffRecord, hasAnyPermission } from "@/lib/session";
+import { evaluateLabResult } from "@/lib/lab-range";
 import { pkr, qrUrl, receiptVerifyText } from "@/lib/utils";
 import PrintButton from "@/components/PrintButton";
 import PortalRestricted from "@/components/PortalRestricted";
@@ -106,19 +107,28 @@ export default async function DirectReceiptPage({ params }: { params: { id: stri
                         <tr className="text-left text-slate-500">
                           <th className="py-0.5">Parameter</th>
                           <th>Result</th>
+                          <th>Status</th>
                           <th>Unit</th>
                           <th>Normal Range</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {it.params.map((prm, j) => (
-                          <tr key={j} className="border-t">
-                            <td className="py-0.5 font-semibold">{prm.name}</td>
-                            <td className="font-bold">{prm.result || "—"}</td>
-                            <td>{prm.unit || "—"}</td>
-                            <td>{prm.range || "—"}</td>
-                          </tr>
-                        ))}
+                        {it.params.map((prm, j) => {
+                          const ev = evaluateLabResult(prm.result, prm.range, sale.patient.gender);
+                          return (
+                            <tr key={j} className="border-t">
+                              <td className="py-0.5 font-semibold">{prm.name}</td>
+                              <td className={ev.isAbnormal ? "font-extrabold text-black" : "font-normal"}>
+                                {prm.result || "—"}
+                              </td>
+                              <td className={ev.isAbnormal ? "font-extrabold text-red-700" : "text-slate-600"}>
+                                {ev.label || "—"}
+                              </td>
+                              <td>{prm.unit || "—"}</td>
+                              <td>{prm.range || "—"}</td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   )}

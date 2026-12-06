@@ -3,6 +3,7 @@ import AmcLogo from "@/components/AmcLogo";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getActiveStaffRecord, hasAnyPermission, hasPermission } from "@/lib/session";
+import { evaluateLabResult } from "@/lib/lab-range";
 import { LAB_ORDER_STATUS_LABELS } from "@/lib/workflow";
 import PrintButton from "@/components/PrintButton";
 import PortalRestricted from "@/components/PortalRestricted";
@@ -106,26 +107,48 @@ export default async function LabReportPage({
                   <tr className="border-b text-left">
                     <th className="py-1">Parameter</th>
                     <th className="py-1">Result</th>
+                    <th className="py-1">Status</th>
                     <th className="py-1">Unit</th>
                     <th className="py-1">Normal Range</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {o.results.map((r) => (
-                    <tr key={r.id} className="border-b">
-                      <td className="py-1 font-semibold">{r.parameter}</td>
-                      <td className="py-1 font-bold">{r.result || "—"}</td>
-                      <td className="py-1">{r.unit || "—"}</td>
-                      <td className="py-1">{r.normalRange || "—"}</td>
-                    </tr>
-                  ))}
+                  {o.results.map((r) => {
+                    const ev = evaluateLabResult(r.result, r.normalRange, visit.patient.gender);
+                    return (
+                      <tr key={r.id} className="border-b">
+                        <td className="py-1 font-semibold">{r.parameter}</td>
+                        <td className={ev.isAbnormal ? "py-1 font-extrabold text-black" : "py-1 font-normal"}>
+                          {r.result || "—"}
+                        </td>
+                        <td className={`py-1 text-xs ${ev.isAbnormal ? "font-extrabold text-red-700" : "text-slate-600"}`}>
+                          {ev.label || "—"}
+                        </td>
+                        <td className="py-1">{r.unit || "—"}</td>
+                        <td className="py-1">{r.normalRange || "—"}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             ) : (
-              <p className="text-sm my-1">
-                Result: <b>{o.result || "—"}</b>
-                {o.labTest.normalRange ? ` (Normal range: ${o.labTest.normalRange})` : ""}
-              </p>
+              (() => {
+                const ev = evaluateLabResult(o.result, o.labTest.normalRange, visit.patient.gender);
+                return (
+                  <p className="text-sm my-1">
+                    Result:{" "}
+                    <span className={ev.isAbnormal ? "font-extrabold text-black" : "font-normal"}>
+                      {o.result || "—"}
+                    </span>
+                    {ev.label ? (
+                      <span className={`ml-2 text-xs ${ev.isAbnormal ? "font-extrabold text-red-700" : "text-slate-600"}`}>
+                        [{ev.label}]
+                      </span>
+                    ) : null}
+                    {o.labTest.normalRange ? ` (Normal range: ${o.labTest.normalRange})` : ""}
+                  </p>
+                );
+              })()
             )}
             {o.observations && <p className="text-xs text-slate-600">Observations: {o.observations}</p>}
             {o.verifiedAt && (

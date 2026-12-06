@@ -11,7 +11,11 @@ import PortalRestricted from "@/components/PortalRestricted";
 
 export const dynamic = "force-dynamic";
 
-export default async function BillingPage({ searchParams }: { searchParams: { q?: string } }) {
+export default async function BillingPage({
+  searchParams,
+}: {
+  searchParams: { q?: string; directPaid?: string };
+}) {
   const staff = await getActiveStaffRecord();
   if (!staff) redirect("/staff-login");
   if (!canAccessPortal(staff, "billing")) {
@@ -27,7 +31,7 @@ export default async function BillingPage({ searchParams }: { searchParams: { q?
   const canCollect = hasPermission(staff, "BILLING_COLLECT");
   const q = (searchParams.q || "").trim();
 
-  const [visits, recalled] = await Promise.all([
+  const [visits, directPending, recalled] = await Promise.all([
     prisma.visit.findMany({
       where: { status: { in: BILLING_QUEUE_STATUSES } },
       orderBy: { createdAt: "asc" },
@@ -38,6 +42,12 @@ export default async function BillingPage({ searchParams }: { searchParams: { q?
         labOrders: { where: { status: { notIn: ["CANCELLED", "REJECTED"] } }, include: { labTest: true } },
         bill: true,
       },
+    }),
+    prisma.directSale.findMany({
+      where: { paid: false },
+      orderBy: { createdAt: "desc" },
+      take: 25,
+      include: { patient: true },
     }),
     q
       ? prisma.bill.findMany({
@@ -78,6 +88,52 @@ export default async function BillingPage({ searchParams }: { searchParams: { q?
       </div>
 
       {canCollect && <DeptNotifications dept="RECEPTION" backPath="/billing" />}
+
+      {searchParams.directPaid && (
+        <div className="bg-emerald-100 border border-emerald-300 text-emerald-900 p-3 rounded-lg font-bold text-sm">
+          Direct walk-in receipt #{searchParams.directPaid} payment collected by Reception and marked PAID.
+        </div>
+      )}
+
+      {directPending.length > 0 && (
+        <div className="bg-white rounded-xl p-4 shadow border border-amber-200 space-y-2">
+          <h2 className="font-bold text-amc-navy">
+            Walk-In Direct Lab / Pharmacy Sales Awaiting Reception Payment ({directPending.length})
+          </h2>
+          <p className="text-xs text-slate-600">
+            Payment collection across the clinic can only be completed by Reception.
+          </p>
+          <div className="space-y-2 text-sm">
+            {directPending.map((s) => (
+              <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                <div>
+                  <span className="font-bold text-amc-navy">
+                    Direct {s.kind} #{s.id} &mdash; {s.patient.name}
+                  </span>{" "}
+                  ({s.patient.phone}) &middot; <b>{pkr(s.total)}</b>{" "}
+                  <Link href={`/direct/${s.id}`} className="text-xs text-amc-dark underline ml-2">
+                    View Receipt
+                  </Link>
+                </div>
+                {canCollect && (
+                  <form action="/api/direct/mark-paid" method="post" className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="saleId" value={s.id} />
+                    <input type="hidden" name="back" value="/billing" />
+                    <select name="paymentMethod" defaultValue={s.paymentMethod || "Cash"} className="border rounded px-2 py-1 text-xs">
+                      {PAYMENT_METHODS.map((m) => (
+                        <option key={m}>{m}</option>
+                      ))}
+                    </select>
+                    <button className="bg-amc-green text-white px-3 py-1 rounded-lg text-xs font-bold hover:bg-amc-dark transition">
+                      Collect &amp; Mark Paid ({pkr(s.total)})
+                    </button>
+                  </form>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <form className="bg-white rounded-xl p-4 shadow flex gap-2">
         <input

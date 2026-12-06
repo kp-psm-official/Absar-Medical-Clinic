@@ -16,7 +16,14 @@ export const dynamic = "force-dynamic";
 export default async function PharmacyPage({
   searchParams,
 }: {
-  searchParams: { q?: string; page?: string; dispensed?: string; flagged?: string; error?: string };
+  searchParams: {
+    q?: string;
+    page?: string;
+    dispensed?: string;
+    flagged?: string;
+    medSaved?: string;
+    error?: string;
+  };
 }) {
   const staff = await getActiveStaffRecord();
   if (!staff) redirect("/staff-login");
@@ -110,6 +117,16 @@ export default async function PharmacyPage({
       {searchParams.flagged && (
         <div className="bg-amber-100 border border-amber-300 text-amber-900 p-3 rounded-lg font-bold text-sm">
           Unavailable medicine flagged and prescribing doctor notified.
+        </div>
+      )}
+      {searchParams.medSaved && (
+        <div className="bg-emerald-100 border border-emerald-300 text-emerald-900 p-3 rounded-lg font-bold text-sm">
+          Medicine catalogue updated ({searchParams.medSaved}).
+        </div>
+      )}
+      {searchParams.error === "medicine-in-use" && (
+        <div className="bg-amber-100 border border-amber-300 text-amber-900 p-3 rounded-lg font-bold text-sm">
+          This medicine cannot be removed because it is linked to historical patient prescriptions. You can set its stock to 0 instead.
         </div>
       )}
       {searchParams.error === "unpaid" && (
@@ -307,7 +324,7 @@ export default async function PharmacyPage({
         <form action="/api/pharmacy/direct-sale" method="post" className="bg-white rounded-xl p-4 shadow space-y-2">
           <h2 className="font-bold text-amc-navy">Direct Pharmacy Sale &mdash; Walk-In Counter</h2>
           <p className="text-xs text-slate-600">
-            For over-the-counter purchases without a clinic visit. Stock is strictly validated and deducted automatically.
+            For over-the-counter purchases without a clinic visit. Stock is strictly validated and deducted automatically; Reception completes payment collection.
           </p>
           <div className="grid md:grid-cols-3 gap-2">
             <input name="name" required placeholder="Patient name *" className="border rounded p-2 text-sm" />
@@ -342,9 +359,12 @@ export default async function PharmacyPage({
           <h2 className="font-bold text-amc-navy mb-2">Recent Direct Pharmacy Sales</h2>
           <ul className="text-sm space-y-1">
             {direct.map((s) => (
-              <li key={s.id} className="flex justify-between border-b py-1.5">
+              <li key={s.id} className="flex flex-wrap justify-between gap-2 border-b py-1.5">
                 <span>
-                  {s.patient.name} &mdash; {s.createdAt.toLocaleString()} &mdash; {pkr(s.total)}
+                  {s.patient.name} &mdash; {s.createdAt.toLocaleString()} &mdash; {pkr(s.total)} &middot;{" "}
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${s.paid ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}`}>
+                    {s.paid ? "Paid" : "Awaiting Reception Payment"}
+                  </span>
                 </span>
                 <Link href={`/direct/${s.id}`} className="text-amc-dark font-bold underline">
                   Print receipt
@@ -355,61 +375,97 @@ export default async function PharmacyPage({
         </div>
       )}
 
-      {/* Medicine Catalogue & Batch Restock */}
-      <div className="bg-white rounded-xl p-4 shadow">
-        <h2 className="font-bold text-amc-navy mb-2">
-          Medicine Catalogue ({totalMeds.toLocaleString()}) &mdash; {lowCount.toLocaleString()} low stock
-        </h2>
-        <p className="text-xs text-slate-500 mb-2">
-          DRAP-priced medicine reference packs plus AMC curated inventory. Update stock, batch number, expiry, and supplier directly below.
-        </p>
-        <form className="flex gap-2 mb-3">
+      {/* Medicine Catalogue: Full Add, Edit, Remove & Batch Restock */}
+      <div className="bg-white rounded-xl p-4 shadow space-y-4">
+        <div>
+          <h2 className="font-bold text-amc-navy">
+            Medicine Management &amp; Catalogue ({totalMeds.toLocaleString()}) &mdash; {lowCount.toLocaleString()} low stock
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Pharmacy can add, edit, price, restock, and remove medicines directly.
+          </p>
+        </div>
+
+        {canInventory && (
+          <form action="/api/admin/medicine/add" method="post" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 border border-slate-200 rounded-lg p-3 bg-slate-50">
+            <input type="hidden" name="returnTo" value="/pharmacy" />
+            <div className="sm:col-span-2 md:col-span-4 text-xs font-bold text-amc-navy">Add New Medicine</div>
+            <input name="brandName" required placeholder="Brand name *" className="border rounded p-2 text-xs bg-white" />
+            <input name="generic" required placeholder="Generic / formula *" className="border rounded p-2 text-xs bg-white" />
+            <input name="strength" placeholder="Strength (e.g. 500mg)" className="border rounded p-2 text-xs bg-white" />
+            <input name="category" placeholder="Category (e.g. Antibiotics)" className="border rounded p-2 text-xs bg-white" />
+            <input name="dosageForm" placeholder="Dosage form (Tablet/Syrup)" className="border rounded p-2 text-xs bg-white" />
+            <input name="manufacturer" placeholder="Manufacturer" className="border rounded p-2 text-xs bg-white" />
+            <input name="packSize" placeholder="Pack size (10 tablets)" className="border rounded p-2 text-xs bg-white" />
+            <input name="tabletsPerPack" type="number" defaultValue={10} min={1} placeholder="Tabs per pack" className="border rounded p-2 text-xs bg-white" />
+            <input name="price" type="number" required min={0} placeholder="Sale price PKR *" className="border rounded p-2 text-xs bg-white" />
+            <input name="purchasePrice" type="number" defaultValue={0} min={0} placeholder="Purchase price" className="border rounded p-2 text-xs bg-white" />
+            <input name="stock" type="number" defaultValue={0} min={0} placeholder="Initial stock" className="border rounded p-2 text-xs bg-white" />
+            <input name="supplier" placeholder="Supplier" className="border rounded p-2 text-xs bg-white" />
+            <input name="expiry" type="month" title="Expiry month" className="border rounded p-2 text-xs bg-white" />
+            <button className="bg-amc-green text-white px-4 py-2 rounded-lg font-bold text-xs sm:col-span-2">
+              + Add Medicine
+            </button>
+          </form>
+        )}
+
+        <form className="flex gap-2">
           <input name="q" defaultValue={q} placeholder="Search brand, formula or company…" className="flex-1 border rounded p-2 text-sm" />
           <button className="bg-amc-navy text-white px-4 rounded font-bold text-sm">Search</button>
         </form>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left border-b text-xs uppercase text-slate-500">
-                <th className="py-1.5">Brand</th>
-                <th>Formula</th>
-                <th>Strength</th>
-                <th>Price / pack</th>
-                <th>Stock</th>
-                {canInventory && <th>Restock / Batch / Expiry</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {medicines.map((m) => (
-                <tr key={m.id} className={`border-b ${m.stock <= m.lowStockAt ? "bg-red-50" : ""}`}>
-                  <td className="py-1.5 font-semibold">
-                    {m.brandName}
-                    <br />
-                    <span className="text-slate-500 font-normal text-xs">
-                      {m.category} &middot; {m.dosageForm} &middot; {m.manufacturer} &middot; {m.packSize}
-                      {m.drapRegNo ? ` · DRAP ${m.drapRegNo}` : ""}
-                    </span>
-                  </td>
-                  <td className="text-xs">{m.generic}</td>
-                  <td className="text-xs">{m.strength}</td>
-                  <td className="text-xs font-semibold">{pkr(m.price)}</td>
-                  <td className="font-bold">{m.stock}</td>
-                  {canInventory && (
-                    <td className="py-1">
-                      <form action="/api/pharmacy/update-stock" method="post" className="flex flex-wrap gap-1 items-center">
-                        <input type="hidden" name="id" value={m.id} />
-                        <input name="stock" type="number" min={0} defaultValue={m.stock} title="Stock quantity" className="w-16 border rounded p-1 text-xs" />
-                        <input name="batchNo" placeholder="Batch" className="w-20 border rounded p-1 text-xs" />
-                        <input name="expiry" type="month" defaultValue={m.expiry} title="Expiry" className="w-32 border rounded p-1 text-xs" />
-                        <input name="supplier" defaultValue={m.supplier} placeholder="Supplier" className="w-24 border rounded p-1 text-xs" />
-                        <button className="text-amc-dark font-bold text-xs">Save</button>
-                      </form>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+        <div className="space-y-2">
+          {medicines.map((m) => (
+            <div key={m.id} className={`border rounded-lg p-3 text-xs space-y-2 ${m.stock <= m.lowStockAt ? "bg-red-50/70 border-red-200" : "bg-white border-slate-200"}`}>
+              <div className="flex flex-wrap justify-between gap-2">
+                <div>
+                  <span className="font-bold text-sm text-amc-navy">{m.brandName}</span> ({m.generic} {m.strength}) &middot;{" "}
+                  <span className="text-slate-600">
+                    {m.category} &middot; {m.dosageForm} &middot; {m.manufacturer} &middot; {m.packSize}
+                    {m.drapRegNo ? ` · DRAP ${m.drapRegNo}` : ""}
+                  </span>
+                </div>
+                <div className="font-bold">
+                  {pkr(m.price)} &middot; <span className={m.stock <= m.lowStockAt ? "text-red-700" : "text-emerald-700"}>Stock: {m.stock}</span>
+                </div>
+              </div>
+
+              {canInventory && (
+                <div className="space-y-1.5 pt-1 border-t">
+                  <form action="/api/admin/medicine/update" method="post" className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-1.5 items-center">
+                    <input type="hidden" name="id" value={m.id} />
+                    <input type="hidden" name="returnTo" value="/pharmacy" />
+                    <input name="brandName" defaultValue={m.brandName} title="Brand Name" className="border rounded p-1.5 bg-white" />
+                    <input name="generic" defaultValue={m.generic} title="Generic Formula" className="border rounded p-1.5 bg-white" />
+                    <input name="strength" defaultValue={m.strength} title="Strength" className="border rounded p-1.5 bg-white" />
+                    <input name="category" defaultValue={m.category} title="Category" className="border rounded p-1.5 bg-white" />
+                    <input name="price" type="number" defaultValue={m.price} min={0} title="Sale Price (PKR)" className="border rounded p-1.5 bg-white" />
+                    <input name="stock" type="number" defaultValue={m.stock} min={0} title="Total Stock" className="border rounded p-1.5 bg-white" />
+                    <input type="hidden" name="dosageForm" value={m.dosageForm} />
+                    <input type="hidden" name="manufacturer" value={m.manufacturer} />
+                    <input type="hidden" name="packSize" value={m.packSize} />
+                    <input type="hidden" name="tabletsPerPack" value={m.tabletsPerPack} />
+                    <input type="hidden" name="expiry" value={m.expiry} />
+                    <input type="hidden" name="supplier" value={m.supplier} />
+                    <div className="flex gap-2 items-center">
+                      <button className="bg-amc-navy text-white px-2.5 py-1.5 rounded font-bold">Save Edit</button>
+                      <button formAction="/api/admin/medicine/delete" className="text-red-600 font-bold hover:underline">Remove</button>
+                    </div>
+                  </form>
+
+                  <form action="/api/pharmacy/update-stock" method="post" className="flex flex-wrap gap-1.5 items-center">
+                    <input type="hidden" name="id" value={m.id} />
+                    <span className="text-slate-500 font-semibold">Batch Restock:</span>
+                    <input name="stock" type="number" min={0} defaultValue={m.stock} placeholder="Stock" className="w-20 border rounded p-1 bg-white" />
+                    <input name="batchNo" placeholder="Batch #" className="w-24 border rounded p-1 bg-white" />
+                    <input name="expiry" type="month" defaultValue={m.expiry} className="w-32 border rounded p-1 bg-white" />
+                    <input name="supplier" defaultValue={m.supplier} placeholder="Supplier" className="w-28 border rounded p-1 bg-white" />
+                    <button className="text-amc-dark font-bold underline">Update Stock &amp; Batch</button>
+                  </form>
+                </div>
+              )}
+            </div>
+          ))}
         </div>
         {medicines.length === 0 && <p className="text-sm text-slate-500 py-2">No medicines found for “{q}”.</p>}
         <div className="flex flex-wrap items-center gap-2 mt-3 text-sm">

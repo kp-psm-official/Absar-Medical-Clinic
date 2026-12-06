@@ -43,6 +43,7 @@ export interface StaffAuthRecord {
   username: string | null;
   role: string;
   department: string;
+  photoUrl: string;
   active: boolean;
   canReceptionBilling: boolean;
   canVerifyLab: boolean;

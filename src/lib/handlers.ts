@@ -8,7 +8,7 @@ import { prisma } from "./prisma";
 import { DEPARTMENTS, getDepartmentStatus, getDepartmentStatuses, isBookable } from "./departments";
 import { hashPassword, usernameFromName } from "./auth";
 import { getStaffSession } from "./session";
-import type { StaffAuthRecord } from "./rbac";
+import { hasPermission, type StaffAuthRecord } from "./rbac";
 import { isVisitClosed } from "./workflow";
 import { writeAuditLog } from "./audit";
 import { notifyDepartment } from "./notifications";
@@ -1064,7 +1064,15 @@ export async function directLabSale(formData: FormData, staff?: StaffAuthRecord 
     patientId: patient.id,
     newValue: { total, testCount: items.length },
   });
+  await notifyDepartment({
+    fromDept: "LAB",
+    toDept: "RECEPTION",
+    title: `Walk-in Lab Receipt #${sale.id} awaiting payment`,
+    message: `${patient.name} — direct lab tests (PKR ${total}). Only Reception collects payment.`,
+    patientId: patient.id,
+  });
   revalidatePath("/lab");
+  revalidatePath("/billing");
   return { redirect: `/direct/${sale.id}` };
 }
 
@@ -1589,41 +1597,65 @@ export async function directPharmacySale(formData: FormData, staff?: StaffAuthRe
   });
 
   if (items.length === 0) return { redirect: "/pharmacy?error=no-medicine" };
+  const canCollectNow = hasPermission(staff, "BILLING_COLLECT");
   const sale = await prisma.directSale.create({
     data: {
       patientId: patient.id,
       kind: "PHARMACY",
       items: JSON.stringify(items),
       total,
-      paid: true,
+      paid: canCollectNow,
       paymentMethod: str(formData.get("paymentMethod")) || "Cash",
     },
   });
+  if (!canCollectNow) {
+    await notifyDepartment({
+      fromDept: "PHARMACY",
+      toDept: "RECEPTION",
+      title: `Walk-in Pharmacy Receipt #${sale.id} awaiting payment`,
+      message: `${patient.name} — direct pharmacy order (PKR ${total}). Reception must collect payment.`,
+      patientId: patient.id,
+    });
+  }
   await writeAuditLog({
     user: staff,
     action: "DIRECT_PHARMACY_SALE",
     entityType: "DirectSale",
     entityId: sale.id,
     patientId: patient.id,
-    newValue: { total, itemCount: items.length },
+    newValue: { total, itemCount: items.length, paid: canCollectNow },
   });
   revalidatePath("/pharmacy");
+  revalidatePath("/billing");
   return { redirect: `/direct/${sale.id}` };
 }
 
 export async function markDirectSalePaid(formData: FormData, staff?: StaffAuthRecord | null): Promise<HandlerResult> {
   const saleId = num(formData.get("saleId"));
-  const sale = await prisma.directSale.update({ where: { id: saleId }, data: { paid: true } });
+  const backRaw = str(formData.get("back"));
+  const back = backRaw === "/lab" || backRaw === "/pharmacy" || backRaw === "/billing" ? backRaw : "/billing";
+  const method = str(formData.get("paymentMethod"));
+  const sale = await prisma.directSale.update({
+    where: { id: saleId },
+    data: {
+      paid: true,
+      ...(method ? { paymentMethod: method } : {}),
+    },
+  });
   await writeAuditLog({
     user: staff,
     action: "DIRECT_SALE_MARKED_PAID",
     entityType: "DirectSale",
     entityId: saleId,
     patientId: sale.patientId,
+    newValue: { paid: true, paymentMethod: sale.paymentMethod },
   });
   revalidatePath("/lab");
   revalidatePath("/pharmacy");
-  return { redirect: "/lab" };
+  revalidatePath("/billing");
+  revalidatePath(`/direct/${saleId}`);
+  revalidatePath("/dashboard");
+  return { redirect: `${back}?directPaid=${saleId}` };
 }
 
 // ---------- Staff login / Admin Staff Management ----------
@@ -1901,6 +1933,8 @@ export async function deleteLabTest(formData: FormData, staff?: StaffAuthRecord 
 }
 
 export async function addMedicine(formData: FormData, staff?: StaffAuthRecord | null) {
+  const backRaw = str(formData.get("returnTo"));
+  const back = backRaw === "/pharmacy" ? "/pharmacy" : "/admin";
   const stock = Math.max(0, num(formData.get("stock")));
   const m = await prisma.medicine.create({
     data: {
@@ -1928,13 +1962,17 @@ export async function addMedicine(formData: FormData, staff?: StaffAuthRecord | 
   revalidatePath("/setup");
   revalidatePath("/admin");
   revalidatePath("/pharmacy");
-  return { redirect: "/admin" };
+  return { redirect: `${back}?medSaved=added` };
 }
 
 export async function updateMedicine(formData: FormData, staff?: StaffAuthRecord | null) {
+  const backRaw = str(formData.get("returnTo"));
+  const back = backRaw === "/pharmacy" ? "/pharmacy" : "/admin";
   const id = num(formData.get("id"));
   const old = await prisma.medicine.findUnique({ where: { id } });
   const nextStock = Math.max(0, num(formData.get("stock")));
+  const supplier = str(formData.get("supplier"));
+  const purchaseRaw = formData.get("purchasePrice");
   const m = await prisma.medicine.update({
     where: { id },
     data: {
@@ -1944,6 +1982,8 @@ export async function updateMedicine(formData: FormData, staff?: StaffAuthRecord
       category: str(formData.get("category")) || "General",
       dosageForm: str(formData.get("dosageForm")) || "Tablet",
       manufacturer: str(formData.get("manufacturer")),
+      ...(supplier !== "" ? { supplier } : {}),
+      ...(purchaseRaw !== null && str(purchaseRaw) !== "" ? { purchasePrice: num(purchaseRaw) } : {}),
       expiry: str(formData.get("expiry")),
       stock: nextStock,
       price: num(formData.get("price")),
@@ -1958,7 +1998,7 @@ export async function updateMedicine(formData: FormData, staff?: StaffAuthRecord
         kind: "ADJUSTMENT",
         delta: nextStock - old.stock,
         balanceAfter: nextStock,
-        reference: "Admin stock update",
+        reference: staff?.role === "PHARMACIST" ? "Pharmacy stock/edit update" : "Admin stock update",
         staffId: staff?.id ?? null,
       },
     });
@@ -1966,16 +2006,22 @@ export async function updateMedicine(formData: FormData, staff?: StaffAuthRecord
   await writeAuditLog({ user: staff, action: "MEDICINE_UPDATED", entityType: "Medicine", entityId: id, newValue: { price: m.price, stock: m.stock } });
   revalidatePath("/admin");
   revalidatePath("/pharmacy");
-  return { redirect: "/admin" };
+  return { redirect: `${back}?medSaved=updated` };
 }
 
 export async function deleteMedicine(formData: FormData, staff?: StaffAuthRecord | null) {
+  const backRaw = str(formData.get("returnTo"));
+  const back = backRaw === "/pharmacy" ? "/pharmacy" : "/admin";
   const id = num(formData.get("id"));
+  const usedCount = await prisma.prescriptionItem.count({ where: { medicineId: id } });
+  if (usedCount > 0) {
+    return { redirect: `${back}?error=medicine-in-use` };
+  }
   await prisma.medicine.delete({ where: { id } });
   await writeAuditLog({ user: staff, action: "MEDICINE_DELETED", entityType: "Medicine", entityId: id });
   revalidatePath("/admin");
   revalidatePath("/pharmacy");
-  return { redirect: "/admin" };
+  return { redirect: `${back}?medSaved=deleted` };
 }
 
 export async function updateMedicineStock(formData: FormData, staff?: StaffAuthRecord | null) {

@@ -1,6 +1,7 @@
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { b2DisplayUrl } from "@/lib/b2";
 import { hasAnyPermission, hasPermission, type Permission, type StaffAuthRecord } from "@/lib/rbac";
 
 // Signed staff session stored in httpOnly cookie "amc-staff":
@@ -58,14 +59,28 @@ export async function getActiveStaffRecord(): Promise<StaffAuthRecord | null> {
       username: true,
       role: true,
       department: true,
+      photoUrl: true,
       active: true,
       canReceptionBilling: true,
       canVerifyLab: true,
       doctorId: true,
+      doctor: { select: { photoUrl: true } },
     },
   });
   if (!staff || !staff.active) return null;
-  return staff;
+  const resolvedPhoto = b2DisplayUrl(staff.photoUrl || staff.doctor?.photoUrl || "");
+  return {
+    id: staff.id,
+    name: staff.name,
+    username: staff.username,
+    role: staff.role,
+    department: staff.department,
+    photoUrl: resolvedPhoto,
+    active: staff.active,
+    canReceptionBilling: staff.canReceptionBilling,
+    canVerifyLab: staff.canVerifyLab,
+    doctorId: staff.doctorId,
+  };
 }
 
 export function requireStaff(): StaffSession {

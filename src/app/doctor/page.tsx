@@ -14,6 +14,7 @@ import {
 import { writeAuditLog } from "@/lib/audit";
 import { SPECIALITY_CATEGORIES, SPECIALITY_LAB_CATEGORIES } from "../../../prisma/catalogue";
 import MedicinePicker from "@/components/MedicinePicker";
+import LabTestSelector from "@/components/LabTestSelector";
 import HmsNav from "@/components/HmsNav";
 import DeptNotifications from "@/components/DeptNotifications";
 import PortalRestricted from "@/components/PortalRestricted";
@@ -429,17 +430,15 @@ export default async function DoctorPage({
                     <input name="labClinicalNotes" placeholder="Clinical indication for lab" className="border rounded p-1.5 text-xs w-56 bg-white" />
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {relatedTests.map((t) => (
-                    <label key={t.id} className="text-xs border rounded px-2.5 py-1 bg-emerald-50 cursor-pointer">
-                      <input type="checkbox" name="labTestId" value={t.id} className="mr-1" />
-                      {t.name} - {pkr(t.price)}
-                    </label>
-                  ))}
-                </div>
-                {relatedTests.length === 0 && (
-                  <p className="text-xs text-slate-500">No tests configured for this speciality yet.</p>
-                )}
+                <LabTestSelector
+                  tests={relatedTests}
+                  placeholder="Search lab tests by name or category…"
+                  emptyText={
+                    relatedTests.length === 0
+                      ? "No tests configured for this speciality yet."
+                      : "No matching lab tests found."
+                  }
+                />
                 {!isMain && otherTests.length > 0 && (
                   <p className="text-xs text-slate-500">Only your speciality&apos;s tests are shown here. Main doctors can order any test.</p>
                 )}
