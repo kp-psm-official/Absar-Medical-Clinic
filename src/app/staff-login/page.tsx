@@ -41,7 +41,7 @@ export default function StaffLoginPage() {
 
   return (
     <div className="min-h-[75vh] flex items-center justify-center py-6 sm:py-10 px-2">
-      <div className="w-full max-w-4xl grid md:grid-cols-2 gap-6 items-center">
+      <div className="w-full max-w-5xl grid lg:grid-cols-[1.2fr_0.9fr] gap-6 items-center">
         <RoleMuseMascot portal="welcome" variant="welcome" />
 
         <div className="w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">

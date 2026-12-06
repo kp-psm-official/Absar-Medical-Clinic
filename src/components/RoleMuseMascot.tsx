@@ -4,43 +4,50 @@ import dynamic from "next/dynamic";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  ANIMATION_BY_ID,
+  ANIMATIONS_INVENTORY,
+  getFunAnimations,
+  getWorkAnimationsForPortal,
+  type AnimCategory,
+  type AnimDefinition,
+} from "@/lib/kochoo-pochoo-animations";
+import {
   DEFAULT_MUSE_PREFS,
   detectWorkflowEventFromQuery,
-  DUO_POS_STORAGE_KEY,
-  DUO_SEQUENCES,
   KOCHOO_MESSAGES,
-  KOCHOO_REACTIONS,
   MUSE_PORTAL_CONFIG,
   MUSE_STORAGE_KEY,
+  pickNextAutonomousAnimation,
   playMuseChime,
   POCHOO_MESSAGES,
-  POCHOO_REACTIONS,
-  type DuoSequenceId,
   type MusePortal,
   type MusePreferences,
-  type MuseReactionId,
-  type PatientReactionId,
 } from "@/lib/muse-config";
-import type { CharacterScreenCoords } from "@/components/ClinicDual3DScene";
+import type { DragWorldOffsets } from "@/components/ClinicDual3DScene";
 import type { TickerTaskItem } from "@/lib/ticker";
 
 const ClinicDual3DScene = dynamic(() => import("@/components/ClinicDual3DScene"), {
   ssr: false,
-  loading: () => null,
+  loading: () => (
+    <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-amc-navy/60 bg-transparent">
+      Loading 3D stage…
+    </div>
+  ),
 });
+
+const DRAG_STORAGE_KEY = "amc-kp-stage-drag-v1";
+const ZERO_OFFSETS: DragWorldOffsets = { kx: 0, ky: 0, px: 0, py: 0 };
+
+function clamp(v: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, v));
+}
 
 function WorkflowParamObserver({
   portal,
   onEvent,
 }: {
   portal: MusePortal;
-  onEvent: (sig: {
-    key: string;
-    reaction: Exclude<MuseReactionId, "idle">;
-    patientReaction?: Exclude<PatientReactionId, "waiting">;
-    duoSequence?: DuoSequenceId;
-    message: string;
-  }) => void;
+  onEvent: (sig: { key: string; animId: string; kochooLine: string; pochooLine?: string }) => void;
 }) {
   const searchParams = useSearchParams();
   const lastKeyRef = useRef<string>("");
@@ -56,20 +63,6 @@ function WorkflowParamObserver({
   return null;
 }
 
-function clampCoord(val: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, val));
-}
-
-function defaultCoordsForViewport(w: number, h: number): CharacterScreenCoords {
-  const gap = w < 540 ? 128 : 168;
-  const rightMargin = w < 540 ? 82 : 110;
-  const bottomY = h - (w < 540 ? 115 : 132);
-  const px = clampCoord(w - rightMargin, 90, w - 70);
-  const kx = clampCoord(px - gap, 75, w - 180);
-  const ky = clampCoord(bottomY, 100, h - 85);
-  return { kx, ky, px, py: ky };
-}
-
 export default function RoleMuseMascot({
   portal,
   variant = "floating",
@@ -82,49 +75,45 @@ export default function RoleMuseMascot({
   const [prefs, setPrefs] = useState<MusePreferences>(DEFAULT_MUSE_PREFS);
   const [osReducedMotion, setOsReducedMotion] = useState(false);
 
-  const [coords, setCoords] = useState<CharacterScreenCoords>({
-    kx: 920,
-    ky: 540,
-    px: 1090,
-    py: 540,
-  });
-  const [draggingTarget, setDraggingTarget] = useState<"kochoo" | "pochoo" | "duo" | null>(null);
+  const initialDefaultId = portal === "doctor" ? "028" : portal === "lab" ? "051" : portal === "pharmacy" ? "063" : "001";
+  const [activeAnimId, setActiveAnimId] = useState<string>(initialDefaultId);
+  const [animStartedAt, setAnimStartedAt] = useState<number>(() => Date.now());
+  const [drawerTab, setDrawerTab] = useState<AnimCategory | "ALL">("ALL");
 
-  const [kochooReaction, setKochooReaction] = useState<MuseReactionId>("idle");
-  const [pochooReaction, setPochooReaction] = useState<PatientReactionId>("waiting");
-  const [duoSequence, setDuoSequence] = useState<DuoSequenceId | null>(null);
-  const [duoStartedAt, setDuoStartedAt] = useState(0);
+  const [dragOffsets, setDragOffsets] = useState<DragWorldOffsets>(ZERO_OFFSETS);
+  const [draggingTarget, setDraggingTarget] = useState<"kochoo" | "pochoo" | "duo" | null>(null);
 
   const [kochooSpeech, setKochooSpeech] = useState("");
   const [pochooSpeech, setPochooSpeech] = useState("");
-  const [idleIndex, setIdleIndex] = useState(0);
 
-  const kTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const duoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const kSpeechRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pSpeechRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animEndsAtRef = useRef<number>(0);
+  const queuedAnimRef = useRef<AnimDefinition | null>(null);
+  const finishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAnimIdRef = useRef<string>(initialDefaultId);
+  const recentIdsRef = useRef<string[]>([initialDefaultId]);
+  const lastKLineRef = useRef<string>("");
+  const lastPLineRef = useRef<string>("");
+  const kSpeechTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pSpeechTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevCountsRef = useRef<Record<string, number>>({});
-  const lastKIdxRef = useRef(-1);
-  const lastPIdxRef = useRef(-1);
-  const lastSeqIdxRef = useRef(-1);
 
-  const lastTapTimeRef = useRef<Record<string, number>>({});
-  const singleTapTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  const latestCoordsRef = useRef<CharacterScreenCoords>(coords);
-  latestCoordsRef.current = coords;
+  const latestOffsetsRef = useRef<DragWorldOffsets>(dragOffsets);
+  latestOffsetsRef.current = dragOffsets;
+  const lastTapRef = useRef<Record<string, number>>({});
+  const singleTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const dragSessionRef = useRef<{
     target: "kochoo" | "pochoo" | "duo";
     startX: number;
     startY: number;
-    initCoords: CharacterScreenCoords;
+    initOffsets: DragWorldOffsets;
     hasMoved: boolean;
   } | null>(null);
 
   const config = MUSE_PORTAL_CONFIG[portal] || MUSE_PORTAL_CONFIG.dashboard;
   const animationsOn = prefs.animationsEnabled && !osReducedMotion;
+  const activeDef = ANIMATION_BY_ID[activeAnimId] || ANIMATIONS_INVENTORY[0];
 
-  // Load saved preferences, OS reduced motion, & session screen coordinates
+  // Load persisted preferences & session drag positions
   useEffect(() => {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -133,65 +122,27 @@ export default function RoleMuseMascot({
     mq.addEventListener?.("change", onChange);
 
     try {
-      const rawPrefs = window.localStorage.getItem(MUSE_STORAGE_KEY);
-      if (rawPrefs) {
-        const parsed = JSON.parse(rawPrefs) as Partial<MusePreferences>;
+      const raw = window.localStorage.getItem(MUSE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<MusePreferences>;
         setPrefs({
           soundEnabled: Boolean(parsed.soundEnabled),
           animationsEnabled:
             parsed.animationsEnabled !== undefined ? Boolean(parsed.animationsEnabled) : true,
-          mode: parsed.mode === "expanded" ? "expanded" : "compact",
+          drawerOpen: Boolean(parsed.drawerOpen),
         });
       }
-    } catch {
-      /* ignore */
-    }
-
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    let initial = defaultCoordsForViewport(w, h);
-    try {
-      const rawPos = window.sessionStorage.getItem(DUO_POS_STORAGE_KEY);
-      if (rawPos) {
-        const p = JSON.parse(rawPos) as Partial<CharacterScreenCoords>;
-        if (typeof p.kx === "number" && typeof p.ky === "number" && typeof p.px === "number" && typeof p.py === "number") {
-          initial = {
-            kx: clampCoord(p.kx, 75, w - 75),
-            ky: clampCoord(p.ky, 95, h - 85),
-            px: clampCoord(p.px, 75, w - 75),
-            py: clampCoord(p.py, 95, h - 85),
-          };
+      const rawDrag = window.sessionStorage.getItem(DRAG_STORAGE_KEY);
+      if (rawDrag) {
+        const d = JSON.parse(rawDrag) as Partial<DragWorldOffsets>;
+        if (typeof d.kx === "number" && typeof d.ky === "number" && typeof d.px === "number" && typeof d.py === "number") {
+          setDragOffsets({ kx: d.kx, ky: d.ky, px: d.px, py: d.py });
         }
       }
     } catch {
       /* ignore */
     }
-    setCoords(initial);
-
-    const onResize = () => {
-      const nw = window.innerWidth;
-      const nh = window.innerHeight;
-      setCoords((cur) => ({
-        kx: clampCoord(cur.kx, 75, nw - 75),
-        ky: clampCoord(cur.ky, 95, nh - 85),
-        px: clampCoord(cur.px, 75, nw - 75),
-        py: clampCoord(cur.py, 95, nh - 85),
-      }));
-    };
-    window.addEventListener("resize", onResize);
-
-    return () => {
-      mq.removeEventListener?.("change", onChange);
-      window.removeEventListener("resize", onResize);
-    };
-  }, []);
-
-  const persistCoords = useCallback((next: CharacterScreenCoords) => {
-    try {
-      window.sessionStorage.setItem(DUO_POS_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      /* ignore */
-    }
+    return () => mq.removeEventListener?.("change", onChange);
   }, []);
 
   function updatePrefs(patch: Partial<MusePreferences>) {
@@ -206,168 +157,127 @@ export default function RoleMuseMascot({
     });
   }
 
-  const sayKochoo = useCallback((text: string) => {
-    if (kSpeechRef.current) clearTimeout(kSpeechRef.current);
-    setKochooSpeech(text);
-    kSpeechRef.current = setTimeout(() => setKochooSpeech(""), 3200);
+  const persistOffsets = useCallback((next: DragWorldOffsets) => {
+    try {
+      window.sessionStorage.setItem(DRAG_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
   }, []);
 
-  const sayPochoo = useCallback((text: string) => {
-    if (pSpeechRef.current) clearTimeout(pSpeechRef.current);
-    setPochooSpeech(text);
-    pSpeechRef.current = setTimeout(() => setPochooSpeech(""), 3200);
+  const sayKochoo = useCallback((line?: string) => {
+    if (kSpeechTimerRef.current) clearTimeout(kSpeechTimerRef.current);
+    let chosen = line;
+    if (!chosen) {
+      const opts = KOCHOO_MESSAGES.filter((m) => m !== lastKLineRef.current);
+      chosen = opts[Math.floor(Math.random() * opts.length)] || KOCHOO_MESSAGES[0];
+    }
+    lastKLineRef.current = chosen;
+    setKochooSpeech(chosen);
+    kSpeechTimerRef.current = setTimeout(() => setKochooSpeech(""), 2900);
   }, []);
 
-  const triggerDuoSequence = useCallback(
-    (seqId?: DuoSequenceId, playSound = true) => {
-      if (duoTimerRef.current) clearTimeout(duoTimerRef.current);
-      let def = DUO_SEQUENCES.find((s) => s.id === seqId);
-      if (!def) {
-        let idx = Math.floor(Math.random() * DUO_SEQUENCES.length);
-        if (idx === lastSeqIdxRef.current) idx = (idx + 1) % DUO_SEQUENCES.length;
-        lastSeqIdxRef.current = idx;
-        def = DUO_SEQUENCES[idx];
-      }
+  const sayPochoo = useCallback((line?: string) => {
+    if (pSpeechTimerRef.current) clearTimeout(pSpeechTimerRef.current);
+    let chosen = line;
+    if (!chosen) {
+      const opts = POCHOO_MESSAGES.filter((m) => m !== lastPLineRef.current);
+      chosen = opts[Math.floor(Math.random() * opts.length)] || POCHOO_MESSAGES[0];
+    }
+    lastPLineRef.current = chosen;
+    setPochooSpeech(chosen);
+    pSpeechTimerRef.current = setTimeout(() => setPochooSpeech(""), 2900);
+  }, []);
 
-      setKochooReaction("idle");
-      setPochooReaction("waiting");
-      setDuoSequence(def.id);
-      setDuoStartedAt(Date.now());
+  const playAnimation = useCallback(
+    (def: AnimDefinition, opts?: { kochooLine?: string; pochooLine?: string; playSound?: boolean }) => {
+      if (finishTimerRef.current) clearTimeout(finishTimerRef.current);
+      lastAnimIdRef.current = def.id;
+      recentIdsRef.current = [...recentIdsRef.current.slice(-5), def.id];
 
-      if (def.kochooLine) sayKochoo(def.kochooLine);
-      if (def.pochooLine) {
-        const line = def.pochooLine;
-        setTimeout(() => sayPochoo(line), 550);
-      }
+      setActiveAnimId(def.id);
+      const now = Date.now();
+      setAnimStartedAt(now);
+      animEndsAtRef.current = now + def.durationMs;
+      queuedAnimRef.current = null;
 
-      if (playSound) playMuseChime(def.id, prefs.soundEnabled);
-      duoTimerRef.current = setTimeout(() => {
-        setDuoSequence(null);
+      if (opts?.kochooLine) sayKochoo(opts.kochooLine);
+      if (opts?.pochooLine) sayPochoo(opts.pochooLine);
+      if (opts?.playSound) playMuseChime(def.id, prefs.soundEnabled);
+
+      finishTimerRef.current = setTimeout(() => {
+        if (queuedAnimRef.current) {
+          const nextQ = queuedAnimRef.current;
+          queuedAnimRef.current = null;
+          playAnimation(nextQ);
+        }
       }, def.durationMs);
     },
     [prefs.soundEnabled, sayKochoo, sayPochoo]
   );
 
-  const triggerKochoo = useCallback(
-    (nextReaction?: Exclude<MuseReactionId, "idle">, customMsg?: string, playSound = true) => {
-      if (kTimerRef.current) clearTimeout(kTimerRef.current);
-      setDuoSequence(null);
-
-      let chosen = nextReaction;
-      if (!chosen) {
-        let idx = Math.floor(Math.random() * KOCHOO_REACTIONS.length);
-        if (idx === lastKIdxRef.current) idx = (idx + 1) % KOCHOO_REACTIONS.length;
-        lastKIdxRef.current = idx;
-        chosen = KOCHOO_REACTIONS[idx].id;
-      }
-
-      setKochooReaction(chosen);
-      const pool = [...config.roleMessages, ...KOCHOO_MESSAGES];
-      const msg =
-        customMsg ||
-        (chosen === "adjust-topi"
-          ? "Look at my topi!"
-          : pool[Math.floor(Math.random() * pool.length)] || KOCHOO_MESSAGES[0]);
-      sayKochoo(msg);
-
-      if (playSound) playMuseChime(chosen, prefs.soundEnabled);
-      kTimerRef.current = setTimeout(() => setKochooReaction("idle"), 2300);
+  const playAnimById = useCallback(
+    (id: string, opts?: { kochooLine?: string; pochooLine?: string; playSound?: boolean }) => {
+      const def = ANIMATION_BY_ID[id] || ANIMATIONS_INVENTORY[0];
+      playAnimation(def, opts);
     },
-    [config.roleMessages, prefs.soundEnabled, sayKochoo]
+    [playAnimation]
   );
 
-  const triggerPochoo = useCallback(
-    (nextReaction?: Exclude<PatientReactionId, "waiting">, customMsg?: string, playSound = true) => {
-      if (pTimerRef.current) clearTimeout(pTimerRef.current);
-      setDuoSequence(null);
-
-      let def = POCHOO_REACTIONS.find((r) => r.id === nextReaction);
-      if (!def) {
-        let idx = Math.floor(Math.random() * POCHOO_REACTIONS.length);
-        if (idx === lastPIdxRef.current) idx = (idx + 1) % POCHOO_REACTIONS.length;
-        lastPIdxRef.current = idx;
-        def = POCHOO_REACTIONS[idx];
-      }
-
-      setPochooReaction(def.id);
-      const msg = customMsg || POCHOO_MESSAGES[Math.floor(Math.random() * POCHOO_MESSAGES.length)] || def.message;
-      sayPochoo(msg);
-
-      if (playSound) playMuseChime(def.id, prefs.soundEnabled);
-      pTimerRef.current = setTimeout(() => setPochooReaction("waiting"), 2400);
-    },
-    [prefs.soundEnabled, sayPochoo]
-  );
-
-  const doubleTapKochoo = useCallback(() => {
-    const specialPool: DuoSequenceId[] = [
-      "copy-dance",
-      "tap-shoulder-surprise",
-      "topi-surprise",
-      "jump-imitate",
-      "funny-face-laugh",
-      "playful-celebration",
-    ];
-    const seq = specialPool[Math.floor(Math.random() * specialPool.length)];
-    triggerDuoSequence(seq, true);
-  }, [triggerDuoSequence]);
-
-  const doubleTapPochoo = useCallback(() => {
-    const specialPool: DuoSequenceId[] = [
-      "pochoo-surprises-kochoo",
-      "playful-chase",
-      "busy-vs-attention",
-      "sync-dance",
-    ];
-    const seq = specialPool[Math.floor(Math.random() * specialPool.length)];
-    triggerDuoSequence(seq, true);
-  }, [triggerDuoSequence]);
-
-  // Autonomous organic random idle & mini duo animations when staff are working
+  // Autonomous Animation Scheduler (2,000–3,000 ms, pauses on hidden tab, respects longer sequences)
   useEffect(() => {
     if (!animationsOn) return;
-    const capTimer = setInterval(() => setIdleIndex((i) => i + 1), 6500);
-
     let alive = true;
-    let randTimer: ReturnType<typeof setTimeout>;
-    function scheduleNextIdlePlay() {
-      const delay = 9500 + Math.floor(Math.random() * 8500);
-      randTimer = setTimeout(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    function scheduleNext() {
+      const intervalMs = 2000 + Math.floor(Math.random() * 1001);
+      timer = setTimeout(() => {
         if (!alive) return;
-        if (!draggingTarget && !duoSequence && kochooReaction === "idle" && pochooReaction === "waiting") {
-          const roll = Math.random();
-          if (roll < 0.55) {
-            // Subtle spontaneous interaction between Kochoo & Pochoo
-            const ambientSeqs: DuoSequenceId[] = [
-              "kochoo-wave-pochoo",
-              "pochoo-ignores",
-              "tap-shoulder-surprise",
-              "laugh-and-confused",
-              "topi-surprise",
-              "busy-vs-attention",
-              "jump-imitate",
-            ];
-            const pick = ambientSeqs[Math.floor(Math.random() * ambientSeqs.length)];
-            triggerDuoSequence(pick, false);
-          } else if (roll < 0.8) {
-            triggerKochoo(Math.random() < 0.5 ? "adjust-topi" : "wave", undefined, false);
-          } else {
-            triggerPochoo("gentle-smile", "I'm still sleepy!", false);
+        if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+          scheduleNext();
+          return;
+        }
+        if (draggingTarget) {
+          scheduleNext();
+          return;
+        }
+
+        const next = pickNextAutonomousAnimation(portal, lastAnimIdRef.current, recentIdsRef.current);
+        if (Date.now() < animEndsAtRef.current) {
+          // Do not interrupt longer active animation — queue for seamless transition
+          queuedAnimRef.current = next;
+        } else {
+          // Spontaneous occasional short speech bubble (~28% chance)
+          const showBubble = Math.random() < 0.28;
+          playAnimation(next, {
+            kochooLine: showBubble && next.kochooState !== "Idle" ? undefined : undefined,
+          });
+          if (showBubble) {
+            if (next.isFun && Math.random() < 0.5) sayPochoo();
+            else sayKochoo();
           }
         }
-        scheduleNextIdlePlay();
-      }, delay);
+        scheduleNext();
+      }, intervalMs);
     }
-    scheduleNextIdlePlay();
+
+    scheduleNext();
+    const onVis = () => {
+      if (document.visibilityState === "visible") {
+        animEndsAtRef.current = Date.now();
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
 
     return () => {
       alive = false;
-      clearInterval(capTimer);
-      clearTimeout(randTimer);
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVis);
     };
-  }, [animationsOn, draggingTarget, duoSequence, kochooReaction, pochooReaction, triggerDuoSequence, triggerKochoo, triggerPochoo]);
+  }, [animationsOn, draggingTarget, portal, playAnimation, sayKochoo, sayPochoo]);
 
-  // Live ticker events
+  // Real ticker transitions trigger workflow-appropriate actions cleanly
   useEffect(() => {
     if (!tasks) return;
     const nextMap: Record<string, number> = {};
@@ -376,18 +286,54 @@ export default function RoleMuseMascot({
     const hasPrev = Object.keys(prev).length > 0;
     if (hasPrev) {
       if (portal === "lab" && (nextMap["lab-proc"] || 0) > (prev["lab-proc"] || 0)) {
-        triggerKochoo("surprised", "New lab test order received!", false);
+        playAnimById("056", { kochooLine: "Let's get to work!" });
       } else if (portal === "doctor" && (nextMap["doc-rev"] || 0) > (prev["doc-rev"] || 0)) {
-        triggerKochoo("thinking", "Lab results ready for review!", false);
+        playAnimById("045", { kochooLine: "Back to work!" });
       } else if (portal === "pharmacy" && (nextMap["pharm-q"] || 0) > (prev["pharm-q"] || 0)) {
-        triggerKochoo("happy-dance", "Paid Rx ready at Dispensary!", false);
+        playAnimById("070", { kochooLine: "Come on, Pochoo!" });
       }
     }
     prevCountsRef.current = nextMap;
-  }, [tasks, portal, triggerKochoo]);
+  }, [tasks, portal, playAnimById]);
 
-  // Pointer Drag + Single-Tap + Double-Tap Disambiguator
-  function startPointerInteraction(target: "kochoo" | "pochoo" | "duo", e: React.PointerEvent) {
+  const singleTapKochoo = useCallback(() => {
+    const pool = ["008", "019", "024", "048", "076", "087", "089"];
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    playAnimById(pick, { playSound: true });
+    sayKochoo();
+  }, [playAnimById, sayKochoo]);
+
+  const doubleTapKochoo = useCallback(() => {
+    const pool = ["077", "079", "085", "088", "092", "094", "099"];
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    playAnimById(pick, { playSound: true });
+    sayKochoo("Come on, Pochoo!");
+  }, [playAnimById, sayKochoo]);
+
+  const singleTapPochoo = useCallback(() => {
+    const pool = ["084", "089", "091", "096"];
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    playAnimById(pick, { playSound: true });
+    sayPochoo();
+  }, [playAnimById, sayPochoo]);
+
+  const doubleTapPochoo = useCallback(() => {
+    const pool = ["077", "080", "086", "093", "096"];
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    playAnimById(pick, { playSound: true });
+    sayPochoo("Kochooooo!");
+  }, [playAnimById, sayPochoo]);
+
+  const triggerDuoFun = useCallback(() => {
+    const fun = getFunAnimations();
+    const pick = fun[Math.floor(Math.random() * fun.length)];
+    playAnimation(pick, { playSound: true });
+    sayKochoo();
+    sayPochoo();
+  }, [playAnimation, sayKochoo, sayPochoo]);
+
+  // Pointer Drag + Single/Double-Tap Handler across Work & Fun Base
+  function startDragInteraction(target: "kochoo" | "pochoo" | "duo", e: React.PointerEvent) {
     e.preventDefault();
     e.stopPropagation();
     const el = e.currentTarget as HTMLElement;
@@ -397,47 +343,46 @@ export default function RoleMuseMascot({
       target,
       startX: e.clientX,
       startY: e.clientY,
-      initCoords: { ...coords },
+      initOffsets: { ...latestOffsetsRef.current },
       hasMoved: false,
     };
 
     function onMove(ev: PointerEvent) {
       const ds = dragSessionRef.current;
       if (!ds) return;
-      const dx = ev.clientX - ds.startX;
-      const dy = ev.clientY - ds.startY;
-      if (!ds.hasMoved && Math.hypot(dx, dy) > 6) {
+      const dxPx = ev.clientX - ds.startX;
+      const dyPx = ev.clientY - ds.startY;
+      if (!ds.hasMoved && Math.hypot(dxPx, dyPx) > 6) {
         ds.hasMoved = true;
         setDraggingTarget(ds.target);
       }
       if (ds.hasMoved) {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        const init = ds.initCoords;
-        let next: CharacterScreenCoords;
+        const dxW = dxPx / 95;
+        const dyW = -dyPx / 95;
+        const init = ds.initOffsets;
+        let next: DragWorldOffsets;
         if (ds.target === "kochoo") {
           next = {
             ...init,
-            kx: clampCoord(init.kx + dx, 75, w - 75),
-            ky: clampCoord(init.ky + dy, 95, h - 85),
+            kx: clamp(init.kx + dxW, -0.75, 3.2),
+            ky: clamp(init.ky + dyW, -0.1, 0.72),
           };
         } else if (ds.target === "pochoo") {
           next = {
             ...init,
-            px: clampCoord(init.px + dx, 75, w - 75),
-            py: clampCoord(init.py + dy, 95, h - 85),
+            px: clamp(init.px + dxW, -1.7, 2.2),
+            py: clamp(init.py + dyW, -0.1, 0.72),
           };
         } else {
-          // Move BOTH characters together preserving relative spacing clamped inside screen
           next = {
-            kx: clampCoord(init.kx + dx, 75, w - 75),
-            ky: clampCoord(init.ky + dy, 95, h - 85),
-            px: clampCoord(init.px + dx, 75, w - 75),
-            py: clampCoord(init.py + dy, 95, h - 85),
+            kx: clamp(init.kx + dxW, -0.75, 3.2),
+            ky: clamp(init.ky + dyW, -0.1, 0.72),
+            px: clamp(init.px + dxW, -1.7, 2.2),
+            py: clamp(init.py + dyW, -0.1, 0.72),
           };
         }
-        latestCoordsRef.current = next;
-        setCoords(next);
+        latestOffsetsRef.current = next;
+        setDragOffsets(next);
       }
     }
 
@@ -454,32 +399,32 @@ export default function RoleMuseMascot({
       const ds = dragSessionRef.current;
       dragSessionRef.current = null;
       setDraggingTarget(null);
-
       if (!ds) return;
+
       if (ds.hasMoved) {
-        persistCoords(latestCoordsRef.current);
+        persistOffsets(latestOffsetsRef.current);
         return;
       }
 
-      // It was a tap (not a drag) — distinguish single tap vs double tap!
+      // Tap / Double-tap disambiguation
       const now = performance.now();
-      const prevTap = lastTapTimeRef.current[ds.target] || 0;
-      if (now - prevTap < 270) {
-        const tId = singleTapTimersRef.current[ds.target];
+      const prev = lastTapRef.current[ds.target] || 0;
+      if (now - prev < 270) {
+        const tId = singleTimersRef.current[ds.target];
         if (tId) clearTimeout(tId);
-        lastTapTimeRef.current[ds.target] = 0;
+        lastTapRef.current[ds.target] = 0;
 
         if (ds.target === "kochoo") doubleTapKochoo();
         else if (ds.target === "pochoo") doubleTapPochoo();
-        else triggerDuoSequence();
+        else triggerDuoFun();
         return;
       }
 
-      lastTapTimeRef.current[ds.target] = now;
-      singleTapTimersRef.current[ds.target] = setTimeout(() => {
-        if (ds.target === "kochoo") triggerKochoo();
-        else if (ds.target === "pochoo") triggerPochoo();
-        else triggerDuoSequence();
+      lastTapRef.current[ds.target] = now;
+      singleTimersRef.current[ds.target] = setTimeout(() => {
+        if (ds.target === "kochoo") singleTapKochoo();
+        else if (ds.target === "pochoo") singleTapPochoo();
+        else triggerDuoFun();
       }, 250);
     }
 
@@ -488,316 +433,213 @@ export default function RoleMuseMascot({
     window.addEventListener("pointercancel", onUp);
   }
 
-  const captionText = useMemo(() => {
-    if (kochooSpeech) return `Kochoo: ${kochooSpeech}`;
-    if (pochooSpeech) return `Pochoo: ${pochooSpeech}`;
-    return config.idleActivities[idleIndex % config.idleActivities.length];
-  }, [kochooSpeech, pochooSpeech, config.idleActivities, idleIndex]);
+  const drawerAnimations = useMemo(() => {
+    if (drawerTab === "ALL") return ANIMATIONS_INVENTORY;
+    return ANIMATIONS_INVENTORY.filter((a) => a.category === drawerTab);
+  }, [drawerTab]);
 
-  // ---------- LARGER WELCOME SHOWCASE (Staff Login Page) ----------
-  if (variant === "welcome") {
-    return (
-      <div className="bg-gradient-to-br from-amc-light via-white to-emerald-50 border border-emerald-200 rounded-2xl p-5 shadow-sm flex flex-col items-center text-center space-y-3">
-        <div>
-          <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amc-green/15 text-amc-green">
-            Interactive 3D Companions
+  const workCount = useMemo(() => getWorkAnimationsForPortal(portal).length, [portal]);
+  const hasDragged =
+    dragOffsets.kx !== 0 || dragOffsets.ky !== 0 || dragOffsets.px !== 0 || dragOffsets.py !== 0;
+
+  return (
+    <div
+      className={`no-print ${
+        variant === "welcome"
+          ? "bg-gradient-to-br from-amc-light/70 via-white to-emerald-50 border border-emerald-200 rounded-2xl p-4 shadow-sm"
+          : "bg-transparent border border-emerald-200/80 rounded-2xl px-3 py-2 shadow-sm"
+      }`}
+    >
+      <Suspense fallback={null}>
+        <WorkflowParamObserver
+          portal={portal}
+          onEvent={(sig) =>
+            playAnimById(sig.animId, {
+              kochooLine: sig.kochooLine,
+              pochooLine: sig.pochooLine,
+              playSound: true,
+            })
+          }
+        />
+      </Suspense>
+
+      {/* Top Stage Header Bar: Title, Work/Fun Base Legend, State Machine Badge & Interactive Controls (NO minimize/hide) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-emerald-100">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span className="text-xs font-extrabold text-amc-navy">{config.title}</span>
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
+            #{activeDef.id} &middot; {activeDef.kochooState}
           </span>
-          <h2 className="font-display text-xl font-bold text-amc-navy mt-1">
-            Kochoo &amp; Pochoo
-          </h2>
-          <p className="text-xs text-slate-600">
-            Tap or double-tap Kochoo, Pochoo, or the middle between them!
-          </p>
+          <span className="hidden md:inline text-[11px] text-slate-600 truncate">
+            {activeDef.name}
+          </span>
         </div>
 
-        <div className="w-full h-64 sm:h-72 bg-transparent">
-          <ClinicDual3DScene
-            portal="welcome"
-            kochooReaction={kochooReaction}
-            pochooReaction={pochooReaction}
-            duoSequence={duoSequence}
-            duoStartedAt={duoStartedAt}
-            animated={animationsOn}
-            viewportMode={false}
-            onTapKochoo={() => triggerKochoo()}
-            onDoubleTapKochoo={doubleTapKochoo}
-            onTapPochoo={() => triggerPochoo()}
-            onDoubleTapPochoo={doubleTapPochoo}
-            onDoubleTapDuo={() => triggerDuoSequence()}
-          />
-        </div>
-
-        <div className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-medium text-amc-navy shadow-sm">
-          {captionText}
-        </div>
-
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => triggerKochoo()}
-            className="bg-amc-green text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-amc-dark transition"
+            onPointerDown={(e) => startDragInteraction("duo", e)}
+            title="Drag here to move BOTH Kochoo and Pochoo together!"
+            className={`touch-none select-none px-2 py-1 rounded-lg text-[11px] font-bold border transition ${
+              draggingTarget === "duo"
+                ? "bg-amber-500 text-white border-amber-500 cursor-grabbing"
+                : "bg-amber-50 text-amber-900 border-amber-300 cursor-grab hover:bg-amber-100"
+            }`}
+          >
+            ✥ Move Both
+          </button>
+          <button
+            type="button"
+            onClick={singleTapKochoo}
+            className="bg-amc-green text-white px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-amc-dark transition"
           >
             Tap Kochoo
           </button>
           <button
             type="button"
-            onClick={() => triggerPochoo()}
-            className="bg-amc-navy text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-amc-dark transition"
+            onClick={singleTapPochoo}
+            className="bg-amc-navy text-white px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-amc-dark transition"
           >
             Tap Pochoo
           </button>
           <button
             type="button"
-            onClick={() => triggerDuoSequence()}
-            className="bg-amber-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-amber-600 transition"
+            onClick={triggerDuoFun}
+            className="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-amc-dark transition"
           >
-            Duo Play!
+            Duo Fun!
+          </button>
+          {hasDragged && (
+            <button
+              type="button"
+              onClick={() => {
+                setDragOffsets(ZERO_OFFSETS);
+                persistOffsets(ZERO_OFFSETS);
+              }}
+              className="border border-slate-300 bg-white text-slate-700 px-2 py-1 rounded-lg text-[10px] font-bold hover:bg-slate-50"
+            >
+              Return to Stage
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => updatePrefs({ drawerOpen: !prefs.drawerOpen })}
+            className="bg-emerald-50 border border-emerald-200 text-amc-navy px-2 py-1 rounded-lg text-[10px] font-bold hover:bg-emerald-100"
+          >
+            {prefs.drawerOpen ? "Close Actions" : `100 Actions (${workCount}+25)`}
           </button>
           <button
             type="button"
             onClick={() => updatePrefs({ animationsEnabled: !prefs.animationsEnabled })}
-            className="border border-slate-300 bg-white text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold"
+            className="border border-slate-300 bg-white text-slate-700 px-2 py-1 rounded-lg text-[10px] font-bold hover:bg-slate-50"
           >
-            Motion: {animationsOn ? "On" : "Off"}
+            {animationsOn ? "Motion On" : "Motion Off"}
           </button>
           <button
             type="button"
             onClick={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
-            className="border border-slate-300 bg-white text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold"
+            title="Sound effects (muted by default)"
+            className="border border-slate-300 bg-white text-slate-700 px-2 py-1 rounded-lg text-[11px] font-bold hover:bg-slate-50"
           >
-            Sound: {prefs.soundEnabled ? "On" : "Muted"}
+            {prefs.soundEnabled ? "🔊" : "🔇"}
           </button>
         </div>
       </div>
-    );
-  }
 
-  // ---------- FREE-DRAGGING FULL-VIEWPORT TRANSPARENT 3D OVERLAY (NO MINIMIZE/HIDE) ----------
-  const isExpanded = prefs.mode === "expanded";
+      {/* Work Base / Fun Base Labels & Speech Bubbles */}
+      <div className="relative w-full h-[205px] sm:h-[235px] bg-transparent overflow-hidden">
+        <div className="absolute top-1.5 left-2 z-10 pointer-events-none flex items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amc-navy/85 text-white">
+            {config.workBaseLabel}
+          </span>
+        </div>
+        <div className="absolute top-1.5 right-2 z-10 pointer-events-none hidden sm:flex items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amc-green/85 text-white">
+            {config.funBaseLabel}
+          </span>
+        </div>
 
-  return (
-    <>
-      <Suspense fallback={null}>
-        <WorkflowParamObserver
-          portal={portal}
-          onEvent={(sig) => {
-            if (sig.duoSequence) {
-              triggerDuoSequence(sig.duoSequence, true);
-            } else {
-              triggerKochoo(sig.reaction, sig.message, true);
-              if (sig.patientReaction) {
-                setTimeout(() => triggerPochoo(sig.patientReaction, undefined, false), 450);
-              }
-            }
-          }}
-        />
-      </Suspense>
-
-      {/* Transparent Full-Viewport 3D Overlay (pointer-events-none outside character hitboxes) */}
-      <div className="fixed inset-0 z-40 pointer-events-none no-print overflow-hidden">
-        <ClinicDual3DScene
-          portal={portal}
-          kochooReaction={kochooReaction}
-          pochooReaction={pochooReaction}
-          duoSequence={duoSequence}
-          duoStartedAt={duoStartedAt}
-          animated={animationsOn}
-          viewportMode={true}
-          coords={coords}
-          draggingTarget={draggingTarget}
-          onStartDragKochoo={(e) => startPointerInteraction("kochoo", e)}
-          onStartDragPochoo={(e) => startPointerInteraction("pochoo", e)}
-          onTapKochoo={() => triggerKochoo()}
-          onDoubleTapKochoo={doubleTapKochoo}
-          onTapPochoo={() => triggerPochoo()}
-          onDoubleTapPochoo={doubleTapPochoo}
-          onDoubleTapDuo={() => triggerDuoSequence()}
-        />
-
-        {/* Kochoo Floating Speech Bubble */}
+        {/* Speech Bubbles (brief, disappear automatically) */}
         {kochooSpeech && (
-          <div
-            style={{
-              transform: `translate3d(${Math.round(Math.max(10, coords.kx - 90))}px, ${Math.round(Math.max(12, coords.ky - 125))}px, 0)`,
-            }}
-            className="fixed top-0 left-0 bg-white/95 border-2 border-amc-green text-amc-navy shadow-lg rounded-2xl px-3 py-1.5 text-xs font-extrabold max-w-[195px]"
-          >
+          <div className="absolute top-8 left-3 sm:left-8 z-20 bg-white/95 border-2 border-amc-green text-amc-navy shadow-md rounded-xl px-2.5 py-1 text-xs font-extrabold pointer-events-none">
             <span className="text-amc-green mr-1">Kochoo:</span>
             {kochooSpeech}
           </div>
         )}
-
-        {/* Pochoo Floating Speech Bubble */}
         {pochooSpeech && (
-          <div
-            style={{
-              transform: `translate3d(${Math.round(Math.max(10, coords.px - 90))}px, ${Math.round(Math.max(12, coords.py - 125))}px, 0)`,
-            }}
-            className="fixed top-0 left-0 bg-white/95 border-2 border-amc-navy text-amc-navy shadow-lg rounded-2xl px-3 py-1.5 text-xs font-extrabold max-w-[195px]"
-          >
+          <div className="absolute top-8 left-1/2 -translate-x-1/2 z-20 bg-white/95 border-2 border-amc-navy text-amc-navy shadow-md rounded-xl px-2.5 py-1 text-xs font-extrabold pointer-events-none">
             <span className="text-sky-700 mr-1">Pochoo:</span>
             {pochooSpeech}
           </div>
         )}
 
-        {/* Subtle Drag Indicator Toast */}
-        {draggingTarget && (
-          <div className="fixed top-3 left-1/2 -translate-x-1/2 bg-amc-navy text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg">
-            Dragging {draggingTarget === "duo" ? "Kochoo & Pochoo Together" : draggingTarget === "kochoo" ? "Kochoo" : "Pochoo"} — release anywhere
-          </div>
-        )}
+        <ClinicDual3DScene
+          portal={portal}
+          activeAnimId={activeAnimId}
+          animStartedAt={animStartedAt}
+          animated={animationsOn}
+          dragOffsets={dragOffsets}
+          draggingTarget={draggingTarget}
+          onStartDragKochoo={(e) => startDragInteraction("kochoo", e)}
+          onStartDragPochoo={(e) => startDragInteraction("pochoo", e)}
+          onDoubleTapDuo={triggerDuoFun}
+        />
+      </div>
 
-        {/* Compact Control Bar + Move-Both Drag Handle — NO minimize or hide button */}
-        <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 pointer-events-auto max-w-[94vw]">
-          <div className="bg-white/95 backdrop-blur border border-emerald-200 rounded-2xl shadow-xl px-2.5 py-1.5 space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+      {/* Expandable Full 100-Animation Inventory Selector Drawer */}
+      {prefs.drawerOpen && (
+        <div className="pt-2 mt-1 border-t border-emerald-100 space-y-2">
+          <div className="flex flex-wrap gap-1">
+            {(
+              [
+                ["ALL", "All (100)"],
+                ["RECEPTION", "Reception (01–25)"],
+                ["DOCTOR", "Doctor (26–50)"],
+                ["LAB", "Lab (51–62)"],
+                ["PHARMACY", "Pharmacy (63–75)"],
+                ["FUN_DUO", "Fun & Duo (76–100)"],
+              ] as const
+            ).map(([cat, lbl]) => (
               <button
+                key={cat}
                 type="button"
-                onPointerDown={(e) => startPointerInteraction("duo", e)}
-                title="Drag here to move BOTH Kochoo and Pochoo together!"
-                className={`touch-none select-none px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${
-                  draggingTarget === "duo"
-                    ? "bg-amber-500 text-white border-amber-500 cursor-grabbing"
-                    : "bg-amber-50 text-amber-900 border-amber-300 cursor-grab hover:bg-amber-100"
+                onClick={() => setDrawerTab(cat)}
+                className={`text-[10px] font-bold px-2.5 py-1 rounded-full border transition ${
+                  drawerTab === cat
+                    ? "bg-amc-navy text-white border-amc-navy"
+                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                 }`}
               >
-                ✥ Move Both
+                {lbl}
               </button>
-              <button
-                type="button"
-                onClick={() => triggerKochoo()}
-                className="bg-amc-green text-white px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-amc-dark transition"
-              >
-                Kochoo
-              </button>
-              <button
-                type="button"
-                onClick={() => triggerPochoo()}
-                className="bg-amc-navy text-white px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-amc-dark transition"
-              >
-                Pochoo
-              </button>
-              <button
-                type="button"
-                onClick={() => triggerDuoSequence()}
-                className="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-amc-dark transition"
-              >
-                Duo Play
-              </button>
-              <button
-                type="button"
-                onClick={() => updatePrefs({ mode: isExpanded ? "compact" : "expanded" })}
-                className="bg-emerald-50 border border-emerald-200 text-amc-navy px-2 py-1 rounded-lg text-[10px] font-bold hover:bg-emerald-100"
-              >
-                {isExpanded ? "Compact" : "Panel"}
-              </button>
-              <button
-                type="button"
-                onClick={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
-                title="Toggle soft sound effects"
-                className="px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 text-slate-700 hover:bg-slate-50"
-              >
-                {prefs.soundEnabled ? "🔊" : "🔇"}
-              </button>
-            </div>
+            ))}
+          </div>
 
-            {isExpanded && (
-              <div className="w-[300px] sm:w-[355px] space-y-2 pt-1.5 border-t border-slate-100">
-                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
-                  <span className="truncate font-medium">{captionText}</span>
-                  <div className="flex gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const reset = defaultCoordsForViewport(window.innerWidth, window.innerHeight);
-                        setCoords(reset);
-                        persistCoords(reset);
-                      }}
-                      className="font-bold border border-slate-300 rounded px-2 py-0.5 text-slate-600 hover:bg-slate-50"
-                    >
-                      Reset
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updatePrefs({ animationsEnabled: !prefs.animationsEnabled })}
-                      className="font-bold border border-slate-300 rounded px-2 py-0.5 text-amc-navy bg-slate-50"
-                    >
-                      Motion: {animationsOn ? "On" : "Off"}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-[10px] font-bold uppercase text-slate-500 mb-1">
-                    Kochoo &amp; Pochoo Duo Sequences
-                  </div>
-                  <div className="grid grid-cols-3 gap-1 max-h-24 overflow-y-auto">
-                    {DUO_SEQUENCES.map((seq) => (
-                      <button
-                        key={seq.id}
-                        type="button"
-                        onClick={() => triggerDuoSequence(seq.id)}
-                        className={`text-[10px] px-1.5 py-1 rounded border truncate transition ${
-                          duoSequence === seq.id
-                            ? "bg-amber-500 text-white border-amber-500 font-bold"
-                            : "bg-white hover:bg-amber-50 border-slate-200 text-slate-700"
-                        }`}
-                      >
-                        {seq.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-[10px] font-bold uppercase text-slate-500 mb-1">
-                    Kochoo (Single / Double-Tap Actions)
-                  </div>
-                  <div className="grid grid-cols-3 gap-1">
-                    {KOCHOO_REACTIONS.map((r) => (
-                      <button
-                        key={r.id}
-                        type="button"
-                        onClick={() => triggerKochoo(r.id)}
-                        className={`text-[10px] px-1.5 py-1 rounded border text-left truncate transition ${
-                          kochooReaction === r.id
-                            ? "bg-amc-green text-white border-amc-green font-bold"
-                            : "bg-white hover:bg-amc-light border-slate-200 text-slate-700"
-                        }`}
-                      >
-                        <span className="mr-1">{r.badge}</span>
-                        {r.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-[10px] font-bold uppercase text-slate-500 mb-1">
-                    Pochoo (Patient Actions)
-                  </div>
-                  <div className="grid grid-cols-3 gap-1">
-                    {POCHOO_REACTIONS.map((r) => (
-                      <button
-                        key={r.id}
-                        type="button"
-                        onClick={() => triggerPochoo(r.id)}
-                        className={`text-[10px] px-1.5 py-1 rounded border text-center truncate transition ${
-                          pochooReaction === r.id
-                            ? "bg-amc-navy text-white border-amc-navy font-bold"
-                            : "bg-white hover:bg-slate-100 border-slate-200 text-slate-700"
-                        }`}
-                      >
-                        {r.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-1.5 max-h-40 overflow-y-auto p-1">
+            {drawerAnimations.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() =>
+                  playAnimById(a.id, {
+                    kochooLine: a.isFun ? undefined : undefined,
+                    playSound: true,
+                  })
+                }
+                className={`text-left text-[10px] px-2 py-1 rounded-lg border truncate transition ${
+                  activeAnimId === a.id
+                    ? "bg-amc-green text-white border-amc-green font-bold"
+                    : "bg-white hover:bg-amc-light border-slate-200 text-slate-700"
+                }`}
+                title={`#${a.id} ${a.name}`}
+              >
+                <span className="font-mono font-bold mr-1">#{a.id}</span>
+                {a.name}
+              </button>
+            ))}
           </div>
         </div>
-      </div>
-    </>
+      )}
+    </div>
   );
 }
