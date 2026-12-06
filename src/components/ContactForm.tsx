@@ -4,7 +4,7 @@ import { useState } from "react";
 
 // Footer inquiry form. Submits locally with immediate confirmation and
 // direct clinic phone fallback while mail delivery is not configured.
-export default function ContactForm({ phone = "0315-8306278" }: { phone?: string }) {
+export default function ContactForm({ phone = "0315-8306218" }: { phone?: string }) {
   const [sent, setSent] = useState(false);
 
   if (sent) {
