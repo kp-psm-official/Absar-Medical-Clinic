@@ -43,22 +43,21 @@ const SEAT_DROP_POCHOO = HIP_Y_POCHOO - SEATED_HIP_Y; // 0.30
 const HEAD_R_KOCHOO = 0.13;
 const HEAD_R_POCHOO = 0.125;
 
-// The approved semi-realistic faces, embedded as data URIs (see
-// src/lib/kochoo-pochoo-faces.ts) so the 3D heads never depend on a
-// network fetch. The clinic photo-storage URLs below stay as the
-// fallback if a data URI fails to load. The faces are painted as curved
-// caps hugging the front of the 3D heads — there are NO photo cards,
+// Claude's update (files__5.zip): the approved doctor and patient faces,
+// uploaded to the free Backblaze B2 bucket and served through the site's
+// /api/photo proxy, so the 3D heads never depend on a binary file in the
+// repo. The embedded data URIs (see src/lib/kochoo-pochoo-faces.ts) stay
+// as the fallback if the B2 photo fails to load. The faces are painted as
+// curved caps hugging the front of the 3D heads — there are NO photo cards,
 // NO framed busts, NO flat planes anywhere.
 // The DOCTOR'S face is used for EVERY staff member (the user's rule:
 // same face, different outfit per role); Pochoo keeps his own face.
-const KOCHOO_FACE_URL =
-  "/api/photo?key=amc%2Fphotos%2Fdoctors%2F20261206-cc3f405761737d8f.png";
-const POCHOO_FACE_URL =
-  "/api/photo?key=amc%2Fphotos%2Fstaff%2F20261206-e0b5b0ebca899a46.png";
+const KOCHOO_FACE_URL = "/api/photo?key=amc%2Fphotos%2Fdoctors%2F20261206-96c299314ad65d4f.png";
+const POCHOO_FACE_URL = "/api/photo?key=amc%2Fphotos%2Fstaff%2F20261206-9086c11145e9ff76.png";
 
-// Load a face texture from the embedded data URI first; if that fails,
-// fall back to the clinic photo-storage URL. If both fail, the caller
-// keeps the procedural fallback face (the character never has a blank head).
+// Load a face texture from the B2 /api/photo URL first; if that fails,
+// fall back to the embedded data URI. If both fail, the caller keeps the
+// procedural fallback face (the character never has a blank head).
 function loadFaceTexture(
   primaryUrl: string,
   fallbackUrl: string,
@@ -1490,9 +1489,9 @@ export default function ClinicDual3DScene({
       kProcFaceGroup.visible = !kochooCapMode;
       placeKochooMouth();
     }
-    // Face from the embedded semi-realistic data URI first, /api/photo
-    // (Backblaze B2) as fallback — see loadFaceTexture above.
-    loadFaceTexture(KOCHOO_FACE_DATA_URI, KOCHOO_FACE_URL, kFaceCapMat, () => {
+    // Face from the B2 /api/photo URL first, embedded data URI as
+    // fallback — see loadFaceTexture above.
+    loadFaceTexture(KOCHOO_FACE_URL, KOCHOO_FACE_DATA_URI, kFaceCapMat, () => {
       kochooFaceLoaded = true;
       updateKochooFaceMode();
     });
@@ -1874,9 +1873,9 @@ export default function ClinicDual3DScene({
       pProcFaceGroup.visible = !pochooCapMode;
       placePochooMouth();
     }
-    // Face from the embedded semi-realistic data URI first, /api/photo
-    // (Backblaze B2) as fallback — see loadFaceTexture above.
-    loadFaceTexture(POCHOO_FACE_DATA_URI, POCHOO_FACE_URL, pFaceCapMat, () => {
+    // Face from the B2 /api/photo URL first, embedded data URI as
+    // fallback — see loadFaceTexture above.
+    loadFaceTexture(POCHOO_FACE_URL, POCHOO_FACE_DATA_URI, pFaceCapMat, () => {
       pochooFaceLoaded = true;
       updatePochooFaceMode();
     });
