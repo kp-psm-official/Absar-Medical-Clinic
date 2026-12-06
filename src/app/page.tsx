@@ -1,17 +1,21 @@
 import Link from "next/link";
 import Image from "next/image";
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { pkr } from "@/lib/utils";
 import { b2DisplayUrl } from "@/lib/b2";
-import { DEPARTMENTS, getDepartmentStatuses, isBookable } from "@/lib/departments";
+import { DEPARTMENTS, getDepartmentStatus, getDepartmentStatuses, isBookable } from "@/lib/departments";
 import SplashScreen from "@/components/SplashScreen";
 import HealthGuides from "@/components/HealthGuides";
 
 export const dynamic = "force-dynamic";
 
-// Public homepage for Absar Medical Clinic (AMC), Rustam, Mardan.
-// Every metric comes from the database. Doctors and staff appear only
-// when active, marked "Show on home page", and given a photo.
+export const metadata: Metadata = {
+  title: "Absar Medical Clinic (AMC) | Medical Clinic in Rustam, Mardan",
+  description:
+    "Comprehensive Healthcare, Closer to Home. Medical consultations, diagnostic laboratory, and in-house pharmacy at Shereen Khan Chowk, Rustam, District Mardan.",
+};
+
 export default async function HomePage() {
   const [doctors, staff, medCount, testCount, settings] = await Promise.all([
     prisma.doctor.findMany({
@@ -30,281 +34,236 @@ export default async function HomePage() {
   const get = (k: string, d: string) => settings.find((s) => s.key === k)?.value || d;
   const phone = get("clinicPhone", "0315-8306218");
   const telHref = `tel:${phone.replace(/[^+\d]/g, "")}`;
-  const address = get("clinicAddress", "Rustam, Mardan, Khyber Pakhtunkhwa");
+  const address = get("clinicAddress", "Shereen Khan Chowk, Rustam, District Mardan, Khyber Pakhtunkhwa, Pakistan");
   const timings = get("clinicTimings", "9:00 AM – 6:00 PM, Monday to Saturday");
   const regFee = get("registrationFee", "200");
-  // Homepage hospital photo: Admin changes this from the Admin portal
-  // (Fees & Clinic Details), stored in ClinicSetting "homepagePhotoUrl".
-  // B2 photos are served through /api/photo (private bucket); pasted
-  // links and data URLs pass through unchanged.
-  const heroPhoto = b2DisplayUrl(get("homepagePhotoUrl", "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80"));
+  const heroPhoto = b2DisplayUrl(
+    get("homepagePhotoUrl", "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1000&q=80")
+  );
+  const statuses = getDepartmentStatuses(settings);
+  const gynecologyDesc = get(
+    "departmentGynecologyDescription",
+    DEPARTMENTS.find((d) => d.name === "Gynecology")?.description || ""
+  );
 
-  // Department availability comes from ClinicSetting "departmentStatus"
-  // (Admin portal), with Gynecology COMING_SOON by default. Photos are
-  // the existing stock images; no department claims a specialist it
-  // does not have.
-  const deptStatuses = getDepartmentStatuses(settings);
-  const deptImages: Record<string, string> = {
-    "General Medicine": "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=600&q=80",
-    Pediatrics: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=600&q=80",
-    Cardiology: "https://images.unsplash.com/photo-1538108149393-fbbd81895907?auto=format&fit=crop&w=600&q=80",
-    Gynecology: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80",
-    "Diagnostic Laboratory": "https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=600&q=80",
-    "In-House Pharmacy": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80",
+  const visibleDoctors = doctors.filter((d) => isBookable(getDepartmentStatus(d.department, statuses)));
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "MedicalClinic",
+    name: "Absar Medical Clinic (AMC)",
+    url: "https://absar-medical-clinic.vercel.app",
+    telephone: phone,
+    foundingDate: "2026-10-18",
+    founder: {
+      "@type": "Physician",
+      name: "Dr. Syed Absaar Ali",
+    },
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "Shereen Khan Chowk, Rustam",
+      addressLocality: "Mardan",
+      addressRegion: "Khyber Pakhtunkhwa",
+      addressCountry: "PK",
+    },
   };
-  const departments = DEPARTMENTS.map((d) => ({
-    ...d,
-    status: deptStatuses[d.name],
-    img: deptImages[d.name] || "",
-  }));
 
   const fullBleed = "relative left-1/2 w-screen -translate-x-1/2";
-  const inner = "max-w-6xl mx-auto px-4";
+  const inner = "max-w-7xl mx-auto px-4";
 
   return (
     <div className="-mt-5 sm:-mt-6">
       <SplashScreen />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
 
       {/* ---------- Hero ---------- */}
-      <section className={`${fullBleed} bg-[#F7FAF8] border-b border-slate-200`}>
-        <div className={`${inner} py-8 sm:py-12 md:py-16 grid lg:grid-cols-12 gap-8 items-center`}>
-          <div className="lg:col-span-7 space-y-4 sm:space-y-5">
-            <p className="text-sm font-semibold text-amc-dark">
-              {address}
+      <section className={`${fullBleed} bg-white border-b border-slate-200`}>
+        <div className={`${inner} py-10 sm:py-14 md:py-16 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center`}>
+          <div className="lg:col-span-7 space-y-5">
+            <p className="text-xs sm:text-sm font-bold text-amc-green tracking-wide uppercase">
+              Shereen Khan Chowk, Rustam &middot; District Mardan
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl md:text-[44px] font-bold text-amc-navy leading-tight">
+            <h1 className="font-display text-3xl sm:text-4xl md:text-[46px] font-bold text-amc-navy leading-[1.15]">
               Comprehensive Healthcare, Closer to Home.
             </h1>
-            <p className="text-slate-700 text-base sm:text-lg leading-relaxed max-w-xl">
-              Absar Medical Clinic provides general medical consultations and essential healthcare services in Rustam, Mardan, with a commitment to accessible, responsible, and compassionate patient care.
+            <p className="text-slate-700 text-base sm:text-lg leading-relaxed max-w-2xl">
+              Absar Medical Clinic is committed to providing accessible medical consultations and essential healthcare services to the people of Rustam and surrounding communities.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 pt-1">
               <Link
                 href="/appointments"
-                className="bg-amc-green text-white px-6 py-3 rounded-lg font-bold text-center hover:bg-amc-dark transition"
+                className="bg-amc-green text-white px-6 py-3.5 rounded-lg font-bold text-center hover:bg-amc-dark transition"
               >
                 Book an Appointment
               </Link>
               <Link
-                href="#departments"
-                className="border border-slate-300 bg-white text-amc-navy px-6 py-3 rounded-lg font-bold text-center hover:bg-slate-50 transition"
+                href="/departments"
+                className="border border-slate-300 bg-white text-amc-navy px-6 py-3.5 rounded-lg font-bold text-center hover:bg-slate-50 transition"
               >
                 Explore Our Services
               </Link>
-            </div>
-            <p className="text-sm text-slate-600">
-              Or call Reception:{" "}
-              <a href={telHref} className="font-bold text-amc-dark hover:underline">
-                {phone}
+              <a
+                href={telHref}
+                className="border border-slate-200 bg-amc-surface text-amc-navy px-5 py-3.5 rounded-lg font-semibold text-center hover:bg-slate-100 transition text-sm flex items-center justify-center"
+              >
+                Call: {phone}
               </a>
-            </p>
+            </div>
 
-            <div className="pt-3 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+            <div className="pt-4 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
               <div>
-                <div className="font-bold text-amc-navy text-lg">{testCount}</div>
-                <div className="text-slate-600 text-xs">Lab tests</div>
+                <div className="font-bold text-amc-navy text-xl">{testCount}</div>
+                <div className="text-slate-600 text-xs">Lab tests offered</div>
               </div>
               <div>
-                <div className="font-bold text-amc-navy text-lg">{medCount.toLocaleString()}</div>
-                <div className="text-slate-600 text-xs">Medicines listed</div>
+                <div className="font-bold text-amc-navy text-xl">{medCount.toLocaleString()}</div>
+                <div className="text-slate-600 text-xs">Pharmacy catalogue</div>
               </div>
               <div>
-                <div className="font-bold text-amc-navy text-lg">Rs {regFee}</div>
+                <div className="font-bold text-amc-navy text-xl">Rs {regFee}</div>
                 <div className="text-slate-600 text-xs">Registration fee</div>
               </div>
               <div>
-                <div className="font-bold text-amc-navy text-lg">Mon &ndash; Sat</div>
-                <div className="text-slate-600 text-xs">9 AM &ndash; 6 PM</div>
+                <div className="font-bold text-amc-navy text-xl">Mon &ndash; Sat</div>
+                <div className="text-slate-600 text-xs">9:00 AM &ndash; 6:00 PM</div>
               </div>
             </div>
-
-            <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3 text-xs sm:text-sm text-emerald-950">
-              <strong className="text-amc-dark">Special Discounts Available:</strong> Fee concessions are offered for widows, senior-aged citizens, orphans, students of Madrassas, and poor patients.{" "}
-              <Link href="#why-amc" className="font-bold underline text-amc-dark">See details</Link>
-            </div>
           </div>
 
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 space-y-3">
             <Image
               src={heroPhoto}
-              alt="Absar Medical Clinic shopfront"
-              width={579}
-              height={434}
-              unoptimized
-              className="w-full h-auto object-contain rounded-xl border border-slate-200 bg-slate-50"
+              alt="Absar Medical Clinic in Rustam, Mardan"
+              width={1000}
+              height={720}
+              className="w-full h-[240px] sm:h-[320px] md:h-[360px] object-cover rounded-xl border border-slate-200"
               priority
+              unoptimized={heroPhoto.startsWith("/api/photo")}
             />
+            <p className="text-xs text-slate-500">
+              Inaugurated on 18 October 2026 &middot; Shereen Khan Chowk, Rustam, District Mardan
+            </p>
           </div>
         </div>
       </section>
 
-      {/* ---------- Quick information cards ---------- */}
-      <section className={`${fullBleed} bg-white py-8 sm:py-10 border-b border-slate-200`}>
-        <div className={`${inner} grid sm:grid-cols-2 lg:grid-cols-4 gap-4`}>
-          <Link href="/appointments" className="border border-slate-200 rounded-xl p-5 hover:border-amc-green hover:shadow-card transition bg-white">
-            <h3 className="font-bold text-amc-navy">General Medical Consultation</h3>
-            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">Checkups with the doctor for everyday illness and ongoing care.</p>
-          </Link>
-          <Link href="#departments" className="border border-slate-200 rounded-xl p-5 hover:border-amc-green hover:shadow-card transition bg-white">
-            <h3 className="font-bold text-amc-navy">Laboratory Services</h3>
-            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">Blood, urine, liver, kidney, thyroid, and hormone panels on-site.</p>
-          </Link>
-          <Link href="#departments" className="border border-slate-200 rounded-xl p-5 hover:border-amc-green hover:shadow-card transition bg-white">
-            <h3 className="font-bold text-amc-navy">In-house Pharmacy</h3>
-            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">Medicines dispensed at official DRAP prices, by box or loose tablets.</p>
-          </Link>
-          <Link href="/appointments" className="border border-slate-200 rounded-xl p-5 hover:border-amc-green hover:shadow-card transition bg-white">
-            <h3 className="font-bold text-amc-navy">Appointment Booking</h3>
-            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">Book online from your phone, or call Reception at {phone}.</p>
-          </Link>
-        </div>
-      </section>
-
-      {/* ---------- About & Hours ---------- */}
-      <section id="about" className={`${fullBleed} bg-white py-10 sm:py-14 border-b border-slate-200 scroll-mt-24`}>
+      {/* ---------- Clinic Overview & Founder Introduction ---------- */}
+      <section className={`${fullBleed} bg-amc-surface py-12 sm:py-14 border-b border-slate-200`}>
         <div className={`${inner} grid lg:grid-cols-12 gap-8 items-start`}>
           <div className="lg:col-span-7 space-y-4">
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-amc-navy">
-              About Absar Medical Clinic
+              Serving Rustam &amp; Surrounding Communities
             </h2>
-            <p className="font-semibold text-amc-dark">
-              Compassionate Care. Professional Excellence. Community Commitment.
+            <p className="text-slate-700 leading-relaxed">
+              Founded by <strong>Dr. Syed Absaar Ali</strong> and officially inaugurated on <strong>18 October 2026</strong>, Absar Medical Clinic brings patient registration, medical consultation, diagnostic laboratory testing, itemized billing, and pharmacy dispensing together in one accessible facility at Shereen Khan Chowk, Rustam.
             </p>
             <p className="text-slate-700 leading-relaxed">
-              Families in Rustam often have to visit a doctor in one building, walk to another street for a blood test, and visit a separate shop for medicine. We keep Reception, Doctor consultations, Laboratory, Billing, and Pharmacy together so one visit covers everything.
+              Our mission is to provide accessible, responsible, and compassionate healthcare while treating every patient with dignity and respect—and keeping digital visit records on file so follow-up care is continuous and accurate.
             </p>
-            <p className="text-slate-700 leading-relaxed">
-              Your details and past prescriptions stay in the clinic system. When you return for a follow-up, the doctor can see your earlier notes, blood pressure, and lab results right away.
-            </p>
-            <p className="text-slate-700 leading-relaxed">
-              A community-focused clinic at Shereen Khan Chowk, Rustam, Mardan, founded by
-              Dr. Syed Absaar Ali and inaugurated on 18 October 2026.
-            </p>
-            <p>
-              <Link
-                href="/about"
-                className="inline-flex items-center gap-1.5 bg-amc-green text-white px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-amc-dark transition"
-              >
-                Learn More &rarr;
+            <div className="flex flex-wrap gap-4 pt-1">
+              <Link href="/about" className="text-sm font-bold text-amc-green hover:underline">
+                Read Our Story &amp; Inauguration History &rarr;
               </Link>
-            </p>
-            <div className="grid sm:grid-cols-2 gap-3 pt-2 text-sm text-slate-700">
-              <div className="border-l-4 border-amc-green pl-3">
-                <strong className="text-amc-navy block">Clear explanations</strong>
-                Doctors explain tests and prescriptions in simple words.
-              </div>
-              <div className="border-l-4 border-amc-green pl-3">
-                <strong className="text-amc-navy block">Printed A4 reports</strong>
-                All lab parameters and normal ranges printed clearly on one sheet.
-              </div>
+              <Link href="/doctors" className="text-sm font-bold text-amc-navy hover:underline">
+                Meet Dr. Syed Absaar Ali &rarr;
+              </Link>
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-[#F7FAF8] border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
-            <h3 className="font-display text-xl font-bold text-amc-navy">Clinic Hours &amp; Location</h3>
-            <dl className="divide-y divide-slate-200 text-sm">
-              <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-slate-600">Monday &ndash; Saturday</dt>
-                <dd className="font-bold text-amc-navy">9:00 AM &ndash; 6:00 PM</dd>
-              </div>
-              <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-slate-600">Sunday</dt>
-                <dd className="font-semibold text-slate-500">Closed</dd>
-              </div>
-              <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-slate-600">Phone</dt>
-                <dd className="font-bold">
-                  <a href={telHref} className="text-amc-dark hover:underline">{phone}</a>
-                </dd>
-              </div>
-              <div className="py-2.5">
-                <dt className="text-slate-600">Address</dt>
-                <dd className="font-semibold text-amc-navy mt-0.5">{address}</dd>
-              </div>
-            </dl>
-            <p className="text-xs text-slate-600">
-              OPD schedule: {timings}. For urgent cases, please call before coming in so staff can prepare.
-            </p>
+          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
+            <h3 className="font-display text-xl font-bold text-amc-navy">Founder &amp; Lead Physician</h3>
+            <div className="space-y-2 text-sm text-slate-700">
+              <p className="font-bold text-base text-amc-navy">Dr. Syed Absaar Ali</p>
+              <p className="font-semibold text-amc-green">General Physician</p>
+              <ul className="list-disc pl-5 space-y-1 text-slate-600">
+                <li>Former House Physician at MH / CMH Rawalpindi</li>
+                <li>Best Doctor Award recipient</li>
+              </ul>
+            </div>
+            <div className="pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1">
+              <p><strong>Address:</strong> {address}</p>
+              <p><strong>OPD Hours:</strong> {timings} (Sunday Closed)</p>
+              <p><strong>Phone:</strong> <a href={telHref} className="font-bold text-amc-green hover:underline">{phone}</a></p>
+            </div>
           </div>
         </div>
-
       </section>
 
-      {/* ---------- Our Team / Doctors ----------
-          Shown only when Admin adds doctors/staff with a photo and ticks "Show on home page". */}
-      {(doctors.length > 0 || staff.length > 0) && (
-        <section id="doctors" className={`${fullBleed} bg-[#F7FAF8] py-10 sm:py-14 border-b border-slate-200 scroll-mt-24`}>
+      {/* ---------- Active Team from DB (only when Admin adds with photo & Show on home) ---------- */}
+      {(visibleDoctors.length > 0 || staff.length > 0) && (
+        <section id="doctors" className={`${fullBleed} bg-white py-12 sm:py-14 border-b border-slate-200`}>
           <div className={`${inner} space-y-8`}>
-            {doctors.length > 0 && (
+            {visibleDoctors.length > 0 && (
               <div>
                 <div className="flex flex-wrap items-baseline justify-between gap-3 mb-6">
                   <div>
-                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-amc-navy">Our Doctors</h2>
-                    <p className="text-sm text-slate-600 mt-1">Doctors currently seeing patients at Absar Medical Clinic.</p>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-amc-navy">Available Clinic Doctors</h2>
+                    <p className="text-sm text-slate-600 mt-1">Doctors currently active on the Absar Medical Clinic schedule.</p>
                   </div>
-                  <Link href="/appointments" className="text-sm font-bold text-amc-dark hover:underline">
-                    Book an appointment &rarr;
+                  <Link href="/appointments" className="text-sm font-bold text-amc-green hover:underline">
+                    Schedule a Consultation &rarr;
                   </Link>
                 </div>
-
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {doctors.map((d) => (
-                    <div key={d.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
-                      <Image
-                        src={b2DisplayUrl(d.photoUrl)}
-                        alt={d.name}
-                        width={400}
-                        height={280}
-                        unoptimized
-                        className="w-full h-56 object-cover"
-                      />
-                      <div className="p-4 space-y-1.5 flex-1 flex flex-col">
-                        <h3 className="font-bold text-lg text-amc-navy">{d.name}</h3>
-                        <p className="text-sm font-semibold text-amc-dark">{d.department}</p>
-                        {d.qualification && <p className="text-xs text-slate-500">{d.qualification}</p>}
-                        <p className="text-sm text-slate-600 flex-1">
-                          {d.about || "Physician at Absar Medical Clinic."}
-                        </p>
-                        <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between">
-                          <span className="text-sm font-bold text-amc-navy">Fee: {pkr(d.fee)}</span>
-                          <Link
-                            href={`/appointments?doctorId=${d.id}`}
-                            className="text-sm font-bold text-amc-dark hover:underline"
-                          >
-                            Book &rarr;
-                          </Link>
+                  {visibleDoctors.map((d) => {
+                    const photo = b2DisplayUrl(d.photoUrl);
+                    return (
+                      <div key={d.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+                        <Image
+                          src={photo}
+                          alt={d.name}
+                          width={400}
+                          height={280}
+                          className="w-full h-56 object-cover"
+                          unoptimized={photo.startsWith("/api/photo")}
+                        />
+                        <div className="p-4 space-y-1.5 flex-1 flex flex-col">
+                          <h3 className="font-bold text-lg text-amc-navy">{d.name}</h3>
+                          <p className="text-sm font-semibold text-amc-green">{d.department}</p>
+                          {d.qualification && <p className="text-xs text-slate-500">{d.qualification}</p>}
+                          <p className="text-sm text-slate-600 flex-1">{d.about || "Physician at Absar Medical Clinic."}</p>
+                          <div className="pt-3 mt-2 border-t border-slate-100 flex items-center justify-between">
+                            <span className="text-sm font-bold text-amc-navy">Fee: {pkr(d.fee)}</span>
+                            <Link href={`/appointments?doctorId=${d.id}`} className="text-sm font-bold text-amc-green hover:underline">
+                              Book Slot &rarr;
+                            </Link>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
 
             {staff.length > 0 && (
-              <div className="pt-4">
-                <h3 className="font-display text-xl font-bold text-amc-navy mb-4">Clinic Staff</h3>
+              <div>
+                <h3 className="font-display text-xl font-bold text-amc-navy mb-4">Clinical &amp; Support Team</h3>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {staff.slice(0, 6).map((s) => (
-                    <div key={s.id} className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
-                      <Image
-                        src={b2DisplayUrl(s.photoUrl)}
-                        alt={s.name}
-                        width={64}
-                        height={64}
-                        unoptimized
-                        className="rounded-full w-16 h-16 object-cover shrink-0"
-                      />
-                      <div>
-                        <h4 className="font-bold text-amc-navy">{s.name}</h4>
-                        <p className="text-xs font-semibold text-amc-dark">
-                          {s.role}{s.department ? ` · ${s.department}` : ""}
-                        </p>
-                        {s.about && <p className="text-xs text-slate-600 mt-1">{s.about}</p>}
+                  {staff.slice(0, 6).map((s) => {
+                    const photo = b2DisplayUrl(s.photoUrl);
+                    return (
+                      <div key={s.id} className="bg-amc-surface border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
+                        <Image
+                          src={photo}
+                          alt={s.name}
+                          width={64}
+                          height={64}
+                          className="rounded-full w-16 h-16 object-cover shrink-0"
+                          unoptimized={photo.startsWith("/api/photo")}
+                        />
+                        <div>
+                          <h4 className="font-bold text-amc-navy">{s.name}</h4>
+                          <p className="text-xs font-semibold text-amc-green">{s.role}{s.department ? ` · ${s.department}` : ""}</p>
+                          {s.about && <p className="text-xs text-slate-600 mt-1">{s.about}</p>}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -312,191 +271,221 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ---------- Departments ---------- */}
-      <section id="departments" className={`${fullBleed} bg-white py-10 sm:py-14 border-b border-slate-200 scroll-mt-24`}>
+      {/* ---------- Healthcare Services & Departments ---------- */}
+      <section id="services" className={`${fullBleed} bg-white py-12 sm:py-14 border-b border-slate-200`}>
         <div className={`${inner}`}>
-          <div className="mb-6 sm:mb-8">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-amc-navy">Departments &amp; Services</h2>
-            <p className="text-sm sm:text-base text-slate-600 mt-1">
-              Outpatient clinics, diagnostic testing, and pharmacy available Monday to Saturday.
-            </p>
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-amc-navy">Departments &amp; Clinical Services</h2>
+              <p className="text-sm sm:text-base text-slate-600 mt-1">
+                Verified departmental availability across outpatient care, diagnostic testing, and pharmacy.
+              </p>
+            </div>
+            <Link href="/departments" className="text-sm font-bold text-amc-green hover:underline">
+              View All Department Details &rarr;
+            </Link>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-5 sm:gap-6">
-            {departments.map((dep) => (
-              <div
-                key={dep.name}
-                className="flex gap-4 items-start border border-slate-200 rounded-xl p-4 bg-white"
-              >
-                <Image
-                  src={dep.img}
-                  alt={dep.name}
-                  width={240}
-                  height={240}
-                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg object-cover shrink-0"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-bold text-base sm:text-lg text-amc-navy">{dep.name}</h3>
-                    {dep.status === "COMING_SOON" ? (
-                      <span className="shrink-0 inline-block text-[11px] font-bold uppercase tracking-wide text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full">
-                        Coming Soon
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {DEPARTMENTS.map((dep) => {
+              const status = statuses[dep.name];
+              const isComingSoon = status === "COMING_SOON";
+              const isUnavailable = status === "TEMPORARILY_UNAVAILABLE";
+              const badge = isComingSoon
+                ? "COMING SOON"
+                : isUnavailable
+                  ? "TEMPORARILY UNAVAILABLE"
+                  : "Operational";
+              const href =
+                dep.name === "Diagnostic Laboratory"
+                  ? "/laboratory"
+                  : dep.name === "In-House Pharmacy"
+                    ? "/pharmacy-info"
+                    : `/departments#${dep.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+              const desc =
+                dep.name === "Gynecology"
+                  ? gynecologyDesc
+                  : dep.name === "Diagnostic Laboratory"
+                    ? `${testCount} blood, urine, hormone, liver, kidney, and cardiac tests with printed A4 parameter reports.`
+                    : dep.name === "In-House Pharmacy"
+                      ? `${medCount.toLocaleString()} catalogue medicines priced at official DRAP MRP, dispensed by box or loose tablets.`
+                      : dep.description;
+
+              return (
+                <div
+                  key={dep.name}
+                  className={`border rounded-xl p-5 flex flex-col justify-between ${
+                    isComingSoon ? "border-amber-200 bg-amber-50/40" : "border-slate-200 bg-white"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <h3 className="font-bold text-lg text-amc-navy">{dep.name}</h3>
+                      <span
+                        className={`text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full shrink-0 ${
+                          isComingSoon
+                            ? "bg-amber-100 text-amber-900 border border-amber-300"
+                            : isUnavailable
+                              ? "bg-slate-200 text-slate-700"
+                              : "bg-amc-light text-amc-green"
+                        }`}
+                      >
+                        {badge}
                       </span>
-                    ) : dep.status === "TEMPORARILY_UNAVAILABLE" ? (
-                      <span className="shrink-0 inline-block text-[11px] font-bold uppercase tracking-wide text-slate-700 bg-slate-200 px-2.5 py-1 rounded-full">
-                        Temporarily Unavailable
-                      </span>
-                    ) : (
-                      <span className="shrink-0 inline-block text-[11px] font-bold uppercase tracking-wide text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">
-                        Available
-                      </span>
-                    )}
+                    </div>
+                    <p className="text-sm text-slate-600 leading-relaxed">{desc}</p>
                   </div>
-                  <p className="text-sm text-slate-600 mt-1 leading-relaxed">{dep.description}</p>
-                  {dep.kind === "MEDICAL" && isBookable(dep.status) && (
-                    <Link
-                      href="/appointments"
-                      className="inline-block text-sm font-bold text-amc-dark hover:underline mt-2"
-                    >
-                      Book an Appointment &rarr;
+                  <div className="pt-4 mt-4 border-t border-slate-100">
+                    <Link href={href} className="text-sm font-bold text-amc-green hover:underline">
+                      {isComingSoon ? "View Upcoming Status" : "Learn More"} &rarr;
                     </Link>
-                  )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* ---------- How a Visit Works ---------- */}
-      <section id="patient-info" className={`${fullBleed} bg-[#F7FAF8] py-10 sm:py-14 border-b border-slate-200 scroll-mt-24`}>
+      {/* ---------- Laboratory & Pharmacy Highlights + How a Visit Works ---------- */}
+      <section className={`${fullBleed} bg-amc-surface py-12 sm:py-14 border-b border-slate-200`}>
         <div className={`${inner} grid lg:grid-cols-12 gap-6 sm:gap-8`}>
           <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-            <h2 className="font-display text-2xl font-bold text-amc-navy mb-4">How a clinic visit works</h2>
+            <h2 className="font-display text-2xl font-bold text-amc-navy mb-4">How a Clinic Visit Works</h2>
             <ol className="space-y-3 text-sm text-slate-700">
               <li>
-                <strong className="text-amc-navy">1. Registration at Reception:</strong> Give your name and phone number once. Returning patients are looked up in seconds.
+                <strong className="text-amc-navy">1. Registration at Reception:</strong> Register once with your name and phone number; returning patients are located immediately.
               </li>
               <li>
-                <strong className="text-amc-navy">2. Doctor Consultation:</strong> The doctor records vitals, examines you, and writes your prescription or test order.
+                <strong className="text-amc-navy">2. Physician Consultation:</strong> Your doctor records vitals, examines you, and writes digital prescriptions or laboratory orders.
               </li>
               <li>
-                <strong className="text-amc-navy">3. On-Site Laboratory:</strong> Blood, urine, and hormone samples are tested at the clinic and printed with normal ranges.
+                <strong className="text-amc-navy">3. On-Site Diagnostic Laboratory:</strong> Samples are processed in-house with multi-parameter Pakistani-standard reference ranges on A4 reports.
               </li>
               <li>
-                <strong className="text-amc-navy">4. Billing &amp; A4 Receipt:</strong> Pay by Cash, JazzCash, EasyPaisa, or Card at Reception and take your itemized A4 receipt.
+                <strong className="text-amc-navy">4. Itemized Billing:</strong> Pay by Cash, JazzCash, EasyPaisa, or Card at Reception and receive a QR-verified A4 receipt.
               </li>
               <li>
-                <strong className="text-amc-navy">5. Pharmacy Dispensing:</strong> Show your receipt at the Pharmacy counter to collect your prescribed medicines.
+                <strong className="text-amc-navy">5. Pharmacy Dispensing:</strong> Collect prescribed medicines by box or tablet directly from our pharmacy counter.
               </li>
             </ol>
+            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap gap-4 text-sm font-bold">
+              <Link href="/laboratory" className="text-amc-green hover:underline">Browse Laboratory Tests &rarr;</Link>
+              <Link href="/pharmacy-info" className="text-amc-navy hover:underline">Pharmacy Information &rarr;</Link>
+            </div>
           </div>
 
           <div className="lg:col-span-5 space-y-5">
-            <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-              <h3 className="font-bold text-lg text-amc-navy">Direct Lab &amp; Pharmacy</h3>
-              <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
-                You do not need a doctor&apos;s slip if you only want a routine blood test or medicine refill. Give your name and mobile number directly at the Lab or Pharmacy counter and receive a separate printed receipt or report.
+            <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-2">
+              <h3 className="font-bold text-lg text-amc-navy">Direct Walk-In Lab &amp; Pharmacy</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Patients seeking routine blood tests or prescription refills without a doctor consultation can walk directly to the Laboratory or Pharmacy counter during OPD hours with their name and mobile number.
               </p>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-              <h3 className="font-bold text-lg text-amc-navy">Book Online From Your Phone</h3>
-              <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
-                Choose your doctor, date, and time slot right in your browser—no app to install—or call {phone}.
+            <div className="bg-amc-navy text-white rounded-xl p-5 sm:p-6 space-y-3">
+              <h3 className="font-bold text-lg">Schedule Online From Your Phone</h3>
+              <p className="text-sm text-white/85 leading-relaxed">
+                Reserve a time slot with an active doctor online, or call Reception at {phone}.
               </p>
               <Link
                 href="/appointments"
-                className="inline-block mt-4 w-full sm:w-auto text-center bg-amc-green text-white px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-amc-dark transition"
+                className="inline-block w-full sm:w-auto text-center bg-amc-green text-white px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-emerald-700 transition"
               >
-                Book Appointment Online &rarr;
+                Book Appointment Now &rarr;
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ---------- Clinic Fees ---------- */}
-      <section id="why-amc" className={`${fullBleed} bg-white py-10 sm:py-14 border-b border-slate-200 scroll-mt-24`}>
-        <div className={`${inner} max-w-4xl`}>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-amc-navy">Fees &amp; Billing</h2>
-          <p className="text-sm sm:text-base text-slate-600 mt-1 mb-5">
-            Every charge is shown before you pay and printed clearly on your A4 receipt.
-          </p>
-
-          <div className="border border-slate-200 rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
-              <tbody className="divide-y divide-slate-200">
-                <tr>
-                  <td className="p-3.5 sm:p-4 font-semibold text-amc-navy">Clinic registration</td>
-                  <td className="p-3.5 sm:p-4 text-right font-bold text-amc-dark">Rs {regFee}</td>
-                </tr>
-                <tr className="bg-slate-50/70">
-                  <td className="p-3.5 sm:p-4 font-semibold text-amc-navy">Doctor consultation</td>
-                  <td className="p-3.5 sm:p-4 text-right text-slate-700">Set per doctor, shown when booking</td>
-                </tr>
-                <tr>
-                  <td className="p-3.5 sm:p-4 font-semibold text-amc-navy">Laboratory tests</td>
-                  <td className="p-3.5 sm:p-4 text-right text-slate-700">Fixed PKR price per test</td>
-                </tr>
-                <tr className="bg-slate-50/70">
-                  <td className="p-3.5 sm:p-4 font-semibold text-amc-navy">Pharmacy medicines</td>
-                  <td className="p-3.5 sm:p-4 text-right text-slate-700">DRAP MRP prices (box or loose tablets)</td>
-                </tr>
-              </tbody>
-            </table>
+      {/* ---------- Fees & Community Commitment ---------- */}
+      <section id="fees" className={`${fullBleed} bg-white py-12 sm:py-14 border-b border-slate-200 scroll-mt-24`}>
+        <div className={`${inner} grid lg:grid-cols-12 gap-8 items-start`}>
+          <div className="lg:col-span-6 space-y-4">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-amc-navy">Consultation Fees &amp; Transparency</h2>
+            <p className="text-sm sm:text-base text-slate-600">
+              All standard clinic charges are disclosed upfront and itemized on your printed A4 receipt.
+            </p>
+            <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <table className="w-full text-sm">
+                <tbody className="divide-y divide-slate-200">
+                  <tr>
+                    <td className="p-3.5 font-semibold text-amc-navy">Clinic Registration</td>
+                    <td className="p-3.5 text-right font-bold text-amc-green">Rs {regFee}</td>
+                  </tr>
+                  <tr className="bg-slate-50/70">
+                    <td className="p-3.5 font-semibold text-amc-navy">Doctor Consultation</td>
+                    <td className="p-3.5 text-right text-slate-700">Shown per active doctor</td>
+                  </tr>
+                  <tr>
+                    <td className="p-3.5 font-semibold text-amc-navy">Laboratory Tests</td>
+                    <td className="p-3.5 text-right text-slate-700">Fixed PKR rate per test</td>
+                  </tr>
+                  <tr className="bg-slate-50/70">
+                    <td className="p-3.5 font-semibold text-amc-navy">Pharmacy Medicines</td>
+                    <td className="p-3.5 text-right text-slate-700">DRAP MRP (box or loose tablets)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <Link href="/fees" className="inline-block text-sm font-bold text-amc-green hover:underline">
+              View Full Fee &amp; Concession Details &rarr;
+            </Link>
           </div>
 
-          <div className="mt-6 bg-[#F7FAF8] border border-emerald-200 rounded-xl p-5 sm:p-6 space-y-3">
+          <div className="lg:col-span-6 bg-amc-light border border-emerald-200 rounded-xl p-5 sm:p-6 space-y-3">
             <h3 className="font-display text-xl font-bold text-amc-navy">
-              Special Discounts &amp; Fee Concessions
+              Community Commitment &amp; Special Concessions
             </h3>
             <p className="text-sm text-slate-700 leading-relaxed">
-              AMC is committed to making healthcare more accessible through transparent pricing and special fee concessions for eligible patients.
+              True to our vision of supporting affordable community healthcare in Rustam, Absar Medical Clinic offers special fee discounts and concessions on consultations, laboratory tests, and medicines for:
             </p>
-            <p className="text-sm text-slate-700 leading-relaxed">
-              Absar Medical Clinic provides special fee discounts on doctor consultations, laboratory tests, and medicines for patients who need support:
-            </p>
-            <ul className="grid sm:grid-cols-2 md:grid-cols-3 gap-2 text-sm font-semibold text-amc-navy">
-              <li className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5">Widows</li>
-              <li className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5">Senior-Aged Citizens</li>
-              <li className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5">Orphans</li>
-              <li className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5">Students of Madrassas</li>
-              <li className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 sm:col-span-2 md:col-span-2">Poor &amp; Deserving Patients</li>
+            <ul className="grid sm:grid-cols-2 gap-2 text-sm font-semibold text-amc-navy">
+              <li className="bg-white border border-emerald-200 rounded-lg px-3.5 py-2.5">Widows</li>
+              <li className="bg-white border border-emerald-200 rounded-lg px-3.5 py-2.5">Senior-Aged Citizens</li>
+              <li className="bg-white border border-emerald-200 rounded-lg px-3.5 py-2.5">Orphans</li>
+              <li className="bg-white border border-emerald-200 rounded-lg px-3.5 py-2.5">Students of Madrassas</li>
+              <li className="bg-white border border-emerald-200 rounded-lg px-3.5 py-2.5 sm:col-span-2">Poor &amp; Deserving Patients</li>
             </ul>
-            <p className="text-sm text-slate-600">
-              Please mention your situation at Reception or to your doctor during the consultation. The discount is noted directly on your visit and applied on your printed A4 receipt.
+            <p className="text-xs sm:text-sm text-slate-600">
+              Please speak to Reception or your physician during consultation. Concessions are recorded directly on your visit and applied on your printed receipt.
             </p>
           </div>
         </div>
       </section>
 
-      {/* ---------- Health Notes ---------- */}
-      <section id="news" className={`${fullBleed} bg-[#F7FAF8] py-10 sm:py-14 border-b border-slate-200`}>
+      {/* ---------- FAQs & Patient Guidance ---------- */}
+      <section className={`${fullBleed} bg-amc-surface py-12 sm:py-14 border-b border-slate-200`}>
         <div className={`${inner} max-w-4xl space-y-5`}>
-          <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-amc-navy">Health Notes for Patients</h2>
-            <p className="text-sm text-slate-600 mt-1">Common questions answered by our clinic staff.</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-amc-navy">Patient Guidance &amp; Health Notes</h2>
+              <p className="text-sm text-slate-600 mt-1">Helpful preparation notes and common clinic answers.</p>
+            </div>
+            <Link href="/patient-info" className="text-sm font-bold text-amc-green hover:underline">
+              Full Patient Information Center &rarr;
+            </Link>
           </div>
           <HealthGuides />
         </div>
       </section>
 
-      {/* ---------- Careers & Staff Access ---------- */}
-      <section id="careers" className={`${fullBleed} bg-white py-10 sm:py-12 scroll-mt-24`}>
+      {/* ---------- Contact & Staff Access ---------- */}
+      <section className={`${fullBleed} bg-white py-10 sm:py-12`}>
         <div className={`${inner} flex flex-col md:flex-row md:items-center justify-between gap-6`}>
-          <div className="max-w-2xl space-y-2">
-            <h2 className="font-display text-2xl font-bold text-amc-navy">Careers at Absar Medical Clinic</h2>
+          <div className="max-w-2xl space-y-1.5">
+            <h2 className="font-display text-2xl font-bold text-amc-navy">Questions or Career Inquiries?</h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Doctors, nurses, lab technicians, and pharmacists interested in working in Rustam, Mardan can drop off a CV at Reception or send a message using the form below.
+              Visit us at {address}, call {phone}, or send a message using the form below. Qualified healthcare staff may also submit CVs at Reception.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
             <Link
-              href="#contact"
+              href="/contact"
               className="bg-amc-green text-white px-5 py-2.5 rounded-lg font-bold text-sm text-center hover:bg-amc-dark transition"
             >
-              Contact Reception
+              Contact &amp; Directions
             </Link>
             <Link
               href="/staff-login"
