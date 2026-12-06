@@ -20,9 +20,13 @@ import {
   pickNextAutonomousAnimation,
   playMuseChime,
   POCHOO_MESSAGES,
+  POCHOO_PHOTO_URL,
+  STAFF_BY_PORTAL,
+  STAFF_TEAM,
   VISIT_STORY_STEPS,
   type MusePortal,
   type MusePreferences,
+  type StaffRoleId,
 } from "@/lib/muse-config";
 import type { DragWorldOffsets } from "@/components/ClinicDual3DScene";
 import type { TickerTaskItem } from "@/lib/ticker";
@@ -90,11 +94,14 @@ export default function RoleMuseMascot({
   const animEndsAtRef = useRef<number>(0);
   const queuedAnimRef = useRef<AnimDefinition | null>(null);
   const finishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // "Visit Story" player: Kochoo works, Pochoo teases, Kochoo orders, Pochoo obeys
+  // "Visit Story" player: the full clinic workflow in order — Reception,
+  // Doctor, Lab, Reception (payment + receipt), Pharmacy, Admin — with
+  // Pochoo the patient beside a different staff member at every step.
   const storyPlayingRef = useRef<boolean>(false);
   const storyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [storyPlaying, setStoryPlaying] = useState<boolean>(false);
   const [storyStep, setStoryStep] = useState<number>(0);
+  const [storyStaff, setStoryStaff] = useState<StaffRoleId>(STAFF_BY_PORTAL[portal]);
   const lastAnimIdRef = useRef<string>(initialDefaultId);
   const recentIdsRef = useRef<string[]>([initialDefaultId]);
   const lastKLineRef = useRef<string>("");
@@ -118,6 +125,11 @@ export default function RoleMuseMascot({
   const config = MUSE_PORTAL_CONFIG[portal] || MUSE_PORTAL_CONFIG.dashboard;
   const animationsOn = prefs.animationsEnabled && !osReducedMotion;
   const activeDef = ANIMATION_BY_ID[activeAnimId] || ANIMATIONS_INVENTORY[0];
+
+  // The staff member on duty right now: the portal's staff normally, the
+  // story step's staff while the Visit Story plays. Pochoo the patient is
+  // always beside them — never a staff member alone, never the patient alone.
+  const staffOnDuty = storyPlaying ? STAFF_TEAM[storyStaff] : STAFF_TEAM[STAFF_BY_PORTAL[portal]];
 
   // Load persisted preferences & session drag positions
   useEffect(() => {
@@ -231,15 +243,18 @@ export default function RoleMuseMascot({
   );
 
   // "Visit Story" player: plays VISIT_STORY_STEPS in order, each for at
-  // least 3 seconds, so every action and line can be read and seen instead
+  // least 3.2 seconds, so every action and line can be read and seen instead
   // of flashing past. The animation holds its end pose for the extra time.
+  // Each step also swaps the staff member on duty (Receptionist, Doctor,
+  // Lab Technician, Pharmacist, Admin) — Pochoo is beside them in every step.
   const stopStory = useCallback(() => {
     if (storyTimerRef.current) clearTimeout(storyTimerRef.current);
     storyTimerRef.current = null;
     storyPlayingRef.current = false;
     setStoryPlaying(false);
     setStoryStep(0);
-  }, []);
+    setStoryStaff(STAFF_BY_PORTAL[portal]);
+  }, [portal]);
 
   const playStoryStep = useCallback(
     (index: number) => {
@@ -249,10 +264,13 @@ export default function RoleMuseMascot({
       }
       const step = VISIT_STORY_STEPS[index];
       setStoryStep(index + 1);
+      setStoryStaff(step.staff);
       const def = ANIMATION_BY_ID[step.animId] || ANIMATIONS_INVENTORY[0];
-      // At least 3,000 ms per step, so each beat is readable (total ~24 s+);
-      // the speech lines stay up for the whole step, not just 2.9 s.
-      const stepMs = Math.max(def.durationMs, 3000);
+      // At least 3,200 ms per step, so each beat is readable (total ~38 s);
+      // the speech lines stay up for the whole step. The previous version
+      // used a 3,000 ms floor but was still measured at ~1.5–2 s per step,
+      // so the floor is now 3,200 ms with a margin.
+      const stepMs = Math.max(def.durationMs, 3200);
       playAnimation(def, { kochooLine: step.kochooLine, pochooLine: step.pochooLine, speechMs: stepMs });
       storyTimerRef.current = setTimeout(() => playStoryStep(index + 1), stepMs);
     },
@@ -264,6 +282,7 @@ export default function RoleMuseMascot({
     storyPlayingRef.current = true;
     setStoryPlaying(true);
     setStoryStep(0);
+    setStoryStaff(VISIT_STORY_STEPS[0].staff);
     playStoryStep(0);
   }, [playStoryStep, stopStory]);
 
@@ -514,13 +533,15 @@ export default function RoleMuseMascot({
       <Suspense fallback={null}>
         <WorkflowParamObserver
           portal={portal}
-          onEvent={(sig) =>
+          onEvent={(sig) => {
+            // Never interrupt the Visit Story mid-scene.
+            if (storyPlayingRef.current) return;
             playAnimById(sig.animId, {
               kochooLine: sig.kochooLine,
               pochooLine: sig.pochooLine,
               playSound: true,
-            })
-          }
+            });
+          }}
         />
       </Suspense>
 
@@ -556,7 +577,7 @@ export default function RoleMuseMascot({
             onClick={singleTapKochoo}
             className="bg-amc-green text-white px-2 py-0.5 rounded-lg text-[10.5px] font-bold hover:bg-amc-dark transition"
           >
-            Tap Kochoo
+            Tap {staffOnDuty.name}
           </button>
           <button
             type="button"
@@ -575,7 +596,7 @@ export default function RoleMuseMascot({
           <button
             type="button"
             onClick={storyPlaying ? stopStory : startStory}
-            title="Play the full clinic visit story: Kochoo works, Pochoo teases him, Kochoo gives an order, Pochoo obeys."
+            title="Play the full clinic visit story: Reception registers Pochoo, the Doctor consults him, the Lab tests him, Reception takes payment and prints the receipt, the Pharmacist gives his medicine, and the Admin oversees — Pochoo is beside every staff member."
             className={`px-2 py-0.5 rounded-lg text-[10.5px] font-bold transition ${
               storyPlaying
                 ? "bg-amber-500 text-white hover:bg-amber-600"
@@ -637,7 +658,7 @@ export default function RoleMuseMascot({
         {/* Speech Bubbles (brief, disappear automatically) */}
         {kochooSpeech && (
           <div className="absolute top-8 left-3 sm:left-8 z-20 bg-white/95 border-2 border-amc-green text-amc-navy shadow-md rounded-xl px-2.5 py-1 text-xs font-extrabold pointer-events-none">
-            <span className="text-amc-green mr-1">Kochoo:</span>
+            <span className="text-amc-green mr-1">{staffOnDuty.name}:</span>
             {kochooSpeech}
           </div>
         )}
@@ -655,11 +676,49 @@ export default function RoleMuseMascot({
           animated={animationsOn}
           dragOffsets={dragOffsets}
           draggingTarget={draggingTarget}
+          staffPhotoUrl={staffOnDuty.photoUrl}
+          staffName={staffOnDuty.name}
           onStartDragKochoo={(e) => startDragInteraction("kochoo", e)}
           onStartDragPochoo={(e) => startDragInteraction("pochoo", e)}
           onDoubleTapDuo={triggerDuoFun}
         />
       </div>
+
+      {/* Meet the clinic team — every staff member with their own outfit and
+          duty, and Pochoo the patient, who is beside every one of them on
+          every step of the visit. Shown on the main Clinic Stage. */}
+      {portal === "dashboard" && (
+        <div className="pt-2 mt-1 border-t border-emerald-100">
+          <p className="text-[11px] font-extrabold text-amc-navy pb-1.5">
+            Meet the clinic team — Pochoo visits every one of them
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+            {(
+              [
+                STAFF_TEAM.receptionist,
+                STAFF_TEAM.doctor,
+                STAFF_TEAM.labtech,
+                STAFF_TEAM.pharmacist,
+                STAFF_TEAM.admin,
+                { id: "pochoo", name: "Pochoo", title: "Patient", duty: "Follows the whole visit with every staff member", photoUrl: POCHOO_PHOTO_URL },
+              ] as const
+            ).map((m) => (
+              <div key={m.id} className="bg-white border border-emerald-100 rounded-xl p-1.5 text-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={m.photoUrl}
+                  alt={`${m.name} — ${m.title}`}
+                  loading="lazy"
+                  className="w-full aspect-[4/5] object-cover object-top rounded-lg bg-emerald-50"
+                />
+                <p className="text-[11px] font-extrabold text-amc-navy pt-1 leading-tight">{m.name}</p>
+                <p className="text-[10px] font-bold text-amc-green leading-tight">{m.title}</p>
+                <p className="text-[9.5px] text-slate-600 leading-tight pt-0.5">{m.duty}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Expandable Full 100-Animation Inventory Selector Drawer */}
       {prefs.drawerOpen && (

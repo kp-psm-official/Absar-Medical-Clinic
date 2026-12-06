@@ -10,16 +10,12 @@ import {
   type HeldProp,
   type MouthExpr,
 } from "@/lib/kochoo-pochoo-animations";
-import type { MusePortal } from "@/lib/muse-config";
-
-// The characters ARE the two photos — not drawings of them. Kochoo is the
-// doctor's own photo, Pochoo is the young man's own photo. Both photos live
-// in the clinic's private B2 photo storage and are served through /api/photo,
-// exactly like staff photos. They appear only as Kochoo & Pochoo on staff pages.
-const KOCHOO_PHOTO_URL =
-  "/api/photo?key=amc%2Fphotos%2Fdoctors%2F20261206-5c36842ca27baade.png";
-const POCHOO_PHOTO_URL =
-  "/api/photo?key=amc%2Fphotos%2Fstaff%2F20261206-a5bf0db4e3dc4df9.png";
+import {
+  POCHOO_PHOTO_URL,
+  STAFF_BY_PORTAL,
+  STAFF_TEAM,
+  type MusePortal,
+} from "@/lib/muse-config";
 
 export interface DragWorldOffsets {
   kx: number;
@@ -277,8 +273,10 @@ function buildChairOrStool(
     const seat = new THREE.Mesh(makeSquircleBoxGeometry(0.54, 0.09, 0.46, 0.35, 8), seatMat);
     seat.position.set(0, 0.35, 0);
     g.add(seat);
-    const back = new THREE.Mesh(makeSquircleBoxGeometry(0.48, 0.42, 0.08, 0.35, 8), seatMat);
-    back.position.set(0, 0.58, -0.22);
+    // Low back, set further behind: it must never rise up across a
+    // character's chin or neck in the frame.
+    const back = new THREE.Mesh(makeSquircleBoxGeometry(0.48, 0.30, 0.08, 0.35, 8), seatMat);
+    back.position.set(0, 0.52, -0.30);
     g.add(back);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.31, 14), frameMat);
     stem.position.y = 0.175;
@@ -293,8 +291,10 @@ function buildChairOrStool(
   const seat = new THREE.Mesh(makeSquircleBoxGeometry(w, 0.09, 0.48, 0.35, 8), seatMat);
   seat.position.set(0, 0.35, -0.02);
   g.add(seat);
-  const back = new THREE.Mesh(makeSquircleBoxGeometry(w - 0.02, kind === "exam" ? 0.52 : 0.44, 0.08, 0.35, 8), seatMat);
-  back.position.set(0, kind === "exam" ? 0.63 : 0.59, -0.24);
+  // Low back, set further behind: it must never rise up across the
+  // patient's chin or neck in the frame.
+  const back = new THREE.Mesh(makeSquircleBoxGeometry(w - 0.02, kind === "exam" ? 0.34 : 0.30, 0.08, 0.35, 8), seatMat);
+  back.position.set(0, kind === "exam" ? 0.53 : 0.50, -0.32);
   g.add(back);
 
   for (const [lx, lz] of [
@@ -312,29 +312,31 @@ function buildChairOrStool(
 
 function DualFallbackSvg({ portal, animName }: { portal: MusePortal; animName: string }) {
   const clipId = useId();
+  const staff = STAFF_TEAM[STAFF_BY_PORTAL[portal]];
   return (
     <svg viewBox="0 0 560 190" className="w-full h-full select-none bg-transparent" aria-label={`Kochoo and Pochoo — ${animName}`}>
       <defs>
         <clipPath id={`${clipId}-kochoo`}>
-          <rect x="58" y="26" width="74" height="116" rx="14" />
+          <rect x="58" y="10" width="74" height="92" rx="14" />
         </clipPath>
         <clipPath id={`${clipId}-pochoo`}>
-          <rect x="192" y="30" width="64" height="112" rx="14" />
+          <rect x="192" y="14" width="64" height="80" rx="14" />
         </clipPath>
       </defs>
-      {/* Work Base (Left): Kochoo is the doctor's photo, Pochoo is the young man's photo */}
+      {/* Work Base (Left): the staff member on duty, Pochoo the patient beside them.
+          Furniture sits BELOW the portraits now, never across a face or body. */}
       <g>
-        <rect x="40" y="138" width="110" height="32" rx="8" fill="#15324B" />
-        {/* Kochoo: his real photo on a navy photo card */}
-        <rect x="54" y="22" width="82" height="124" rx="16" fill="#15324B" />
-        <image href={KOCHOO_PHOTO_URL} x="58" y="26" width="74" height="116" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clipId}-kochoo)`} />
-        <rect x="58" y="26" width="74" height="116" rx="14" fill="none" stroke="#087F5B" strokeWidth="2" />
-        <text x="95" y="160" fontSize="10" fill="#15324B" fontWeight="bold" textAnchor="middle">Kochoo — Doctor</text>
+        <rect x="40" y="150" width="110" height="26" rx="8" fill="#15324B" />
+        {/* Staff portrait on a navy photo card */}
+        <rect x="54" y="6" width="82" height="100" rx="16" fill="#15324B" />
+        <image href={staff.photoUrl} x="58" y="10" width="74" height="92" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clipId}-kochoo)`} />
+        <rect x="58" y="10" width="74" height="92" rx="14" fill="none" stroke="#087F5B" strokeWidth="2" />
+        <text x="95" y="122" fontSize="10" fill="#15324B" fontWeight="bold" textAnchor="middle">{staff.name} — {staff.title}</text>
 
-        <rect x="195" y="96" width="58" height="54" rx="10" fill="#15324B" />
-        {/* Pochoo: his real photo (a transparent cutout) */}
-        <image href={POCHOO_PHOTO_URL} x="192" y="30" width="64" height="112" preserveAspectRatio="xMidYMid meet" clipPath={`url(#${clipId}-pochoo)`} />
-        <text x="224" y="160" fontSize="10" fill="#15324B" fontWeight="bold" textAnchor="middle">Pochoo — Patient</text>
+        <rect x="195" y="140" width="58" height="30" rx="10" fill="#15324B" />
+        {/* Pochoo: his illustrated portrait */}
+        <image href={POCHOO_PHOTO_URL} x="192" y="14" width="64" height="80" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clipId}-pochoo)`} />
+        <text x="224" y="122" fontSize="10" fill="#15324B" fontWeight="bold" textAnchor="middle">Pochoo — Patient</text>
       </g>
 
       {/* Fun Base Platform (Right) */}
@@ -354,6 +356,8 @@ export default function ClinicDual3DScene({
   animated,
   dragOffsets,
   draggingTarget,
+  staffPhotoUrl,
+  staffName,
   onStartDragKochoo,
   onStartDragPochoo,
   onDoubleTapDuo,
@@ -364,6 +368,10 @@ export default function ClinicDual3DScene({
   animated: boolean;
   dragOffsets: DragWorldOffsets;
   draggingTarget: "kochoo" | "pochoo" | "duo" | null;
+  /** The staff portrait on duty right now (changes with portal and story step). */
+  staffPhotoUrl: string;
+  /** Name shown for the staff character (Kochoo, Receptionist, …). */
+  staffName: string;
   onStartDragKochoo: (e: React.PointerEvent) => void;
   onStartDragPochoo: (e: React.PointerEvent) => void;
   onDoubleTapDuo: () => void;
@@ -379,12 +387,14 @@ export default function ClinicDual3DScene({
     animStartedAt,
     animated,
     dragOffsets,
+    staffPhotoUrl,
   });
   stateRef.current = {
     activeAnimId,
     animStartedAt,
     animated,
     dragOffsets,
+    staffPhotoUrl,
   };
 
   useEffect(() => {
@@ -611,7 +621,7 @@ export default function ClinicDual3DScene({
       workBase.add(deskTop);
 
       const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.022, 0.20), metalMat);
-      lapBase.position.set(KOCHOO_HOME_X - 0.28, 0.415, 0.46);
+      lapBase.position.set(KOCHOO_HOME_X - 0.42, 0.4, 0.46);
       lapBase.rotation.y = 0.28;
       workBase.add(lapBase);
 
@@ -620,7 +630,7 @@ export default function ClinicDual3DScene({
         new THREE.BoxGeometry(0.32, 0.19, 0.018),
         [metalMat, metalMat, metalMat, metalMat, new THREE.MeshBasicMaterial({ map: lapTex }), metalMat]
       );
-      lapScreen.position.set(KOCHOO_HOME_X - 0.30, 0.50, 0.54);
+      lapScreen.position.set(KOCHOO_HOME_X - 0.42, 0.44, 0.54);
       lapScreen.rotation.y = 0.28;
       lapScreen.rotation.x = -0.24;
       workBase.add(lapScreen);
@@ -754,12 +764,11 @@ export default function ClinicDual3DScene({
     hidePropGroup.add(hideStar);
     funBase.add(hidePropGroup);
 
-    // ================= CHARACTER 1: KOCHOO'S HIDDEN ANIMATION RIG =================
+    // ================= CHARACTER 1: THE STAFF MEMBER'S HIDDEN ANIMATION RIG =================
     // The 3D body built below is only the rig (it moves with the pose
-    // system). What the visitor sees is the doctor's real photo, added as a
-    // photo card just below. The white topi, coat and stethoscope are part
-    // of the hidden rig; the photo itself shows the doctor's white kurta
-    // and blue stethoscope. =================
+    // system). What the visitor sees is the staff member's illustrated
+    // portrait, added as a photo card just below. The rig itself is hidden;
+    // the portrait shows the outfit and the AMC logo. =================
     const kochooGroup = new THREE.Group();
     kochooGroup.position.set(KOCHOO_HOME_X, 0, 0);
     scene.add(kochooGroup);
@@ -1120,16 +1129,22 @@ export default function ClinicDual3DScene({
       }
     });
 
-    // ================= KOCHOO IS HIS PHOTO =================
+    // ================= THE STAFF MEMBER ON DUTY IS THEIR PORTRAIT =================
     // The 3D cartoon body above is only the animation rig now: it still
     // moves, turns and bobs with the pose system, but it is hidden, and the
-    // doctor's real photo is what the visitor sees. The photo rides on the
-    // group, so walking, running, dragging and sitting all move the photo.
+    // staff member's illustrated portrait is what the visitor sees. The
+    // portrait rides on the group, so walking, running, dragging and sitting
+    // all move it. The portrait is raised high enough that its bottom clears
+    // the desk top (0.40), so the desk never hides the outfit or the AMC
+    // logo. Which portrait shows is decided by the staffPhotoUrl prop — it
+    // changes with the portal and with the Visit Story step, and the texture
+    // is swapped live in animate() without rebuilding the scene.
+    let staffTexUrl = STAFF_TEAM[STAFF_BY_PORTAL[portal]].photoUrl;
     const kochooPhoto = new THREE.Group();
-    kochooPhoto.position.set(0, 0.62, 0.02);
+    kochooPhoto.position.set(0, 0.9, 0.02);
     kochooGroup.add(kochooPhoto);
     const kochooCard = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.0, 1.02),
+      new THREE.PlaneGeometry(0.78, 0.96),
       new THREE.MeshStandardMaterial({ color: 0x15324b, roughness: 0.6, side: THREE.DoubleSide })
     );
     kochooCard.position.set(0, 0, -0.012);
@@ -1137,12 +1152,13 @@ export default function ClinicDual3DScene({
     kochooCard.castShadow = false;
     kochooCard.receiveShadow = false;
     kochooPhoto.add(kochooCard);
-    const kochooTex = new THREE.TextureLoader().load(KOCHOO_PHOTO_URL);
+    const kochooTex = new THREE.TextureLoader().load(staffTexUrl);
     kochooTex.colorSpace = THREE.SRGBColorSpace;
     kochooTex.anisotropy = 4;
+    const kochooPhotoMat = new THREE.MeshBasicMaterial({ map: kochooTex, side: THREE.DoubleSide });
     const kochooPhotoMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.92, 0.94),
-      new THREE.MeshBasicMaterial({ map: kochooTex, side: THREE.DoubleSide })
+      new THREE.PlaneGeometry(0.7, 0.88),
+      kochooPhotoMat
     );
     kochooPhotoMesh.userData.isPhoto = true;
     kochooPhotoMesh.castShadow = false;
@@ -1369,19 +1385,21 @@ export default function ClinicDual3DScene({
       }
     });
 
-    // ================= POCHOO IS HIS PHOTO =================
-    // Same as Kochoo: the 3D cartoon body is only the hidden animation rig,
-    // and the young man's real photo (a transparent cutout, so no card
-    // behind it) is what the visitor sees. It rides on the group, so it
-    // walks, runs, hides and sits with the pose system.
+    // ================= POCHOO IS HIS ILLUSTRATED PORTRAIT =================
+    // Same as the staff member: the 3D cartoon body is only the hidden
+    // animation rig, and the young man's illustrated portrait (olive shirt,
+    // no headwear) is what the visitor sees. It rides on the group, so it
+    // walks, runs, hides and sits with the pose system. It is raised so its
+    // bottom clears the chair seat, and it is opaque, so no chair back can
+    // ever show through across his chin or neck.
     const pochooPhoto = new THREE.Group();
-    pochooPhoto.position.set(0, 0.60, 0.02);
+    pochooPhoto.position.set(0, 0.88, 0.02);
     pochooGroup.add(pochooPhoto);
     const pochooTex = new THREE.TextureLoader().load(POCHOO_PHOTO_URL);
     pochooTex.colorSpace = THREE.SRGBColorSpace;
     pochooTex.anisotropy = 4;
     const pochooPhotoMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.02, 1.02),
+      new THREE.PlaneGeometry(0.7, 0.88),
       new THREE.MeshBasicMaterial({ map: pochooTex, transparent: true, side: THREE.DoubleSide })
     );
     pochooPhotoMesh.userData.isPhoto = true;
@@ -1512,9 +1530,23 @@ export default function ClinicDual3DScene({
       const pp = frame.pochoo;
       const d = st.dragOffsets;
 
+      // Swap the staff portrait live when the portal or the Visit Story step
+      // changes who is on duty — no scene rebuild, just a new texture.
+      const wantStaffUrl = st.staffPhotoUrl || staffTexUrl;
+      if (wantStaffUrl !== staffTexUrl) {
+        staffTexUrl = wantStaffUrl;
+        new THREE.TextureLoader().load(wantStaffUrl, (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = 4;
+          kochooPhotoMat.map = tex;
+          kochooPhotoMat.needsUpdate = true;
+        });
+      }
+
       // Handheld props belong to the hidden 3D rig, so they stay hidden —
-      // the photos are the characters now, and a floating clipboard would
-      // look wrong. (The doctor's photo already shows him holding a laptop.)
+      // the portraits are the characters now, and a floating clipboard would
+      // look wrong. (The portraits already show each person holding their
+      // own work tool: test tube, medicine box, clipboard, laptop.)
       for (const obj of Object.values(propMap)) {
         obj.visible = false;
       }
@@ -1542,23 +1574,32 @@ export default function ClinicDual3DScene({
       kochooHead.rotation.y += (kp.headRotY - kochooHead.rotation.y) * 0.2;
       kochooHead.rotation.z += (kp.headRotZ - kochooHead.rotation.z) * 0.2;
 
-      // The photo is the character: it turns, nods and tilts with the head,
+      // The portrait is the character: it turns, nods and tilts with the head,
       // breathes gently, laughs a little bigger, and dips down when he sits.
-      // When he walks, the photo steps instead of gliding: a step bounce on
-      // each footfall, a side-to-side sway, a slight forward lean, and a
-      // small alternating yaw — so the chase reads as walking, not sliding.
+      // It ALWAYS faces the viewer: it counter-rotates against the hidden
+      // rig's turn, so it never shows its edge or its dark navy back — even
+      // in the chase, when the rig turns right around. When he walks, the
+      // portrait steps instead of gliding: a step bounce on each footfall,
+      // a side-to-side step sway, a slight forward lean, and a small
+      // alternating yaw — so the chase reads as walking, not sliding.
       const kStride = kp.walkStride;
       const kStep = kStride > 0 ? Math.abs(Math.sin(t * 11 * kStride)) : 0;
       const kSway = kStride > 0 ? Math.sin(t * 11 * kStride) : 0;
-      kochooPhoto.rotation.y += ((kp.headRotY * 0.6 + kSway * 0.08) - kochooPhoto.rotation.y) * 0.2;
-      kochooPhoto.rotation.x += ((kp.headRotX * 0.6 + (kStride > 0 ? 0.05 : 0)) - kochooPhoto.rotation.x) * 0.2;
-      kochooPhoto.rotation.z += ((kp.headRotZ * 0.6 + kSway * 0.05) - kochooPhoto.rotation.z) * 0.2;
+      const kFaceY = THREE.MathUtils.clamp(
+        -kochooGroup.rotation.y + kp.headRotY * 0.25 + kSway * 0.05,
+        -0.4,
+        0.4
+      );
+      kochooPhoto.rotation.y += (kFaceY - kochooPhoto.rotation.y) * 0.25;
+      kochooPhoto.rotation.x += ((kp.headRotX * 0.3 + (kStride > 0 ? 0.08 : 0)) - kochooPhoto.rotation.x) * 0.2;
+      kochooPhoto.rotation.z += ((kp.headRotZ * 0.3 + kSway * 0.05) - kochooPhoto.rotation.z) * 0.2;
       const kPhotoScale =
         (1 + Math.sin(t * 2.6) * 0.008) *
         (kp.mouth === "openLaugh" ? 1.05 : kp.mouth === "surprisedO" ? 1.03 : 1.0);
       const kS = kochooPhoto.scale.x + (kPhotoScale - kochooPhoto.scale.x) * 0.2;
       kochooPhoto.scale.setScalar(kS);
-      kochooPhoto.position.y += ((0.62 - (kp.seated ? 0.1 : 0) + kStep * 0.04) - kochooPhoto.position.y) * 0.2;
+      kochooPhoto.position.x += (kSway * 0.03 - kochooPhoto.position.x) * 0.2;
+      kochooPhoto.position.y += ((0.9 - (kp.seated ? 0.04 : 0) + kStep * 0.06) - kochooPhoto.position.y) * 0.2;
 
       kochooLeftArm.rotation.x += (kp.leftArmX - kochooLeftArm.rotation.x) * 0.22;
       kochooLeftArm.rotation.z += (kp.leftArmZ - kochooLeftArm.rotation.z) * 0.22;
@@ -1590,23 +1631,31 @@ export default function ClinicDual3DScene({
       pochooHead.rotation.y += (pp.headRotY - pochooHead.rotation.y) * 0.18;
       pochooHead.rotation.z += (pp.headRotZ - pochooHead.rotation.z) * 0.18;
 
-      // The photo is the character: it turns, nods and tilts with the head,
+      // The portrait is the character: it turns, nods and tilts with the head,
       // breathes gently, laughs a little bigger, and dips down when he sits
-      // on the exam chair. When he walks or runs, the photo steps instead
-      // of gliding: a step bounce on each footfall, a side-to-side sway, a
-      // slight forward lean, and a small alternating yaw.
+      // on the exam chair. It ALWAYS faces the viewer, counter-rotating
+      // against the rig's turn so it never shows its edge or back. When he
+      // walks or runs, the portrait steps instead of gliding: a step bounce
+      // on each footfall, a side-to-side step sway, a slight forward lean,
+      // and a small alternating yaw.
       const pStride = pp.walkStride;
       const pStep = pStride > 0 ? Math.abs(Math.sin(t * 11 * pStride + 0.5)) : 0;
       const pSway = pStride > 0 ? Math.sin(t * 11 * pStride + 0.5) : 0;
-      pochooPhoto.rotation.y += ((pp.headRotY * 0.6 + pSway * 0.08) - pochooPhoto.rotation.y) * 0.18;
-      pochooPhoto.rotation.x += ((pp.headRotX * 0.6 + (pStride > 0 ? 0.05 : 0)) - pochooPhoto.rotation.x) * 0.18;
-      pochooPhoto.rotation.z += ((pp.headRotZ * 0.6 + pSway * 0.05) - pochooPhoto.rotation.z) * 0.18;
+      const pFaceY = THREE.MathUtils.clamp(
+        -pochooGroup.rotation.y + pp.headRotY * 0.25 + pSway * 0.05,
+        -0.4,
+        0.4
+      );
+      pochooPhoto.rotation.y += (pFaceY - pochooPhoto.rotation.y) * 0.22;
+      pochooPhoto.rotation.x += ((pp.headRotX * 0.3 + (pStride > 0 ? 0.08 : 0)) - pochooPhoto.rotation.x) * 0.18;
+      pochooPhoto.rotation.z += ((pp.headRotZ * 0.3 + pSway * 0.05) - pochooPhoto.rotation.z) * 0.18;
       const pPhotoScale =
         (1 + Math.sin(t * 1.8 + 1.0) * 0.008) *
         (pp.mouth === "openLaugh" ? 1.05 : pp.mouth === "surprisedO" ? 1.03 : 1.0);
       const pS = pochooPhoto.scale.x + (pPhotoScale - pochooPhoto.scale.x) * 0.18;
       pochooPhoto.scale.setScalar(pS);
-      pochooPhoto.position.y += ((0.6 - (pp.seated ? 0.08 : 0) + pStep * 0.04) - pochooPhoto.position.y) * 0.18;
+      pochooPhoto.position.x += (pSway * 0.03 - pochooPhoto.position.x) * 0.18;
+      pochooPhoto.position.y += ((0.88 - (pp.seated ? 0.04 : 0) + pStep * 0.06) - pochooPhoto.position.y) * 0.18;
 
       pochooLeftArm.rotation.x += (pp.leftArmX - pochooLeftArm.rotation.x) * 0.18;
       pochooLeftArm.rotation.z += (pp.leftArmZ - pochooLeftArm.rotation.z) * 0.18;
@@ -1652,13 +1701,13 @@ export default function ClinicDual3DScene({
         const w = container.clientWidth;
         const h = container.clientHeight;
         if (kochooHitRef.current) {
-          projVec.set(kochooGroup.position.x, kochooGroup.position.y + 0.72, kochooGroup.position.z).project(camera);
+          projVec.set(kochooGroup.position.x, kochooGroup.position.y + 0.9, kochooGroup.position.z).project(camera);
           const sx = (projVec.x * 0.5 + 0.5) * w;
           const sy = (-projVec.y * 0.5 + 0.5) * h;
           kochooHitRef.current.style.transform = `translate3d(${Math.round(sx - 56)}px, ${Math.round(sy - 72)}px, 0)`;
         }
         if (pochooHitRef.current) {
-          projVec.set(pochooGroup.position.x, pochooGroup.position.y + 0.70, pochooGroup.position.z).project(camera);
+          projVec.set(pochooGroup.position.x, pochooGroup.position.y + 0.88, pochooGroup.position.z).project(camera);
           const sx = (projVec.x * 0.5 + 0.5) * w;
           const sy = (-projVec.y * 0.5 + 0.5) * h;
           pochooHitRef.current.style.transform = `translate3d(${Math.round(sx - 54)}px, ${Math.round(sy - 70)}px, 0)`;
@@ -1700,7 +1749,7 @@ export default function ClinicDual3DScene({
       <div
         ref={kochooHitRef}
         onPointerDown={onStartDragKochoo}
-        title="Kochoo — Drag, click, or double-click!"
+        title={`${staffName} — Drag, click, or double-click!`}
         className={`absolute top-0 left-0 w-[112px] h-[144px] pointer-events-auto touch-none select-none rounded-2xl transition-shadow ${
           draggingTarget === "kochoo" || draggingTarget === "duo"
             ? "cursor-grabbing ring-2 ring-emerald-400/80 bg-emerald-100/15"

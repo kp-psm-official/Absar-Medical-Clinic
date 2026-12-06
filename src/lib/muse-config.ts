@@ -28,7 +28,7 @@ export const KOCHOO_MESSAGES: string[] = [
   "Pochoo, wake up!",
   "Let's get to work!",
   "Hehe! Got you!",
-  "Look at my topi!",
+  "Let's get to work!",
   "Come on, Pochoo!",
   "Mission accomplished!",
   "Back to work!",
@@ -45,6 +45,79 @@ export const POCHOO_MESSAGES: string[] = [
   "Let's go!",
 ];
 
+export type StaffRoleId = "receptionist" | "doctor" | "labtech" | "pharmacist" | "admin";
+
+/**
+ * The clinic's real staff team — one cartoon character per role, each with
+ * their own outfit and their own duty. All portraits are the same
+ * illustrated style, each wears the AMC logo, and nobody wears headwear.
+ * Pochoo the patient is always beside the staff member on duty, in every
+ * scene and every step — never a staff member alone, never the patient alone.
+ */
+export interface StaffCharacter {
+  id: StaffRoleId;
+  name: string;
+  title: string;
+  duty: string;
+  photoUrl: string;
+}
+
+export const STAFF_TEAM: Record<StaffRoleId, StaffCharacter> = {
+  receptionist: {
+    id: "receptionist",
+    name: "Receptionist",
+    title: "Receptionist",
+    duty: "Registers the patient, books the appointment, takes payment and prints the receipt",
+    photoUrl: "/api/photo?key=amc%2Fphotos%2Fstaff%2F20261206-85c0acfaf897ff18.png",
+  },
+  doctor: {
+    id: "doctor",
+    name: "Kochoo",
+    title: "Doctor",
+    duty: "Checks the patient, writes the prescription and lab tests",
+    photoUrl: "/api/photo?key=amc%2Fphotos%2Fdoctors%2F20261206-aec7337bb6b73a53.png",
+  },
+  labtech: {
+    id: "labtech",
+    name: "Lab Technician",
+    title: "Lab Technician",
+    duty: "Does the lab tests and gives the report",
+    photoUrl: "/api/photo?key=amc%2Fphotos%2Fstaff%2F20261206-340a68ea5fdea1e8.png",
+  },
+  pharmacist: {
+    id: "pharmacist",
+    name: "Pharmacist",
+    title: "Pharmacist",
+    duty: "Gives the medicine after payment",
+    photoUrl: "/api/photo?key=amc%2Fphotos%2Fstaff%2F20261206-8b4454de2f6257d9.png",
+  },
+  admin: {
+    id: "admin",
+    name: "Clinic Admin",
+    title: "Clinic Admin",
+    duty: "Manages the whole clinic",
+    photoUrl: "/api/photo?key=amc%2Fphotos%2Fstaff%2F20261206-18e37dcce912aa5a.png",
+  },
+};
+
+/** Which staff member is on duty in each portal — the staff photo on the
+ *  stage changes with the portal, while Pochoo the patient is always beside
+ *  them. Billing is the Receptionist again (payment + receipt). */
+export const STAFF_BY_PORTAL: Record<MusePortal, StaffRoleId> = {
+  reception: "receptionist",
+  doctor: "doctor",
+  lab: "labtech",
+  pharmacy: "pharmacist",
+  billing: "receptionist",
+  reports: "admin",
+  admin: "admin",
+  dashboard: "doctor",
+  welcome: "doctor",
+};
+
+export const POCHOO_PHOTO_URL =
+  "/api/photo?key=amc%2Fphotos%2Fstaff%2F20261206-78e90a348e77944c.png";
+
 /**
  * "Visit Story" — one full clinic visit told with Kochoo & Pochoo, in order.
  * Kochoo (staff) stays working at the desk; Pochoo (patient) teases and chases
@@ -54,19 +127,29 @@ export const POCHOO_MESSAGES: string[] = [
 export interface VisitStoryStep {
   animId: string;
   label: string;
+  /** The staff member on duty in this step — Pochoo is beside them. */
+  staff: StaffRoleId;
   kochooLine?: string;
   pochooLine?: string;
 }
 
+/** The full clinic workflow in order, Pochoo beside a different staff
+ *  member at every step: Reception registers him, the Doctor consults him,
+ *  the Lab Technician tests him, Reception takes payment and prints the
+ *  receipt, the Pharmacist gives his medicine, and the Admin oversees. */
 export const VISIT_STORY_STEPS: VisitStoryStep[] = [
-  { animId: "031", label: "Kochoo reviews the patient chart", kochooLine: "Let me check your chart first." },
-  { animId: "095", label: "Pochoo wants attention", pochooLine: "Doctor, doctor! Look at me — I'm right here! Hehe!" },
-  { animId: "096", label: "Pochoo taps Kochoo's shoulder", pochooLine: "Kochooooo!" },
-  { animId: "097", label: "Kochoo turns around, surprised", kochooLine: "Arrey! One moment, Pochoo." },
-  { animId: "080", label: "Pochoo runs off, Kochoo follows", pochooLine: "Catch me if you can! Hehe!", kochooLine: "Come back here!" },
-  { animId: "013", label: "Kochoo gives the order", kochooLine: "Please sit on the exam chair and wait." },
-  { animId: "046", label: "Kochoo nods warmly", kochooLine: "Good — just like that." },
-  { animId: "100", label: "Pochoo obeys and both return to work", pochooLine: "Okay okay, fine! You win, Doctor!", kochooLine: "Now we can begin." },
+  { animId: "031", label: "Reception registers Pochoo", staff: "receptionist", kochooLine: "Assalamu Alaikum! Let me register you first.", pochooLine: "I am here, I am here!" },
+  { animId: "095", label: "Pochoo wants attention", staff: "receptionist", pochooLine: "Doctor, doctor! Look at me — I'm right here! Hehe!" },
+  { animId: "096", label: "Pochoo taps Kochoo's shoulder", staff: "doctor", pochooLine: "Kochooooo!" },
+  { animId: "097", label: "Kochoo turns around, surprised", staff: "doctor", kochooLine: "Arrey! One moment, Pochoo." },
+  { animId: "080", label: "Pochoo runs off, Kochoo follows", staff: "doctor", pochooLine: "Catch me if you can! Hehe!", kochooLine: "Come back here!" },
+  { animId: "013", label: "Kochoo gives the order", staff: "doctor", kochooLine: "Please sit on the exam chair and wait." },
+  { animId: "046", label: "Kochoo nods warmly", staff: "doctor", kochooLine: "Good — just like that." },
+  { animId: "031", label: "Lab Technician does the tests", staff: "labtech", kochooLine: "Let me check your test now.", pochooLine: "Okay, okay! I am ready!" },
+  { animId: "100", label: "Lab report is ready", staff: "labtech", kochooLine: "Your report is ready. Now back to Reception.", pochooLine: "Thank you!" },
+  { animId: "013", label: "Reception takes payment and prints the receipt", staff: "receptionist", kochooLine: "Here is your receipt with all fees and medicines.", pochooLine: "Okay, I will pay now!" },
+  { animId: "046", label: "Pharmacist gives the medicine", staff: "pharmacist", kochooLine: "Here is your medicine. Take it on time!", pochooLine: "Thank you, Doctor!" },
+  { animId: "100", label: "Admin oversees — visit complete", staff: "admin", kochooLine: "Everything is done. Good work, everyone!", pochooLine: "Okay okay, fine! You win, Doctor!" },
 ];
 
 export interface MusePortalConfig {
@@ -105,7 +188,7 @@ export const MUSE_PORTAL_CONFIG: Record<MusePortal, MusePortalConfig> = {
     funBaseLabel: "Fun Base: Play Platform",
     roleMessages: [
       "Let's keep results organized!",
-      "Look at my topi!",
+      "Let's get to work!",
       "Mission accomplished!",
       "Back to work!",
     ],
@@ -137,7 +220,7 @@ export const MUSE_PORTAL_CONFIG: Record<MusePortal, MusePortalConfig> = {
     title: "Kochoo & Pochoo — Admin",
     workBaseLabel: "Work Base: Operations Desk",
     funBaseLabel: "Fun Base: Play Platform",
-    roleMessages: ["Let's get to work!", "Look at my topi!", "Mission accomplished!"],
+    roleMessages: ["Let's get to work!", "Everything is in order!", "Mission accomplished!"],
   },
   dashboard: {
     title: "Kochoo & Pochoo — Clinic Stage",
