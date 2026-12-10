@@ -138,7 +138,7 @@ export default async function DoctorPage({
 
   return (
     <div className="space-y-5">
-      <HmsNav staff={staff} />
+      <HmsNav staff={staff} showMascot={false} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

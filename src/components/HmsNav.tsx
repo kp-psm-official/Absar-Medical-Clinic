@@ -67,9 +67,13 @@ function VerifiedBlueTick() {
 export default function HmsNav({
   staff,
   role,
+  showMascot = true,
 }: {
   staff?: StaffAuthRecord | null;
   role?: string;
+  // Doctor Portal hides the old 3D characters (the video is shown there
+  // instead). Every other portal keeps the mascot unless it opts out.
+  showMascot?: boolean;
 }) {
   const pathname = usePathname() || "";
   const effectiveRole = staff?.role || role || "";
@@ -212,7 +216,7 @@ export default function HmsNav({
       </div>
 
       {/* Role-Specific Animated Interactive Floating Muse AI */}
-      <RoleMuseMascot portal={musePortal} variant="floating" tasks={tasks} />
+      {showMascot && <RoleMuseMascot portal={musePortal} variant="floating" tasks={tasks} />}
     </div>
   );
 }
