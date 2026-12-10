@@ -140,8 +140,6 @@ export default async function DoctorPage({
     <div className="space-y-5">
       <HmsNav staff={staff} />
 
-      <DoctorPortalVideo />
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-amc-navy">Doctor Clinical &amp; EMR Portal</h1>
@@ -627,6 +625,8 @@ export default async function DoctorPage({
           </div>
         )}
       </div>
+
+      <DoctorPortalVideo />
     </div>
   );
 }
