@@ -16,6 +16,7 @@ import { SPECIALITY_CATEGORIES, SPECIALITY_LAB_CATEGORIES } from "../../../prism
 import MedicinePicker from "@/components/MedicinePicker";
 import LabTestSelector from "@/components/LabTestSelector";
 import HmsNav from "@/components/HmsNav";
+import DoctorPortalVideo from "@/components/DoctorPortalVideo";
 import DeptNotifications from "@/components/DeptNotifications";
 import PortalRestricted from "@/components/PortalRestricted";
 
@@ -138,6 +139,8 @@ export default async function DoctorPage({
   return (
     <div className="space-y-5">
       <HmsNav staff={staff} />
+
+      <DoctorPortalVideo />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
